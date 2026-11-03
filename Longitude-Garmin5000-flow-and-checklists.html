@@ -716,6 +716,7 @@
   .pg-tab[aria-current="page"]{color:var(--pm);box-shadow:inset 0 -3px 0 var(--pm)}
   .pg-tab.cog{flex:0 0 58px;display:flex;align-items:center;justify-content:center;padding:0}
   .pg-tab.cog svg{display:block}
+  body:not(.efb-vid) .pg-tab[data-pg="VIDEO"]{display:none}
   body.pg:not(.pg-cl):not(.pg-atc) .sh-tabw{display:none}
   body.pg .sh-menu{top:calc(var(--shtop,0px) + 4px);bottom:auto}
   .sh-tabs{display:flex;gap:3px;margin:0 -8px}
@@ -1005,7 +1006,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v56</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v57</span>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
           <span class="cur">Inspection</span><span class="car">▼</span>
@@ -3014,7 +3015,10 @@ hdrWrap.insertBefore(pgRow, stripW);
    under it; CLR, ARR, Hold and Other left the checklist strip for ATC, which has a strip of its own. */
 const GEAR = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
   '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
-const PGS = [['DISPATCH', 'Dispatch'], ['FLIGHT-PLAN', 'Flight-plan'], ['CHECKLISTS', 'Checklists'], ['ATC', 'ATC'], ['MORE', GEAR]];
+/* VIDEO (SimVideo V40, 2026-11-03): ARM, START, STOP/PRODUCE and talk to camera, filled by the
+   videoDeck IIFE. Its tab shows only while the sim link is up (body.efb-vid), so with no relay the
+   row is exactly as before. */
+const PGS = [['DISPATCH', 'Dispatch'], ['FLIGHT-PLAN', 'Flight-plan'], ['CHECKLISTS', 'Checklists'], ['ATC', 'ATC'], ['VIDEO', 'Video'], ['MORE', GEAR]];
 const LAYER = {'DISPATCH': 'PLAN', 'FLIGHT-PLAN': 'OFP'};
 /* ATC's strip. Controllers is the chart layer's VATSIM page; the rest are the pads, CLR and ARR
    each cut in three. The entryPads VIEWS carry the same keys. sub: under the strip's Other menu
@@ -3096,6 +3100,9 @@ page('instructor').innerHTML = '<div class="tp-h"><h2>Instructor</h2></div>' +
 /* ATC → Audio (#10): the crewAudio IIFE fills it. This is what shows if that can't run. */
 page('AUDIO').innerHTML = '<div class="tp-h"><h2>Crew audio</h2></div>' +
   '<p class="tp-sub">Sets the headset and speaker levels through RigBridge on FS02 (#10). It needs the sim link, which isn&rsquo;t available here.</p>';
+/* VIDEO (V40): the videoDeck IIFE fills it. This is what shows if that can't run. */
+page('video').innerHTML = '<div class="tp-h"><h2>Video</h2></div>' +
+  '<p class="tp-sub">ARM, START and talk to camera, through RigBridge on FS01. It needs the sim link, which isn&rsquo;t available here.</p>';
 
 /* The reference page */
 const ref = page('ref');
@@ -3162,7 +3169,7 @@ paintSetup();
 /* ---- the strip ---------------------------------------------------- */
 let cur = get(VIEWK);
 if (cur === 'ARR') cur = 'STAR';                 // a tablet last on the old ARR tab
-if (!TABS.some(t => t.k === cur) && !ATCK.includes(cur) && !COG.includes(cur)) cur = 'setup';
+if (!TABS.some(t => t.k === cur) && !ATCK.includes(cur) && !COG.includes(cur) && cur !== 'video') cur = 'setup';
 
 /* ---- the page row ------------------------------------------------- */
 const CLK = 'c700-lastcl';      // the checklist tab CHECKLISTS returns to
@@ -3177,6 +3184,7 @@ function pgNow(){
   const a = layer();
   for (const p in LAYER) if (LAYER[p] === a) return p;
   if (a === 'VATSIM' || ATCK.includes(cur)) return 'ATC';
+  if (cur === 'video') return 'VIDEO';
   if (COG.includes(cur)) return 'MORE';
   return 'CHECKLISTS';
 }
@@ -3194,7 +3202,7 @@ pgRow.addEventListener('click', e => {
   if (p === 'MORE') { more(); return; }
   closeMenu();
   if (LAYER[p]) { if (window.efbCharts && window.efbCharts.tab) window.efbCharts.tab(LAYER[p]); renderTabs(); return; }
-  show(p === 'ATC' ? lastAtc() : lastCl());
+  show(p === 'ATC' ? lastAtc() : p === 'VIDEO' ? 'video' : lastCl());
 });
 
 function chartOpen(){ try { return !!(window.efbCharts && window.efbCharts.debug().open); } catch(e){ return false; } }
@@ -5840,6 +5848,10 @@ window.efbLoads = { el, sim, args };
      room can start or stop a recording, which its shared checklist could
      already do; it can't steer what is written. Results go back to the
      room as SIM|ires and raise 'efb-flight'.
+   - VIDEO (V40, RigBridge 0.12.0): 'flight' also carries arm, disarm,
+     produce and START's anyway, and 'talk' (begin, switch, end, status)
+     joins the list. fill() rebuilds both: a seat, a grid position or a
+     camera role, the intro flag, and always sender 'efb'.
    - ADDRESSING (0.6.0): each bridge's hello names the verbs it answers, so
      a request goes to the host that offers its verb (FS01 the sim, FS02 the
      audio), never to every bridge. A bridge older than 0.6.0 names none and
@@ -5855,7 +5867,7 @@ if (!L || !L.relay || !LS || !window.crypto || !crypto.subtle) return;
 const KEYK = 'c700-simkey', RELAYABLE = ['load', 'ping'], STALE = 14 * 3600 * 1000;
 const INSTR = ['instructor', 'fail', 'simctl', 'move', 'ground', 'fuel'];      // relayed WITH their args
 const AUDIO = ['audio', 'audio-set'];                                            // so is the crew audio (#10)
-const FLOG = ['flight', 'mark'];                                                 // the flight log (V13): rebuilt by fill()
+const FLOG = ['flight', 'mark', 'talk'];                                         // the flight log (V13), talk to camera (V40): rebuilt by fill()
 const WITHARGS = INSTR.concat(AUDIO, FLOG), READS = ['instructor', 'audio'];
 /* Which bridge answers a verb: the one whose hello names it, else one that names nothing
    (a bridge before 0.6.0: FS01), else none. */
@@ -5920,13 +5932,27 @@ function route(){
   if (+p.fl >= 1000 && +p.fl <= 60000) o.cruise_alt_ft = Math.round(+p.fl);
   return o;
 }
+/* Talk to camera (V40): a grid position, or a camera role; nothing else crosses. */
+const POS = ['FL', 'FR', 'RL', 'RR'], ROLE = /^cam\.[a-z0-9_-]{1,24}$/, FID = /^[A-Za-z0-9_.-]{1,80}$/;
+function talk(a){
+  if (a.op === 'status' || a.op === 'end') return {op: a.op};
+  const cam = POS.includes(a.position) ? {position: a.position} : typeof a.camera === 'string' && ROLE.test(a.camera) ? {camera: a.camera} : null;
+  if (a.op === 'switch') return cam ? Object.assign({op: 'switch'}, cam) : null;
+  if (a.op === 'begin' && SEATS.includes(a.seat)) return Object.assign({op: 'begin', seat: a.seat}, cam, a.intro === true ? {intro: true} : {}, {sender: 'efb'});
+  return null;
+}
 function fill(verb, a){
   a = a && typeof a === 'object' && !Array.isArray(a) ? a : {};
   if (verb === 'mark') return mark(a);
+  if (verb === 'talk') return talk(a);
   if (verb !== 'flight') return a;
   if (a.op === 'status') return {op: 'status'};
-  if (a.op === 'start' && ['prep', 'simbrief', 'button'].includes(a.trigger)) return Object.assign({op: 'start', trigger: a.trigger}, route());
+  /* V40: START from the button may pass amber and red lights ("start anyway"); ARM, DISARM, PRODUCE */
+  if (a.op === 'start' && ['prep', 'simbrief', 'button'].includes(a.trigger))
+    return Object.assign({op: 'start', trigger: a.trigger}, route(), a.trigger === 'button' && a.anyway === true ? {anyway: true} : {});
   if (a.op === 'end' && ['shutdown', 'button'].includes(a.trigger)) return {op: 'end', trigger: a.trigger};
+  if (a.op === 'arm' || a.op === 'disarm') return {op: a.op};
+  if (a.op === 'produce') return typeof a.flight_id === 'string' && FID.test(a.flight_id) ? {op: 'produce', flight_id: a.flight_id} : {op: 'produce'};
   return null;
 }
 
@@ -6011,7 +6037,7 @@ async function call(verb, args, o){
   if (key()) {
     if (FLOG.includes(verb) && !(args = fill(verb, args))) return {ok: false, error: 'bad arguments'};
     const r = await direct(verb, args, o);
-    if (WITHARGS.includes(verb) && !READS.includes(verb) && !(verb === 'flight' && args.op === 'status')) instrShare(rid(), verb, r, seat());
+    if (WITHARGS.includes(verb) && !READS.includes(verb) && !((verb === 'flight' || verb === 'talk') && args.op === 'status')) instrShare(rid(), verb, r, seat());
     return r;
   }
   if (RELAYABLE.includes(verb) || WITHARGS.includes(verb)) return viaRoom(verb, args);
@@ -7272,6 +7298,452 @@ setInterval(paint, 5000);
 paint();
 window.efbFlight = { state: () => rec && Object.assign({}, rec), start, end, poll, prep: PREP, shutdown: SHUT };
 } catch(e){ try { console.warn('flight boundaries disabled:', e); } catch(_){} }
+})();
+/* ================================================================
+   VIDEO — added 2026-11-03 (SimVideo V40, part E5). Design: the SimVideo
+   repo's Build-Plan.md §V40; the messages: Reference/EFB-Sim-Bridge.md
+   §"ARM, START, PRODUCE and talk to camera". Needs RigBridge 0.12.0.
+
+   The VIDEO page on the page row, shown only while the sim link is up:
+     ARM        flight {op:arm}. RigBridge checks the rig, fixes what it can,
+                and answers with a row of lights: sim, bridge, OBS, each
+                camera, sound, disk, clock, NAS. DISARM withdraws it.
+     START      flight {op:start, trigger:button}: amber on the press, green
+                when RigBridge hears OBS recording. With a light amber or red
+                (or ARM still checking) it reads START ANYWAY and sends
+                anyway:true, because video never blocks a flight.
+     STOP       flight {op:end, trigger:button}, a second tap within 4 s to
+                confirm (no modal on a tablet). Once the flight has closed the
+                same button is PRODUCE: flight {op:produce}, the office PC's
+                "Review latest flight", with its progress on the page.
+     TALK       the 2x2 camera grid as seen from above, front at the top
+                (FL FR / RL RR), drawing only the positions RigBridge reports.
+                A tap begins a stretch (red, with a timer), the live camera
+                again ends it, another camera switches to it. INTRO (amber)
+                before a tap makes that stretch the intro; it clears when the
+                stretch ends. A red strip under the header, on every page,
+                ends a stretch from anywhere.
+   - Each tablet sends its own seat: PF or PM from the seat setting; on Both,
+     the headset seat (L or R, from ATC → Audio), else L.
+   - Sent by efbSim.call: direct from the tablet holding the sim key, through it
+     from the other one (fill() in simLink rebuilds every argument). Results
+     reach the room as efb-flight. The operating tablet also puts the video and
+     talk state in the room as the pad key SIM|vid, so both pages agree.
+   - Inert with no sim link: no tab, no strip, nothing sent. The checklists
+     never wait on any of it. Not a PHASES row, so no c:/ev:.
+================================================================ */
+(function videoDeck(){
+'use strict';
+try {
+const S = window.efbSim, L = window.efbLink, SH = window.efbShell;
+if (!S || !SH || !SH.page) return;
+const pg = SH.page('video');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+const two = n => String(n).padStart(2, '0');
+const zt = iso => { const d = new Date(iso); return iso && !isNaN(d) ? two(d.getUTCHours()) + two(d.getUTCMinutes()) + 'Z' : ''; };
+const mmss = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + two(s % 60); };
+const num = v => typeof v === 'number' && isFinite(v) ? v : null;
+const POS = ['FL', 'FR', 'RL', 'RR'];
+const LSTATES = ['green', 'amber', 'red', 'unknown'];
+const VSTATES = ['idle', 'arming', 'armed', 'starting', 'recording', 'stopped', 'producing'];
+const PSTATES = ['requested', 'copying', 'preparing', 'ready', 'failed'];
+const can = () => S.holds() || (S.linked() && !!S.op());
+
+/* ---- the state. It can arrive through the room, which anyone with its code can write to,
+   so every field is coerced to its type here and nothing else is ever drawn. ---- */
+let video = null, talk = null, got = 0;      // got: when talk's elapsed_s was true here
+function cleanVideo(v){
+  if (!v || typeof v !== 'object') return null;
+  const o = {state: VSTATES.includes(v.state) ? v.state : 'idle', start_ready: v.start_ready === true, flight: str(v.flight, 80),
+    error: str(v.error, 300), recording_utc: str(v.recording_utc, 40), auto_disarm_utc: str(v.auto_disarm_utc, 40),
+    lights: [], grid: {}, produce: null};
+  if (Array.isArray(v.lights)) v.lights.slice(0, 24).forEach(l => {
+    if (l && typeof l === 'object' && typeof l.id === 'string')
+      o.lights.push({id: str(l.id, 60), state: LSTATES.includes(l.state) ? l.state : 'unknown', detail: str(l.detail, 200)});
+  });
+  if (v.grid && typeof v.grid === 'object') POS.forEach(p => {
+    const c = v.grid[p];
+    if (c && typeof c === 'object') o.grid[p] = {label: str(c.label, 16) || p, role: str(c.role, 40)};
+  });
+  const p = v.produce;
+  if (p && typeof p === 'object') o.produce = {flight_id: str(p.flight_id, 80), state: PSTATES.includes(p.state) ? p.state : 'requested',
+    detail: str(p.detail, 300), desk_url: /^https?:\/\/[^\s"<>]{1,200}$/.test(str(p.desk_url, 210)) ? p.desk_url : '',
+    busy_with: str(p.busy_with, 80)};
+  return o;
+}
+function cleanTalk(t){
+  if (!t || typeof t !== 'object') return null;
+  const l = t.last && typeof t.last === 'object' ? t.last : null;
+  return {live: t.live === true, elapsed_s: num(t.elapsed_s) || 0, max_s: num(t.max_s) > 0 ? t.max_s : 600,
+    camera: str(t.camera, 40), intro: t.intro === true, seat: str(t.seat, 4), end_waiting: str(t.end_waiting, 40),
+    last: l ? {tag: str(l.tag, 32), camera: str(l.camera, 40), duration_s: num(l.duration_s), why: str(l.why, 80), problem: str(l.problem, 200)} : null};
+}
+const liveS = () => talk && talk.live ? talk.elapsed_s + (Date.now() - got) / 1000 : 0;
+
+/* INTRO is one-shot: armed here, sent with the next stretch, cleared when that stretch ends. */
+let intro = false, introSent = false;
+function setTalk(t, at){
+  const was = !!(talk && talk.live);
+  talk = t; got = at || Date.now();
+  if (was && !(t && t.live)) {
+    tline = null;
+    if (line && /waiting for the talk/.test(line.text)) line = null;      // the held STOP has now ended the flight
+    if (introSent) { intro = false; introSent = false; }
+  }
+}
+/* A result: flight status ({status:{video,talk}}), ARM's ({video}), START's ({video:{did,video}}), talk's ({talk}). */
+function absorb(r){
+  if (!r || typeof r !== 'object') return false;
+  const st = r.status && typeof r.status === 'object' ? r.status : null;
+  const rv = r.video && typeof r.video === 'object' ? r.video : null;
+  const v = st && st.video && typeof st.video === 'object' && st.video.state ? st.video
+    : rv && rv.state ? rv : rv && rv.video && typeof rv.video === 'object' && rv.video.state ? rv.video : null;
+  const t = st && st.talk && typeof st.talk === 'object' ? st.talk : r.talk && typeof r.talk === 'object' ? r.talk : null;
+  if (v) video = cleanVideo(v);
+  if (t) setTalk(cleanTalk(t));
+  if (v || t) { share(); paint(); }
+  return !!(v || t);
+}
+
+/* ---- the room: the operating tablet shares the state; the other one draws it ---- */
+let shared = '';
+function share(){
+  if (!S.holds() || !L || !L.room()) return;
+  const s = JSON.stringify({video, talk: talk ? Object.assign({}, talk, {elapsed_s: 0}) : null});
+  if (s === shared) return;
+  shared = s;
+  L.send({t: 'pad', k: {'SIM|vid': {video, talk: talk ? Object.assign({}, talk, {elapsed_s: liveS()}) : null, at: Date.now()}}});
+}
+if (L) L.on(m => {
+  if (m.t === 'snap' || m.t === 'reset') { shared = ''; return; }
+  if (m.t === 'padsync') { share(); return; }
+  if (m.t === 'pad' && m.k && typeof m.k === 'object' && 'SIM|vid' in m.k && !S.holds()) {
+    const v = m.k['SIM|vid'];
+    if (!v || typeof v !== 'object') { video = null; setTalk(null); paint(); return; }
+    const age = Math.min(Math.max(0, Date.now() - (+v.at || Date.now())), 3600000);
+    video = cleanVideo(v.video);
+    const t = cleanTalk(v.talk);
+    if (t && t.live && t.elapsed_s + age / 1000 > t.max_s + 60) t.live = false;     // an old snapshot: that stretch has ended
+    setTalk(t, Date.now() - age);
+    paint();
+  }
+});
+/* Either tablet's press, shared through the room as efb-flight (and this tablet's own polls). */
+window.addEventListener('efb-flight', e => {
+  const d = e.detail;
+  if (!(d && d.ok && d.board)) return;
+  absorb(d.board);
+  /* a press whose answer lacks the log's state (a talk, an ARM): the operating tablet reads it soon */
+  if (S.holds() && !d.board.status) kick(300);
+});
+
+/* ---- sending ---- */
+const SEATK = () => { const r = document.body.dataset.role;
+  if (r === 'PF' || r === 'PM') return r;
+  const s = window.efbAudio && window.efbAudio.side ? window.efbAudio.side() : '';
+  return s === 'R' ? 'R' : 'L'; };
+let busy = '', line = null, tbusy = '', tline = null;
+const didOf = (verb, a, res) => {
+  if (!res) return 'done';
+  if (verb === 'flight' && a.op === 'start') return (res.video && res.video.did) || res.did || 'done';
+  return res.did || 'done';
+};
+async function send(args, what){
+  if (!can() || busy) return null;
+  busy = what; paint();
+  let r = null;
+  try { r = await S.call('flight', args); } catch(e){ r = {ok: false, error: String(e && e.message || e)}; }
+  busy = '';
+  if (r && r.ok) absorb(r.result);
+  line = {ok: !!(r && r.ok), at: Date.now(), text: what + ': ' + (r && r.ok ? didOf('flight', args, r.result) : (r && r.error) || 'no answer')};
+  kick(400); paint(); return r;
+}
+async function tsend(args, what){
+  if (!can() || tbusy) return null;
+  tbusy = args.op === 'begin' || args.op === 'switch' ? (args.position || 'any') : 'end'; paint();
+  let r = null;
+  try { r = await S.call('talk', args); } catch(e){ r = {ok: false, error: String(e && e.message || e)}; }
+  tbusy = '';
+  if (r && r.ok) { if (args.op === 'begin' && args.intro) introSent = true; absorb(r.result); }
+  const res = r && r.ok ? r.result : null;
+  tline = {ok: !!(r && r.ok), at: Date.now(), text: what + ': ' + (r && r.ok ? (res && res.did) || 'done' : (r && r.error) || 'no answer') +
+    (res && typeof res.problem === 'string' && res.problem ? ' (' + str(res.problem, 200) + ')' : '')};
+  kick(400); paint(); return r;
+}
+const posOf = role => POS.find(p => video && video.grid[p] && video.grid[p].role === role) || '';
+async function tapCam(pos){
+  if (!can() || tbusy) return;
+  if (!(talk && talk.live)) {
+    const a = {op: 'begin', seat: SEATK()};
+    if (pos) a.position = pos;
+    if (intro) a.intro = true;
+    await tsend(a, intro ? 'Intro' : 'Talk to camera');
+  } else if (!pos || posOf(talk.camera) === pos) await tsend({op: 'end'}, 'End');
+  else await tsend({op: 'switch', position: pos}, 'Switch to ' + pos);
+}
+
+/* ---- polling, on the operating tablet: fast while something is moving ---- */
+let pollT = 0;
+const moving = () => !!((video && ['arming', 'starting', 'producing'].includes(video.state)) || (talk && talk.live));
+function kick(ms){ clearTimeout(pollT); pollT = setTimeout(poll, ms != null ? ms : moving() ? 2000 : SH.cur() === 'video' ? 8000 : 30000); }
+async function poll(){
+  try {
+    if (S.holds() && S.bridgeFor('flight') && document.visibilityState !== 'hidden') {
+      const r = await S.call('flight', {op: 'status'});
+      /* the flight boundaries' cog reads the same event, so its REC line stays fresh too */
+      if (r && r.ok && r.result) window.dispatchEvent(new CustomEvent('efb-flight', {detail: {verb: 'flight', ok: true, board: r.result}}));
+    }
+  } catch(e){}
+  kick();
+}
+kick(4000);
+window.addEventListener('efb-view', e => { if (e.detail === 'video') { kick(50); paint(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') kick(200); });
+
+/* ---- drawing ---- */
+const css = document.createElement('style');
+css.textContent = `
+  .vd{--vd-red:#e5484d;--vd-amb:#f5a524;--vd-grn:#2fbf71}
+  .vd-st{margin:2px 0 12px;color:var(--ink-faint);font-size:13px}
+  .vd-st b{color:var(--ink-dim)}
+  .vd-sec{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px 14px;margin:0 0 14px}
+  .vd-h{display:flex;align-items:center;gap:10px;font:700 16px system-ui,sans-serif;color:var(--ink-dim);margin:0 0 10px;letter-spacing:.02em}
+  .vd-h .sp{flex:1}
+  .vd-lights{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;min-height:34px;align-items:center}
+  .vd-li{display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 8px;border-radius:999px;border:1px solid var(--line);
+    background:var(--panel-2);font:700 13px system-ui,sans-serif;color:var(--ink)}
+  .vd-li i{width:11px;height:11px;border-radius:50%;background:var(--ink-faint);flex:0 0 auto}
+  .vd-li.green i{background:var(--vd-grn)} .vd-li.amber i{background:var(--vd-amb)} .vd-li.red i{background:var(--vd-red)}
+  .vd-li.amber{border-color:var(--vd-amb)} .vd-li.red{border-color:var(--vd-red)}
+  .vd-li.unknown i{background:transparent;border:2px solid var(--ink-faint);width:7px;height:7px}
+  .vd-hint{color:var(--ink-faint);font-size:13px;line-height:1.4}
+  .vd-why{margin:-4px 0 12px;padding:0;list-style:none;font-size:13px;line-height:1.45;color:var(--ink-dim)}
+  .vd-why b{color:var(--ink)} .vd-why .amber b{color:var(--vd-amb)} .vd-why .red b{color:var(--vd-red)}
+  .vd-btns{display:grid;grid-template-columns:1fr 1.3fr 1.3fr;gap:10px}
+  .vd-b{min-height:68px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);padding:6px 8px;
+    font:800 19px/1.1 system-ui,sans-serif;letter-spacing:.06em;touch-action:manipulation;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:4px}
+  .vd-b small{font:600 11.5px system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink-faint)}
+  .vd-b:disabled{opacity:.42}
+  .vd-b.arm{border-color:var(--pm);color:var(--pm)}
+  .vd-b.ready{border-color:var(--vd-grn);color:var(--vd-grn)}
+  .vd-b.anyway{border-color:var(--vd-amb);color:var(--vd-amb)}
+  .vd-b.starting{background:var(--vd-amb);border-color:var(--vd-amb);color:#1a1300;opacity:1}
+  .vd-b.recording{background:var(--vd-grn);border-color:var(--vd-grn);color:#03140a;opacity:1}
+  .vd-b.starting small,.vd-b.recording small{color:inherit;opacity:.8}
+  .vd-b.stop{border-color:var(--vd-red);color:var(--vd-red)}
+  .vd-b.stop.ask{background:var(--vd-red);color:#fff}
+  .vd-b.produce{border-color:var(--both);color:var(--both)}
+  .vd-line{margin:10px 2px 0;font-size:13.5px;line-height:1.4;color:var(--comm)}
+  .vd-line.bad{color:var(--warn)}
+  .vd-line small{color:var(--ink-faint);font-size:12px}
+  .vd-prod{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line)}
+  .vd-steps{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font:700 13px system-ui,sans-serif;color:var(--ink-faint)}
+  .vd-steps span{padding:4px 9px;border-radius:999px;border:1px solid var(--line)}
+  .vd-steps span.done{color:var(--ink-dim);border-color:var(--ink-faint)}
+  .vd-steps span.now{color:#140f26;background:var(--both);border-color:var(--both)}
+  .vd-steps span.ready{color:#03140a;background:var(--vd-grn);border-color:var(--vd-grn)}
+  .vd-steps em{font-style:normal;color:var(--ink-faint)}
+  .vd-pd{margin:8px 0 0;font-size:13px;line-height:1.4;color:var(--ink-dim)}
+  .vd-pd.bad{color:var(--warn)} .vd-pd a{color:var(--pm)}
+  .vd-intro{min-height:40px;padding:4px 16px;border-radius:9px;border:2px solid var(--vd-amb);background:transparent;color:var(--vd-amb);
+    font:800 14px system-ui,sans-serif;letter-spacing:.1em;touch-action:manipulation}
+  .vd-intro[aria-pressed="true"]{background:var(--vd-amb);color:#1a1300}
+  .vd-intro:disabled{opacity:.42}
+  .vd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .vd-front{grid-column:1/-1;text-align:center;font:700 11px system-ui,sans-serif;letter-spacing:.14em;color:var(--ink-faint);margin:-2px 0 -4px}
+  .vd-cam{min-height:132px;border-radius:14px;border:2px solid var(--line);background:var(--panel-2);color:var(--ink);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;touch-action:manipulation;
+    font:800 30px/1 system-ui,sans-serif;letter-spacing:.06em}
+  .vd-cam small{font:600 12.5px system-ui,sans-serif;letter-spacing:0;color:var(--ink-faint)}
+  .vd-cam.none{border-style:dashed;background:transparent;opacity:.45}
+  .vd-cam.wide{grid-column:1/-1;min-height:96px;font-size:20px}
+  .vd-cam.pend{border-color:var(--vd-red)}
+  .vd-cam.live{background:var(--vd-red);border-color:var(--vd-red);color:#fff}
+  .vd-cam.live small{color:#fff;opacity:.9}
+  .vd-cam.live.intro{box-shadow:inset 0 0 0 5px var(--vd-amb)}
+  .vd-tn{margin:10px 2px 0;font-size:13px;line-height:1.45;color:var(--ink-faint)}
+  .vd-tn.bad{color:var(--warn)}
+  .vd-live{display:none}
+  body.efb-vid.vd-on .vd-live{display:flex;align-items:center;gap:10px;margin:0 -8px;padding:6px 8px 6px 14px;background:#e5484d;color:#fff;
+    font:800 15px system-ui,sans-serif;letter-spacing:.04em}
+  .vd-live .dot{width:11px;height:11px;border-radius:50%;background:#fff;animation:vdblink 1s steps(2) infinite}
+  .vd-live .tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vd-live .tx small{font:600 12.5px system-ui,sans-serif;letter-spacing:0;opacity:.9}
+  .vd-live .in{background:#f5a524;color:#1a1300;border-radius:5px;padding:1px 6px;margin-left:4px;font-size:12px;letter-spacing:.1em}
+  .vd-live button{min-height:38px;padding:0 18px;border-radius:8px;border:2px solid #fff;background:transparent;color:#fff;
+    font:800 14px system-ui,sans-serif;letter-spacing:.1em;touch-action:manipulation}
+  @keyframes vdblink{50%{opacity:.25}}
+  @media (prefers-reduced-motion: reduce){.vd-live .dot{animation:none}}
+`;
+document.head.appendChild(css);
+pg.classList.add('vd');
+
+/* The strip: under the header, so it shows on every page and over the chart layer. */
+const strip = document.createElement('div');
+strip.className = 'vd-live'; strip.setAttribute('role', 'status');
+const hdr = document.querySelector('header > .wrap') || document.querySelector('header');
+if (hdr) hdr.appendChild(strip);
+
+const LABEL = {sim: 'Sim', bridge: 'Bridge', obs: 'OBS', sound: 'Sound', disk: 'Disk', clock: 'Clock', nas: 'NAS', cam: 'Camera'};
+function lightName(id){
+  if (LABEL[id]) return LABEL[id];
+  const p = posOf(id);
+  if (p) return video.grid[p].label;
+  if (/^cam\./.test(id)) return id.slice(4).toUpperCase();
+  if (/^cam:/.test(id)) return id.slice(4);
+  return id;
+}
+let stopAsk = 0;
+const asking = () => Date.now() - stopAsk < 4000;
+function flightOpen(){
+  const v = video ? video.state : '';
+  if (v === 'starting' || v === 'recording') return true;
+  const f = window.efbFlight && window.efbFlight.state ? window.efbFlight.state() : null;
+  return !!(f && f.on);
+}
+
+function runButtons(){
+  const st = video ? video.state : 'idle', op = can() && !busy;
+  /* ARM */
+  let arm;
+  if (st === 'arming') arm = '<button type="button" class="vd-b arm" data-vd="arm" disabled>ARM<small>checking…</small></button>';
+  else if (st === 'armed') arm = '<button type="button" class="vd-b" data-vd="disarm"' + (op ? '' : ' disabled') + '>DISARM<small>' +
+    (video.auto_disarm_utc ? 'lapses ' + esc(zt(video.auto_disarm_utc)) : 'withdraw ARM') + '</small></button>';
+  else if (st === 'starting' || st === 'recording') arm = '<button type="button" class="vd-b arm" disabled>ARMED<small>in use</small></button>';
+  else arm = '<button type="button" class="vd-b arm" data-vd="arm"' + (op ? '' : ' disabled') + '>ARM<small>check the rig</small></button>';
+  /* START: amber on the press, green when OBS reports recording */
+  let start;
+  if (st === 'starting') start = '<button type="button" class="vd-b starting" disabled>STARTING<small>waiting for OBS</small></button>';
+  else if (st === 'recording') start = '<button type="button" class="vd-b recording" disabled>RECORDING<small>' +
+    (video.recording_utc ? 'since ' + esc(zt(video.recording_utc)) : 'talk now') + '</small></button>';
+  else if (st === 'armed' && video.start_ready) start = '<button type="button" class="vd-b ready" data-vd="start"' + (op ? '' : ' disabled') + '>START<small>all green</small></button>';
+  else if (st === 'armed' || st === 'arming') start = '<button type="button" class="vd-b anyway" data-vd="anyway"' + (op ? '' : ' disabled') + '>START ANYWAY<small>' +
+    (st === 'arming' ? 'ARM is still checking' : 'a light isn&rsquo;t green') + '</small></button>';
+  else start = '<button type="button" class="vd-b" disabled>START<small>ARM first</small></button>';
+  /* STOP, then PRODUCE */
+  let third;
+  if (flightOpen()) third = '<button type="button" class="vd-b stop' + (asking() ? ' ask' : '') + '" data-vd="stop"' + (op ? '' : ' disabled') + '>' +
+    (asking() ? 'TAP AGAIN<small>to stop the flight</small>' : 'STOP<small>ends the flight</small>') + '</button>';
+  else if (st === 'producing') third = '<button type="button" class="vd-b produce" disabled>PRODUCING<small>on the office PC</small></button>';
+  else third = '<button type="button" class="vd-b produce" data-vd="produce"' + (op ? '' : ' disabled') + '>PRODUCE<small>the last flight</small></button>';
+  return '<div class="vd-btns">' + arm + start + third + '</div>';
+}
+function lightsHtml(){
+  const st = video ? video.state : 'idle';
+  if (!video || !video.lights.length) return '<div class="vd-lights"><span class="vd-hint">' + (st === 'arming' ? 'Checking the rig (about two seconds)…'
+    : st === 'starting' || st === 'recording' ? 'Recording. The lights come back at the next ARM.'
+    : 'ARM checks the sim, OBS, each camera, the sound, the disk, the clock and the NAS, and fixes what it can. START records.') + '</span></div>';
+  const bad = video.lights.filter(l => l.state === 'amber' || l.state === 'red');
+  return '<div class="vd-lights">' + video.lights.map(l => '<span class="vd-li ' + l.state + '" data-light="' + esc(l.id) + '" title="' + esc(l.detail) + '"><i></i>' +
+      esc(lightName(l.id)) + '</span>').join('') + '</div>' +
+    (bad.length ? '<ul class="vd-why">' + bad.map(l => '<li class="' + l.state + '"><b>' + esc(lightName(l.id)) + '</b> ' + esc(l.detail || l.state) + '</li>').join('') + '</ul>' : '');
+}
+function produceHtml(){
+  const p = video && video.produce;
+  if (!p) return '';
+  const i = PSTATES.indexOf(p.state), failed = p.state === 'failed';
+  const steps = [['requested', 'Asked'], ['copying', 'Copying'], ['preparing', 'Preparing'], ['ready', 'Desk ready']].map(([k, l], j) =>
+    '<span class="' + (failed ? '' : k === 'ready' && p.state === 'ready' ? 'ready' : j === i ? 'now' : j < i ? 'done' : '') + '">' + l + '</span>').join('<em>›</em>');
+  let d = '', bad = false;
+  if (failed) {
+    if (/^no video/i.test(p.detail)) d = 'No video: ARM wasn&rsquo;t pressed for that flight, so nothing was recorded. Nothing to review.';
+    /* RigBridge 0.12.0 (de97520): the listener's 409 comes back with busy_with, the flight it is still on;
+       its 404 with the listener's own detail. The older wording ("answered 409/404") is read too. */
+    else if (p.busy_with || /answered 409/.test(p.detail) || /still (preparing|producing)/i.test(p.detail)) { bad = true;
+      d = 'The office PC is still producing ' + (p.busy_with ? esc(p.busy_with) : 'another flight') + '. PRODUCE this one again when that is ready.'; }
+    else if (/answered 404/.test(p.detail) || /no finished/i.test(p.detail)) { bad = true; d = 'The office PC has no finished flight with video yet.'; }
+    else { bad = true; d = 'Not produced: ' + esc(p.detail || 'the office PC gave no reason'); }
+  } else if (p.state === 'ready') d = 'The Review Desk is open on the office PC' + (p.desk_url ? ': <a href="' + esc(p.desk_url) + '" target="_blank" rel="noopener noreferrer">' + esc(p.desk_url) + '</a>' : '.');
+  else d = esc(p.detail || '');
+  return '<div class="vd-prod" data-produce="' + esc(p.state) + '"><div class="vd-steps">' + (failed ? '<span class="now">' + (/^no video/i.test(p.detail) ? 'No video' : p.busy_with ? 'Busy' : 'Failed') + '</span>' : steps) +
+    '<em>&nbsp;·&nbsp;' + esc(p.flight_id) + '</em></div>' + (d ? '<p class="vd-pd' + (bad ? ' bad' : '') + '">' + d + '</p>' : '') + '</div>';
+}
+function gridHtml(){
+  const live = !!(talk && talk.live), lp = live ? posOf(talk.camera) : '';
+  const g = video ? video.grid : {}, any = POS.some(p => g[p]);
+  if (!any) {
+    const c = live ? ' live' + (talk.intro ? ' intro' : '') : tbusy ? ' pend' : '';
+    return '<div class="vd-grid"><button type="button" class="vd-cam wide' + c + '" data-pos="">' +
+      (live ? 'ON CAMERA <span data-timer>' + mmss(liveS()) + '</span><small>tap to end</small>' : 'TALK TO CAMERA<small>the seat&rsquo;s own camera</small>') +
+      '</button></div><p class="vd-tn">The camera grid appears after the first ARM, from OBS&rsquo;s camera names.</p>';
+  }
+  return '<div class="vd-grid"><div class="vd-front">▲ FRONT</div>' + POS.map(p => {
+    const c = g[p];
+    if (!c) return '<div class="vd-cam none" aria-hidden="true"></div>';
+    const on = live && lp === p, pend = tbusy === p;
+    return '<button type="button" class="vd-cam' + (on ? ' live' + (talk.intro ? ' intro' : '') : pend ? ' pend' : '') + '" data-pos="' + p + '">' + esc(c.label) +
+      '<small>' + (on ? (talk.intro ? 'INTRO · ' : '') + '<span data-timer>' + mmss(liveS()) + '</span> · tap to end' : live ? 'tap to switch' : esc(c.role)) + '</small></button>';
+  }).join('') + '</div>' + (live && !lp && talk.camera ? '<p class="vd-tn">Live on ' + esc(talk.camera) + ', which isn&rsquo;t on the grid.</p>' : '');
+}
+function talkNote(){
+  if (talk && talk.live && talk.end_waiting) return '<p class="vd-tn bad">The flight ends when this stretch ends (' + esc(talk.end_waiting) + ' is waiting).</p>';
+  if (tline && Date.now() - tline.at < 30000) return '<p class="vd-tn' + (tline.ok ? '' : ' bad') + '">' + esc(tline.text) + '</p>';
+  if (talk && !talk.live && talk.last && talk.last.duration_s != null) return '<p class="vd-tn">Last: ' + esc(talk.last.tag === 'intro' ? 'intro' : 'to camera') +
+    (talk.last.camera ? ' on ' + esc(lightName(talk.last.camera)) : '') + ', ' + mmss(talk.last.duration_s) + (talk.last.problem ? ' · ' + esc(talk.last.problem) : '') + '.</p>';
+  return '<p class="vd-tn">Tap a camera to talk to it, the same one to stop, another to switch. Stops by itself at 10 min.</p>';
+}
+function status(){
+  if (S.holds()) { const b = S.bridgeFor('flight'); return b ? '<b>' + esc(b.host) + '</b> connected · this tablet operates the sim' : 'The sim PC isn&rsquo;t connected · this tablet operates the sim'; }
+  const o = S.op();
+  return 'Through the ' + (o && (o.seat === 'PF' || o.seat === 'PM') ? o.seat : 'other') + ' tablet, which operates the sim' + (o && o.host ? ' · <b>' + esc(o.host) + '</b> connected' : ' · sim PC not connected');
+}
+function paint(){
+  const on = can();
+  /* START's "starting" has done its job once the button is green (from this tablet's poll or the room's
+     SIM|vid alike): RECORDING · since … says the rest */
+  if (video && video.state === 'recording' && line && /: starting$/.test(line.text)) line = null;
+  document.body.classList.toggle('efb-vid', on);
+  const live = on && !!(talk && talk.live);
+  document.body.classList.toggle('vd-on', live);
+  strip.innerHTML = live ? '<span class="dot"></span><span class="tx">ON CAMERA' + (talk.intro ? '<span class="in">INTRO</span>' : '') +
+    ' · ' + esc(lightName(talk.camera) || 'seat camera') + ' · <span data-timer>' + mmss(liveS()) + '</span>' +
+    (talk.end_waiting ? ' <small>· the flight ends when this does</small>' : '') + '</span><button type="button" data-vdend="1">END</button>' : '';
+  if (!on) {
+    pg.innerHTML = '<div class="tp-h"><h2>Video</h2></div><p class="tp-sub">ARM, START and talk to camera, through RigBridge on FS01. ' +
+      'It needs the sim key on this tablet, or a linked tablet that holds it.</p>';
+    return;
+  }
+  const ln = line && Date.now() - line.at < 60000 ? '<p class="vd-line' + (line.ok && !/^[^:]+: not /.test(line.text) ? '' : ' bad') + '">' + esc(line.text) +
+    ' <small>' + esc(zt(new Date(line.at).toISOString())) + '</small></p>' : busy ? '<p class="vd-line">' + esc(busy) + '…</p>' : '';
+  const ti = !!(talk && talk.live);
+  pg.innerHTML = '<div class="tp-h"><h2>Video</h2></div><p class="vd-st">' + status() + '</p>' +
+    '<section class="vd-sec vd-run"><div class="vd-h">Recording<span class="sp"></span></div>' + lightsHtml() + runButtons() + ln + produceHtml() + '</section>' +
+    '<section class="vd-sec vd-talk"><div class="vd-h">Talk to camera<span class="sp"></span><button type="button" class="vd-intro" aria-pressed="' + (intro || (ti && talk.intro)) + '"' +
+      (ti ? ' disabled' : '') + '>INTRO</button></div>' + gridHtml() + talkNote() + '</section>';
+}
+pg.addEventListener('click', e => {
+  const b = e.target.closest('[data-vd]');
+  if (b && !b.disabled) {
+    const k = b.dataset.vd;
+    if (k === 'arm') send({op: 'arm'}, 'ARM');
+    else if (k === 'disarm') send({op: 'disarm'}, 'DISARM');
+    else if (k === 'start') send({op: 'start', trigger: 'button'}, 'START');
+    else if (k === 'anyway') send({op: 'start', trigger: 'button', anyway: true}, 'START anyway');
+    else if (k === 'produce') send({op: 'produce'}, 'PRODUCE');
+    else if (k === 'stop') {
+      if (!asking()) { stopAsk = Date.now(); paint(); setTimeout(paint, 4100); return; }
+      stopAsk = 0; send({op: 'end', trigger: 'button'}, 'STOP');
+    }
+    return;
+  }
+  if (e.target.closest('.vd-intro')) { if (!(talk && talk.live)) { intro = !intro; introSent = false; paint(); } return; }
+  const c = e.target.closest('button[data-pos]');
+  if (c) tapCam(c.dataset.pos);
+});
+strip.addEventListener('click', e => { if (e.target.closest('[data-vdend]')) tsend({op: 'end'}, 'End'); });
+/* The timers tick here; whether the deck shows at all follows the link (a tablet joining or leaving). */
+let wasOn = null;
+setInterval(() => {
+  const on = can();
+  if (on !== wasOn) { wasOn = on; paint(); }
+  if (talk && talk.live) document.querySelectorAll('[data-timer]').forEach(el => { el.textContent = mmss(liveS()); });
+}, 500);
+window.addEventListener('efb-plan', () => setTimeout(paint, 0));
+paint();
+window.efbVideo = { state: () => ({video, talk: talk && Object.assign({}, talk, {elapsed_s: liveS()}), intro}), poll, tap: tapCam, seat: SEATK };
+} catch(e){ try { console.warn('video deck disabled:', e); } catch(_){} }
 })();
 /* ================================================================
    CHART TABS — added 2026-10-05 (D4). Design: Reference/DAP-Charts.md.
