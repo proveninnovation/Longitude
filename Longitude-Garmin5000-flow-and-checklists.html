@@ -1006,7 +1006,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v57</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v58</span>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
           <span class="cur">Inspection</span><span class="car">▼</span>
@@ -1598,7 +1598,7 @@ const PHASES = [
   {who:'PF', t:'<b>EMER LTS off · STBY PWR off · APU off · exterior lights off · BATT buttons both off</b>, in that order.', c:'vhigh', ev:'Operators Guide §XVII p.17-9 Shutdown 5, 6, 7, 8 and 9, verbatim and in that order.'},
   {who:'PM', t:'If we are turning round rather than finishing: <b>Quick Turn</b> instead — engines stopped, power back on APU or external, then straight back to Cockpit Preparation.', c:'vhigh', ev:'Operators Guide §XVII p.17-10 Quick Turn, verbatim — engines to STOP, power on APU or external, then “Return to Normal Procedures, Cockpit Preparation”.'},
   {who:'BOTH', t:'<b>Debrief before leaving the seat.</b> One thing that went well, one thing to change. Thirty seconds, every flight.', c:'vlow', ev:'Entirely ours. No source of any kind. A habit worth having, and a house convention to put to Nic.'},
-  {who:'PF', t:'Finishing for the day: <b>end the flight to the main menu</b> on FS01 (Esc, Main menu, Yes), then <b>INSTRUCTOR → Rig: hold to shut down</b>.', c:'vlow', ev:'ADDED at NIC’S REQUEST 2026-10-14 (issue #29: “I’m satisfied with the approach you outlined”). A rig step, not an aircraft one: ending to the main menu lets MSFS close itself cleanly, since a hard close has muddled its window positions (Nic, #29). Appended last, so no step moved.'}
+  {who:'PF', t:'Finishing for the day: <b>end the flight to the main menu</b> on FS01 (Esc, Main menu, Yes), then <b>INSTRUCTOR → Sim: Shut down the rig</b> (tap, then tap again).', c:'vlow', ev:'ADDED at NIC’S REQUEST 2026-10-14 (issue #29: “I’m satisfied with the approach you outlined”). A rig step, not an aircraft one: ending to the main menu lets MSFS close itself cleanly, since a hard close has muddled its window positions (Nic, #29). Appended last, so no step moved. CHANGED 2026-11-11 (Neil, #29): the INSTRUCTOR page went to tabs and the shutdown to tap-then-confirm, since a hold reads as a long press on some tablets. Wording only.'}
  ]},
 
 {kind:'list', short:'Shutdown', title:'Shutdown', mode:'When PF requests · read &amp; do, in this order',
@@ -6220,13 +6220,16 @@ paint();
      page is not told what is coming.
    - Inert without the link: no requests unless a tablet operates the sim.
    - RIG (#22, merged here by Nic on #29, 2026-10-11): the rig shutdown.
-     Press and hold 2 s, on the tablet that holds the sim key only; the
-     bridge refuses it from anywhere else, and without the hold.
+     Tap, then tap again within 5 s (a hold until 2026-11-11, when some
+     tablets took it as a long press), on the tablet that holds the sim key
+     only; the bridge refuses it from anywhere else, and unconfirmed.
      From RigBridge 0.10 (#29, 2026-10-14) the crew end the flight to MSFS's
      main menu first. With a flight still loaded the bridge refuses, and a
-     second hold, "At the main menu: shut down", sends atMenu over that
+     second button, "At the main menu: shut down", sends atMenu over that
      check for when the bridge reads it wrong. An older bridge never
-     refuses, so the second hold never appears there.
+     refuses, so the second button never appears there.
+   - Tabs across the top since 2026-11-11 (Nic, #29): every panel is built
+     on each paint and only the current one shows.
 ================================================================ */
 (function instructorPage(){
 'use strict';
@@ -6240,41 +6243,86 @@ const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(
 const FAILS = [['eng1', 'Engine failure — left'], ['eng2', 'Engine failure — right'], ['fire1', 'Engine fire — left'],
   ['fire2', 'Engine fire — right'], ['elec', 'Electrical failure'], ['hyd', 'Hydraulic failure'],
   ['pitot', 'Pitot blocked'], ['static', 'Static port blocked'], ['brakes', 'Brake failure']];
-const TIMES = [['Dawn', 6, 0], ['Day', 12, 0], ['Dusk', 18, 30], ['Night', 22, 0]];
+const TIMES = [['Dawn', 6, 0], ['Day', 12, 0], ['Dusk', 18, 30], ['Night', 22, 0]];   // only when the bridge sends no sun (before 0.13.1)
 
 let board = null, boardAt = 0, last = null, busy = '', armFor = '', showArmed = false, pollT = 0, menuAsk = 0;
 
+/* Layout (Nic, #29, 11 Nov): tabs across the top, one screen per tab with no scrolling, touch-sized
+   controls. Every panel is built on each paint and only the current one shows, so another tablet's
+   board, the 10 s poll and the link test all see the whole page. Colour means one thing throughout:
+     headings  --ink-dim, small capitals        sub-text  --ink-faint
+     controls  --panel-2 on --line, in --ink     the current setting  --both (violet)
+     a failure, a fire, the shutdown  --warn     a value read from the sim  --comm */
+const TABS = [['sim', 'Sim'], ['config', 'Config'], ['enviro', 'Enviro'], ['position', 'Position'], ['failures', 'Failures'], ['analysis', 'Analysis']];
+let tab = get('c700-instr-tab'); if (!TABS.some(t => t[0] === tab)) tab = 'sim'; let armK = 'v1';
+
 const css = document.createElement('style');
 css.textContent = `
-  .ins{max-width:760px}
-  .ins .in-st{color:var(--ink-faint);font-size:13px;margin:0 0 10px}
+  .ins{max-width:1000px}
+  .ins .in-top{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;margin:0 0 8px}
+  .ins .in-st{flex:1 1 320px;color:var(--ink-faint);font-size:13px;margin:0}
   .ins .in-st b{color:var(--ink-dim)}
-  .ins .in-res{margin:0 0 12px;font-size:14px;color:var(--comm);min-height:20px}
+  .ins .in-sum{color:var(--comm);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ins .in-sum .in-p{color:var(--warn)}
+  .ins .in-tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:0 0 8px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+  .ins button.in-tab{min-height:54px;padding:0 4px;border:0;border-radius:9px;background:transparent;color:var(--ink-dim);
+    font:700 13.5px/1.1 system-ui,-apple-system,sans-serif;letter-spacing:.06em;text-transform:uppercase;position:relative}
+  .ins button.in-tab[aria-selected="true"]{background:var(--panel-2);color:var(--both);box-shadow:inset 0 -3px 0 var(--both)}
+  .ins .in-tab .in-n{position:absolute;top:5px;right:6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--warn);
+    color:var(--bg);font-size:11px;line-height:18px;letter-spacing:0}
+  .ins .in-res{margin:0 0 10px;font-size:14px;color:var(--comm);font-weight:600;min-height:20px}
   .ins .in-res.in-bad{color:var(--warn)}
-  .ins .in-res small{color:var(--ink-faint);font-size:12px;margin-left:6px}
-  .ins .in-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin:0 0 12px}
-  .ins h3{font-size:15px;margin:0 0 8px;letter-spacing:.3px;color:var(--ink-dim);text-transform:uppercase}
-  .ins .in-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
-  .ins .in-row .in-k{flex:1 1 180px;font-size:15px}
-  .ins .in-row .in-k.in-on{color:var(--warn);font-weight:700}
-  .ins button{min-height:40px;padding:6px 13px;border-radius:9px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);
-    font-weight:600;font-size:14px;touch-action:manipulation}
-  .ins button.in-cur{border-color:var(--both);color:var(--both)}
+  .ins .in-res small{color:var(--ink-faint);font-size:12px;margin-left:6px;font-weight:400}
+  .ins .in-pn{display:grid;gap:12px;grid-template-columns:1fr;align-items:start}
+  .ins .in-pn[hidden]{display:none}
+  @media (min-width:900px){ .ins .in-pn.in-2{grid-template-columns:1fr 1fr} }
+  .ins .in-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin:0}
+  .ins h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;margin:0 0 10px;letter-spacing:.08em;
+    color:var(--ink-dim);text-transform:uppercase}
+  .ins h3 .in-val{text-transform:none;letter-spacing:0;font-size:15px;color:var(--comm);font-variant-numeric:tabular-nums}
+  .ins h3 .in-val.in-bad{color:var(--warn)}
+  .ins .in-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+  .ins .in-lbl{flex:0 0 104px;font-size:14px;color:var(--ink-dim)}
+  .ins .in-seg{display:flex;flex:1 1 220px;gap:6px}
+  .ins .in-seg > button{flex:1 1 0;min-width:0;padding-left:6px;padding-right:6px}
+  .ins button{min-height:52px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);
+    font-weight:600;font-size:15px;touch-action:manipulation}
+  .ins button.in-cur{border-color:var(--both);color:var(--both);box-shadow:inset 0 0 0 1px var(--both)}
   .ins button.in-hot{border-color:var(--warn);color:var(--warn)}
+  .ins button.in-big{min-height:64px;font-size:17px}
+  .ins button small{display:block;font-size:12px;font-weight:400;color:var(--ink-faint);margin-top:2px}
   .ins button:disabled{opacity:.4}
-  .ins input{min-height:40px;width:84px;padding:4px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:15px}
-  .ins .in-arm{margin:4px 0 10px 0;padding:8px 10px;border:1px dashed var(--both);border-radius:10px}
-  .ins .in-note{color:var(--ink-faint);font-size:12.5px;margin:6px 0 0}
-  .ins table{border-collapse:collapse;font-size:14px;width:100%}
-  .ins td,.ins th{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line)}
+  .ins input{min-height:52px;width:92px;padding:4px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:17px}
+  .ins .in-u{color:var(--ink-faint);font-size:14px;margin-right:6px}
+  .ins .in-note{color:var(--ink-faint);font-size:12.5px;line-height:1.35;margin:6px 0 0}
+  .ins .in-fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .ins .in-fl{display:flex;flex-direction:column;gap:8px;min-height:108px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2)}
+  .ins .in-fl .in-k{flex:1;font-size:14.5px;font-weight:600;line-height:1.25}
+  .ins .in-fl .in-seg{flex:0 0 auto}
+  .ins .in-fl .in-seg button{min-height:48px;font-size:14px;background:var(--panel)}
+  .ins .in-fl.in-on{border-color:var(--warn);background:var(--g5warn-bg)}
+  .ins .in-fl.in-on .in-k{color:var(--warn)}
+  .ins .in-fl.in-sel{border-color:var(--both);box-shadow:inset 0 0 0 1px var(--both)}
+  .ins .in-agrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .ins .in-agrid .in-lbl{flex-basis:92px}
+  .ins .in-ro{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
+  .ins .in-ro > div{padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2)}
+  .ins .in-ro b{display:block;font-size:24px;color:var(--comm);font-variant-numeric:tabular-nums}
+  .ins .in-ro span{font-size:11.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em}
+  .ins table{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}
+  .ins td,.ins th{padding:6px;text-align:right;border-bottom:1px solid var(--line)}
   .ins td:first-child,.ins th:first-child{text-align:left}
   .ins th{color:var(--ink-faint);font-weight:600;font-size:12.5px}
   .ins .in-rig{border-color:var(--warn)}
-  .ins button.in-hold{position:relative;overflow:hidden;border-color:var(--warn);color:var(--warn);font-weight:700;min-width:240px;user-select:none;-webkit-user-select:none}
-  .ins button.in-hold .in-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--warn);opacity:.28;pointer-events:none}
-  .ins button.in-hold.in-holding .in-fill{width:100%;transition:width 2s linear}
-  .ins label.in-note{display:block;margin:8px 0 0}
-  .ins label.in-note input{width:20px;min-height:0;height:20px;vertical-align:-4px;margin-right:8px}
+  .ins button.in-rigb{border-color:var(--warn);color:var(--warn);font-weight:700;min-height:64px}
+  .ins button.in-rigb.in-arm2{background:var(--warn);color:var(--bg)}
+  .ins label.in-note{display:flex;align-items:center;gap:10px;margin:8px 0 0;min-height:44px}
+  .ins label.in-note input{width:24px;min-height:0;height:24px;flex:0 0 auto}
+  @media (max-width:640px){
+    .ins .in-tabs{grid-template-columns:repeat(3,1fr)}
+    .ins .in-fgrid{grid-template-columns:1fr 1fr}
+    .ins .in-agrid{grid-template-columns:1fr}
+  }
 `;
 document.head.appendChild(css);
 
@@ -6297,100 +6345,143 @@ function btn(label, act, args, o){
   return '<button type="button" data-v="' + act + '" data-a="' + esc(JSON.stringify(args || {})) + '"' +
     (o.cls ? ' class="' + o.cls + '"' : '') + (!can() || busy ? ' disabled' : '') + '>' + label + '</button>';
 }
+const off = () => !can() || !!busy;
+const plain = (attrs, label, cls) => '<button type="button" ' + attrs + (cls ? ' class="' + cls + '"' : '') + (off() ? ' disabled' : '') + '>' + label + '</button>';
+const num = (v, d) => v == null || v === '' || !isFinite(+v) ? '—' : (+v).toLocaleString('en-AU', {maximumFractionDigits: d || 0});
 
-/* A repaint keeps whatever was typed, and waits while someone is typing. */
-let held = false, holding = false, holdT = 0;
+/* A repaint keeps whatever was typed, and waits while someone is typing. Typed values survive a tab change. */
+let held = false, rigAsk = '', rigAskT = 0;
+const typed = {};
 function paint(){
-  if (holding) return;                 // a repaint would drop the button being held
   const ae = document.activeElement;
   if (ae && ae.tagName === 'INPUT' && pg.contains(ae)) { if (!held) { held = true; ae.addEventListener('blur', () => { held = false; setTimeout(paint, 0); }, {once: true}); } return; }
-  const typed = {};
-  pg.querySelectorAll('input[data-in]').forEach(i => { if (i.value !== '') typed[i.dataset.in] = i.value; });
+  pg.querySelectorAll('input[data-in]').forEach(i => { typed[i.dataset.in] = i.value; });
   draw();
   pg.querySelectorAll('input[data-in]').forEach(i => { if (typed[i.dataset.in] != null) i.value = typed[i.dataset.in]; });
 }
 function draw(){
   const b = board || {}, failed = new Set((b.failed || []).map(x => x.f)), armed = b.armed || [];
-  const rate = b.rate || 1, marks = b.marks || {};
+  const rate = b.rate || 1, marks = b.marks || {}, cur = (on, cls) => (on ? 'in-cur' : '') + (cls ? ' ' + cls : '');
+  const panel = (k, inner, two) => '<div class="in-pn' + (two ? ' in-2' : '') + '" data-pn="' + k + '"' + (k === tab ? '' : ' hidden') + '>' + inner + '</div>';
+
   let h = '<div class="tp-h"><h2>Instructor</h2></div><div class="ins">' +
-    '<p class="in-st">' + (busy ? esc(busy) : status()) + (board ? ' · board ' + hhmm(boardAt) : '') + '</p>' +
+    '<div class="in-top"><p class="in-st">' + (busy ? esc(busy) : status()) + (board ? ' · board ' + hhmm(boardAt) : '') + '</p>' +
+    (board ? '<span class="in-sum">' + (b.paused ? '<span class="in-p">PAUSED</span> · ' : '') + (b.onGround ? 'On the ground' : 'Airborne') +
+      ' · ' + num(b.iasKt) + ' kt · ' + num(b.altFt) + ' ft' + (b.local ? ' · ' + esc(b.local) + ' local' : '') + '</span>' : '') + '</div>' +
+    '<div class="in-tabs" role="tablist">' + TABS.map(([k, l]) => '<button type="button" class="in-tab" role="tab" data-tab="' + k + '" aria-selected="' + (k === tab) + '">' + l +
+      (k === 'failures' && failed.size ? '<span class="in-n">' + failed.size + '</span>' : '') + '</button>').join('') + '</div>' +
     (last ? '<p class="in-res' + (last.ok ? '' : ' in-bad') + '">' + esc(last.line) + '<small>' + hhmm(last.at) + '</small></p>' : '<p class="in-res"></p>');
 
-  /* Sim */
-  h += '<div class="in-card"><h3>Sim</h3><div class="in-row">' +
-    (b.paused ? btn('Resume', 'simctl', {op: 'resume'}, {cls: 'in-hot'}) : btn('Pause', 'simctl', {op: 'pause'})) +
-    '<span class="in-k" style="flex:0 0 auto;margin-left:10px">Rate</span>' +
-    [[.25, '¼×'], [.5, '½×'], [1, '1×'], [2, '2×'], [4, '4×']].map(([v, l]) => btn(l, 'simctl', {op: 'rate', v}, {cls: board && rate === v ? 'in-cur' : ''})).join('') +
-    '</div><div class="in-row"><span class="in-k" style="flex:0 0 auto">Time' + (b.local ? ' <b>' + esc(b.local) + '</b>' : '') + '</span>' +
-    TIMES.map(([l, hh, mm]) => btn(l, 'simctl', {op: 'time', h: hh, m: mm})).join('') + '</div>' +
-    '<div class="in-row"><span class="in-k" style="flex:0 0 auto">FSUIPC7</span>' + btn('Rescan controllers', 'simctl', {op: 'rescan'}) + '</div>' +
-    '<p class="in-note">For when FSUIPC7 forgets button assignments. Sends its <i>Rescan Connected Controllers</i> control (1157), which re-reads the controllers and their assignments. The nearest FSUIPC offers to the <i>Reload</i> button on its Buttons page.</p></div>';
+  /* SIM: the sim itself, and the rig (#22). The shutdown is tap, then tap again within 5 s:
+     a press-and-hold was taken by some tablets as a long press (right-click) first (Neil, 11 Nov). */
+  const mine = S.holds(), rigOff = !mine || !!busy;
+  const rigBtn = (k, label) => '<button type="button" class="in-rigb' + (rigAsk === k ? ' in-arm2' : '') + '" data-rig="' + k + '"' + (rigOff ? ' disabled' : '') + '>' +
+    (rigAsk === k ? 'Tap again to confirm: ' + label.toLowerCase() : label) + '</button>';
+  h += panel('sim',
+    '<div class="in-card"><h3>Sim<span class="in-val' + (b.paused ? ' in-bad' : '') + '">' + (board ? (b.paused ? 'Paused' : 'Running') + ' · ' + rate + '×' : '') + '</span></h3>' +
+    '<div class="in-row"><div class="in-seg">' + (b.paused ? btn('Resume', 'simctl', {op: 'resume'}, {cls: 'in-big in-hot'}) : btn('Pause', 'simctl', {op: 'pause'}, {cls: 'in-big'})) + '</div></div>' +
+    '<div class="in-row"><span class="in-lbl">Sim rate</span><div class="in-seg">' +
+    [[.25, '¼×'], [.5, '½×'], [1, '1×'], [2, '2×'], [4, '4×']].map(([v, l]) => btn(l, 'simctl', {op: 'rate', v}, {cls: cur(board && rate === v)})).join('') + '</div></div>' +
+    '<div class="in-row"><span class="in-lbl">FSUIPC7</span><div class="in-seg">' + btn('Rescan controllers', 'simctl', {op: 'rescan'}) + '</div></div>' +
+    '<p class="in-note">Rescan is for when FSUIPC7 forgets button assignments. It sends <i>Rescan Connected Controllers</i> (control 1157), the nearest FSUIPC offers to <i>Reload</i> on its Buttons page.</p></div>' +
 
-  /* Failures */
-  h += '<div class="in-card"><h3>Failures</h3>';
-  FAILS.forEach(([f, name]) => {
-    h += '<div class="in-row"><span class="in-k' + (failed.has(f) ? ' in-on' : '') + '">' + name + (failed.has(f) ? ' — FAILED' : '') + '</span>' +
-      (failed.has(f) ? btn('Clear', 'fail', {f, act: 'clear'}) : btn('Fail now', 'fail', {f, act: 'now'}, {cls: 'in-hot'}) +
-        '<button type="button" data-arm="' + f + '"' + (!can() || busy ? ' disabled' : '') + '>Arm…</button>') + '</div>';
-    if (armFor === f) {
-      const v1 = get('c700-instr-v1') || '';
-      h += '<div class="in-arm"><div class="in-row">' +
-        '<span class="in-k" style="flex:0 0 auto">At V1</span><input type="number" inputmode="numeric" data-in="v1" placeholder="kt" value="' + esc(v1) + '">' + btnArm(f, 'v1', 'Arm at V1') + '</div>' +
-        '<div class="in-row"><span class="in-k" style="flex:0 0 auto">At a speed</span><input type="number" inputmode="numeric" data-in="ias" placeholder="kt">' + btnArm(f, 'ias', 'Arm') + '</div>' +
-        '<div class="in-row"><span class="in-k" style="flex:0 0 auto">Through an altitude</span><input type="number" inputmode="numeric" data-in="alt" placeholder="ft">' + btnArm(f, 'alt', 'Arm') + '</div>' +
-        '<div class="in-row"><span class="in-k" style="flex:0 0 auto">In</span><input type="number" inputmode="decimal" data-in="min" placeholder="min">' + btnArm(f, 'min', 'Arm') + '</div>' +
-        '<p class="in-note">The sim PC watches for it, so it fires even with every tablet asleep.</p></div>';
-    }
-  });
-  h += '<div class="in-row"><button type="button" data-show="1">' + (showArmed ? 'Hide armed' : 'Show armed (' + armed.length + ')') + '</button>' +
-    btn('Clear all', 'fail', {act: 'clearall'}) + '</div>';
-  if (showArmed) h += armed.length ? armed.map(a => '<div class="in-row"><span class="in-k">' + esc(a.name) + ' — ' + esc(a.when) + '</span>' +
-    btn('Disarm', 'fail', {act: 'disarm', id: a.id}) + '</div>').join('') : '<p class="in-note">Nothing armed.</p>';
-  h += '<p class="in-note">Armed failures stay hidden here until tapped, so a pilot glancing at this page isn’t told what is coming.</p></div>';
+    '<div class="in-card in-rig"><h3>Rig</h3>' +
+    '<p class="in-note" style="margin-top:0"><b>First end the flight on FS01: Esc, Main menu, Yes.</b> Then tap, and tap again to confirm: FS03 locks, FS02 powers off and MSFS closes itself. Once MSFS has gone, FS01 powers off 30 s later.</p>' +
+    '<div class="in-row"><div class="in-seg">' + rigBtn('1', 'Shut down the rig') + '</div></div>' +
+    '<div class="in-row"><div class="in-seg"><button type="button" data-rigcancel="1"' + (rigOff ? ' disabled' : '') + '>Cancel FS01 power-off</button></div></div>' +
+    (asking() ? '<p class="in-note"><b>The bridge thinks MSFS still has a flight loaded.</b> If FS01 really shows the main menu, this goes ahead anyway:</p>' +
+      '<div class="in-row"><div class="in-seg">' + rigBtn('menu', 'At the main menu: shut down') + '</div></div>' : '') +
+    '<label class="in-note"><input type="checkbox" data-force="1"' + (get('c700-rig-force') === '1' ? ' checked' : '') + (rigOff ? ' disabled' : '') + '>' +
+    '<span>Force-close MSFS if it hasn’t closed within 3 minutes. Otherwise FS01 stays on and says so on its screen.</span></label>' +
+    '<p class="in-note">' + (mine ? 'On the ground only.' : 'Only on the tablet that operates the sim, so a room code alone can never turn a PC off.') + '</p></div>', true);
 
-  /* Position */
-  h += '<div class="in-card"><h3>Position</h3><div class="in-row">' +
-    btn('Back to the gate', 'move', {to: 'gate'}) + btn('Line up', 'move', {to: 'lineup'}) +
-    '</div><div class="in-row"><span class="in-k" style="flex:0 0 auto">Final</span><input type="number" data-in="nm" value="10"> nm' +
-    '<input type="number" data-in="ft" value="3000"> ft' + '<button type="button" data-final="1"' + (!can() || busy ? ' disabled' : '') + '>Go</button></div>' +
-    '<div class="in-row">' + btn('Mark gate here', 'move', {to: 'mark', as: 'gate'}) + btn('Mark runway here', 'move', {to: 'mark', as: 'runway'}) + '</div>' +
+  /* CONFIG: fuel and external power */
+  h += panel('config',
+    '<div class="in-card"><h3>Fuel</h3><div class="in-row"><input type="number" inputmode="numeric" data-in="kg" placeholder="kg" style="width:120px"><span class="in-u">kg total</span>' +
+    '<div class="in-seg">' + plain('data-fuel="1"', 'Set fuel') + '</div></div>' +
+    '<div class="in-row"><span class="in-lbl">Quick set</span><div class="in-seg">' +
+    [500, 1000, 2000, 4000].map(kg => plain('data-fuelkg="' + kg + '"', num(kg) + '<small>kg</small>')).join('') + '</div></div>' +
+    '<p class="in-note">Split evenly between the wing tanks. Works in flight, for a low-fuel exercise.</p></div>' +
+    '<div class="in-card"><h3>External power<span class="in-val">' + (b.extPower == null ? '' : b.extPower ? 'On' : 'Off') + '</span></h3>' +
+    '<div class="in-row"><div class="in-seg">' + btn('On', 'ground', {op: 'extpower', on: true}, {cls: cur(b.extPower === true, 'in-big')}) +
+    btn('Off', 'ground', {op: 'extpower', on: false}, {cls: cur(b.extPower === false, 'in-big')}) + '</div></div>' +
+    '<p class="in-note">On the ground only.</p></div>', true);
+
+  /* ENVIRO: time of day, from the sun at the aircraft today (Nic via Neil, 11 Nov): Dawn is civil
+     dawn, Day solar noon, Dusk sunset, Night an hour after civil dusk. The bridge works them out
+     (Sun.cs); an older bridge sends none, and polar day or night leaves gaps, so fixed times fill in. */
+  const hm = t => typeof t === 'string' && /^[0-2][0-9]:[0-5][0-9]$/.test(t) ? [+t.slice(0, 2), +t.slice(3)] : null;
+  const sun = b.sun && typeof b.sun === 'object' ? b.sun : null;
+  const SUNK = {Dawn: 'dawn', Day: 'noon', Dusk: 'set', Night: 'night'};
+  const tod = TIMES.map(([l, hh, mm]) => { const x = sun && hm(sun[SUNK[l]]); return x ? [l, x[0], x[1], true] : [l, hh, mm, false]; });
+  const two = n => String(n).padStart(2, '0');
+  h += panel('enviro',
+    '<div class="in-card"><h3>Time of day<span class="in-val">' + (b.local ? esc(b.local) + ' local' : '') + '</span></h3>' +
+    '<div class="in-row"><div class="in-seg">' + tod.map(([l, hh, mm, live]) => btn(l + '<small>' + two(hh) + ':' + two(mm) + (live ? '' : ' fixed') + '</small>',
+      'simctl', {op: 'time', h: hh, m: mm}, {cls: 'in-big'})).join('') + '</div></div>' +
+    (sun ? '<p class="in-note">From the sun at the aircraft today: dawn is first light (civil dawn' + (hm(sun.rise) ? ', sunrise ' + esc(sun.rise) : '') + '), day is solar noon, dusk is sunset, night is an hour after last light' +
+      (hm(sun.dusk) ? ' (' + esc(sun.dusk) + ')' : '') + '. Sets the local time, keeping today’s date.</p>'
+      : '<p class="in-note">Fixed times: ' + (board ? 'this RigBridge doesn’t send the sun times yet (0.13.1 does).' : 'no board from the sim yet.') + ' Sets the local time, keeping today’s date.</p>') + '</div>' +
+    '<div class="in-card"><h3>Weather</h3><p class="in-note" style="margin-top:0">Not driven from here yet. MSFS 2024 limits how far an outside program can set the weather, so it needs a test on FS01 before it earns a control.</p></div>');
+
+  /* POSITION: pushback first (Neil, 11 Nov), then repositioning with slew */
+  const pb = {straight: 'Pushing straight', tailleft: 'Pushing, tail left', tailright: 'Pushing, tail right', off: 'Stopped'}[b.pushback] || '';
+  h += panel('position',
+    '<div class="in-card"><h3>Pushback<span class="in-val">' + esc(board ? pb : '') + '</span></h3>' +
+    '<div class="in-row"><div class="in-seg">' +
+    [['Straight', 'straight'], ['Tail left', 'left'], ['Tail right', 'right']].map(([l, d]) =>
+      btn(l, 'ground', {op: 'pushback', dir: d}, {cls: cur(board && b.pushback === ({straight: 'straight', left: 'tailleft', right: 'tailright'})[d], 'in-big')})).join('') + '</div></div>' +
+    '<div class="in-row"><div class="in-seg">' + btn('Stop pushback', 'ground', {op: 'pushback', dir: 'stop'}, {cls: cur(board && b.pushback === 'off')}) + '</div></div>' +
+    '<p class="in-note">On the ground only.</p></div>' +
+    '<div class="in-card"><h3>Reposition<span class="in-val">' + (b.slew ? 'Slew on' : '') + '</span></h3><div class="in-row"><div class="in-seg">' +
+    btn('Back to the gate', 'move', {to: 'gate'}, {cls: 'in-big'}) + btn('Line up', 'move', {to: 'lineup'}, {cls: 'in-big'}) + '</div></div>' +
+    '<div class="in-row"><span class="in-lbl">Final</span><input type="number" inputmode="numeric" data-in="nm" value="10"><span class="in-u">nm</span>' +
+    '<input type="number" inputmode="numeric" data-in="ft" value="3000"><span class="in-u">ft</span><div class="in-seg">' + plain('data-final="1"', 'Go') + '</div></div>' +
+    '<div class="in-row"><div class="in-seg">' + btn('Mark gate here', 'move', {to: 'mark', as: 'gate'}) + btn('Mark runway here', 'move', {to: 'mark', as: 'runway'}) + '</div></div>' +
+    '<div class="in-row"><span class="in-lbl">Slew</span><div class="in-seg">' + btn('On', 'simctl', {op: 'slew', on: true}, {cls: cur(!!b.slew)}) +
+    btn('Off', 'simctl', {op: 'slew', on: false}, {cls: cur(board && !b.slew)}) + btn('Stop moving', 'simctl', {op: 'freeze'}) + '</div></div>' +
     '<p class="in-note">Gate: ' + (marks.gate ? 'marked ' + hhmm(marks.gate.at) : 'not yet (where the aircraft last sat still, engines off)') +
     ' · Runway: ' + (marks.runway ? 'heading ' + esc(marks.runway.hdg) + '°, marked ' + hhmm(marks.runway.at) : 'not yet (marked on each takeoff roll at 40 kt)') +
-    '. The final is flown to the marked runway, with its height above it.</p></div>';
+    '. The final is flown to the marked runway, with its height above it.</p></div>', true);
 
-  /* Ground */
-  h += '<div class="in-card"><h3>Ground</h3><div class="in-row"><span class="in-k" style="flex:0 0 auto">Pushback</span>' +
-    [['Straight', 'straight'], ['Tail left', 'left'], ['Tail right', 'right'], ['Stop', 'stop']].map(([l, d]) =>
-      btn(l, 'ground', {op: 'pushback', dir: d}, {cls: board && b.pushback === ({straight: 'straight', left: 'tailleft', right: 'tailright', stop: 'off'})[d] ? 'in-cur' : ''})).join('') +
-    '</div><div class="in-row"><span class="in-k" style="flex:0 0 auto">External power' + (b.extPower == null ? '' : b.extPower ? ' <b>on</b>' : ' <b>off</b>') + '</span>' +
-    btn('On', 'ground', {op: 'extpower', on: true}) + btn('Off', 'ground', {op: 'extpower', on: false}) + '</div>' +
-    '<div class="in-row"><span class="in-k" style="flex:0 0 auto">Slew' + (b.slew ? ' <b>on</b>' : '') + '</span>' +
-    btn('On', 'simctl', {op: 'slew', on: true}) + btn('Off', 'simctl', {op: 'slew', on: false}) + btn('Stop moving', 'simctl', {op: 'freeze'}) + '</div></div>';
+  /* FAILURES: one tile each; arming opens below the grid, and the armed list stays folded */
+  let f = '<div class="in-card"><h3>Failures<span class="in-val' + (failed.size ? ' in-bad' : '') + '">' + (board ? (failed.size ? failed.size + ' active' : 'None active') : '') + '</span></h3><div class="in-fgrid">';
+  FAILS.forEach(([k, name]) => {
+    const on = failed.has(k);
+    f += '<div class="in-fl' + (on ? ' in-on' : '') + (armFor === k ? ' in-sel' : '') + '"><span class="in-k">' + name + (on ? ' — FAILED' : '') + '</span><div class="in-seg">' +
+      (on ? btn('Clear', 'fail', {f: k, act: 'clear'}) : btn('Fail now', 'fail', {f: k, act: 'now'}, {cls: 'in-hot'}) +
+        plain('data-arm="' + k + '"', 'Arm…', armFor === k ? 'in-cur' : '')) + '</div></div>';
+  });
+  f += '</div></div><div class="in-card">';
+  if (showArmed) f += '<h3>Armed</h3>' + (armed.length ? armed.map(a => '<div class="in-row"><span class="in-k" style="flex:1">' + esc(a.name) + ' — ' + esc(a.when) + '</span>' +
+    btn('Disarm', 'fail', {act: 'disarm', id: a.id}) + '</div>').join('') : '<p class="in-note">Nothing armed.</p>');
+  else if (armFor) {
+    const v1 = get('c700-instr-v1') || '', K = {v1: ['At V1', 'kt', 'Arm at V1'], ias: ['At a speed', 'kt', 'Arm'], alt: ['Through', 'ft', 'Arm'], min: ['In', 'min', 'Arm']}[armK];
+    f += '<h3>Arm: ' + esc((FAILS.find(x => x[0] === armFor) || [])[1]) + '</h3>' +
+      '<div class="in-row"><div class="in-seg">' + [['v1', 'V1'], ['ias', 'Speed'], ['alt', 'Altitude'], ['min', 'Time']].map(([k, l]) =>
+        '<button type="button" data-armk="' + k + '"' + (k === armK ? ' class="in-cur"' : '') + '>' + l + '</button>').join('') + '</div></div>' +
+      '<div class="in-row"><span class="in-lbl">' + K[0] + '</span><input type="number" inputmode="' + (armK === 'min' ? 'decimal' : 'numeric') + '" data-in="' + armK + '" placeholder="' + K[1] + '"' +
+      (armK === 'v1' ? ' value="' + esc(v1) + '"' : '') + '><span class="in-u">' + K[1] + '</span><div class="in-seg">' + btnArm(armFor, armK, K[2]) + '</div></div>' +
+      '<p class="in-note">The sim PC watches for it, so it fires even with every tablet asleep.</p>';
+  } else f += '<h3>Arm</h3><p class="in-note" style="margin-top:0">Tap <b>Arm…</b> on a failure to have it fire at V1, a speed, an altitude or after a time.</p>';
+  f += '<div class="in-row"><div class="in-seg"><button type="button" data-show="1">' + (showArmed ? 'Hide armed' : 'Show armed (' + armed.length + ')') + '</button>' +
+    btn('Clear all', 'fail', {act: 'clearall'}) + '</div></div>' +
+    '<p class="in-note">Armed failures stay hidden until tapped, so a pilot glancing at this page isn’t told what is coming.</p></div>';
+  h += panel('failures', f);
 
-  /* Fuel */
-  h += '<div class="in-card"><h3>Fuel</h3><div class="in-row"><input type="number" data-in="kg" placeholder="kg" style="width:110px"> kg total' +
-    '<button type="button" data-fuel="1"' + (!can() || busy ? ' disabled' : '') + '>Set fuel</button></div>' +
-    '<p class="in-note">Split evenly between the wing tanks. Works in flight, for a low-fuel exercise.</p></div>';
-
-  /* Landings */
-  const L = b.landings || [];
-  h += '<div class="in-card"><h3>Landings</h3>' + (L.length ? '<table><tr><th>Time</th><th>fpm</th><th>g</th><th>kt</th><th>Past mark</th><th>Right of line</th></tr>' +
-    L.map(l => '<tr><td>' + hhmm(l.at) + '</td><td>' + esc(l.fpm) + '</td><td>' + esc(l.g) + '</td><td>' + esc(l.iasKt) + '</td><td>' +
-      (l.pastMarkM == null ? '—' : esc(l.pastMarkM) + ' m') + '</td><td>' + (l.rightM == null ? '—' : esc(l.rightM) + ' m') + '</td></tr>').join('') + '</table>'
-    : '<p class="in-note">None yet. Each touchdown is recorded on the sim PC.</p>') +
-    '<p class="in-note">Distances are from the runway mark (where the takeoff roll passed 40 kt), not the threshold, and only when the landing is on that runway.</p></div>';
-
-  /* Rig (#22) */
-  const mine = S.holds(), off = !mine || !!busy;
-  h += '<div class="in-card in-rig"><h3>Rig</h3>' +
-    '<p class="in-note" style="margin-top:0"><b>First end the flight on FS01: Esc, Main menu, Yes.</b> Then hold: FS03 locks, FS02 powers off and MSFS closes itself. Once MSFS has gone, FS01 powers off 30 s later.</p>' +
-    '<div class="in-row"><button type="button" class="in-hold" data-hold="1"' + (off ? ' disabled' : '') + '>Hold 2 s to shut down the rig<span class="in-fill"></span></button>' +
-    '<button type="button" data-rigcancel="1"' + (off ? ' disabled' : '') + '>Cancel FS01 power-off</button></div>' +
-    (asking() ? '<p class="in-note"><b>The bridge thinks MSFS still has a flight loaded.</b> If FS01 really shows the main menu, this goes ahead anyway:</p>' +
-      '<div class="in-row"><button type="button" class="in-hold" data-hold="menu"' + (off ? ' disabled' : '') + '>Hold 2 s: at the main menu, shut down<span class="in-fill"></span></button></div>' : '') +
-    '<label class="in-note"><input type="checkbox" data-force="1"' + (get('c700-rig-force') === '1' ? ' checked' : '') + (off ? ' disabled' : '') + '>' +
-    'Force-close MSFS if it hasn’t closed within 3 minutes. Otherwise FS01 stays on and says so on its screen.</label>' +
-    '<p class="in-note">' + (mine ? 'On the ground only.' : 'Only on the tablet that operates the sim, so a room code alone can never turn a PC off.') + '</p></div>';
+  /* ANALYSIS: the last landing large, the rest below */
+  const L = (b.landings || []).slice().reverse(), l0 = L[0];
+  const m = v => v == null ? '—' : esc(v) + ' m';
+  h += panel('analysis',
+    '<div class="in-card"><h3>Last landing<span class="in-val">' + (l0 ? hhmm(l0.at) : '') + '</span></h3>' + (l0 ?
+      '<div class="in-ro">' + [[num(l0.fpm), 'fpm'], [num(l0.g, 2), 'g'], [num(l0.iasKt), 'kt'], [num(l0.pitch, 1) + '°', 'pitch'], [num(l0.bank, 1) + '°', 'bank'],
+        [m(l0.pastMarkM), 'past mark'], [m(l0.rightM), 'right of line']].map(([v, k]) => '<div><b>' + v + '</b><span>' + k + '</span></div>').join('') + '</div>'
+      : '<p class="in-note" style="margin-top:0">None yet. Each touchdown is recorded on the sim PC.</p>') + '</div>' +
+    '<div class="in-card"><h3>Landings<span class="in-val">' + (L.length ? L.length : '') + '</span></h3>' + (L.length ? '<table><tr><th>Time</th><th>fpm</th><th>g</th><th>kt</th><th>Past mark</th><th>Right of line</th></tr>' +
+      L.slice(0, 6).map(l => '<tr><td>' + hhmm(l.at) + '</td><td>' + esc(l.fpm) + '</td><td>' + esc(l.g) + '</td><td>' + esc(l.iasKt) + '</td><td>' +
+        m(l.pastMarkM) + '</td><td>' + m(l.rightM) + '</td></tr>').join('') + '</table>' + (L.length > 6 ? '<p class="in-note">The latest six of ' + L.length + '.</p>' : '')
+      : '<p class="in-note" style="margin-top:0">None yet.</p>') +
+    '<p class="in-note">Distances are from the runway mark (where the takeoff roll passed 40 kt), not the threshold, and only when the landing is on that runway.</p></div>');
 
   pg.innerHTML = h + '</div>';
 }
@@ -6439,27 +6530,28 @@ async function rig(verb, args, confirm){
   if (verb === 'shutdown') menuAsk = !(r && r.ok) && /still has a flight loaded/.test(String(r && r.error)) ? Date.now() : 0;
   paint();
 }
-/* The second hold stays offered for 5 minutes after the bridge said a flight was still loaded. */
+/* The second button stays offered for 5 minutes after the bridge said a flight was still loaded. */
 function asking(){ return !!menuAsk && Date.now() - menuAsk < 300000; }
-const letGo = () => { clearTimeout(holdT); holding = false; const b = pg.querySelector('.in-holding'); if (b) b.classList.remove('in-holding'); };
-pg.addEventListener('pointerdown', e => {
-  const b = e.target.closest('button[data-hold]'); if (!b || b.disabled) return;
-  e.preventDefault();
-  holding = true; b.classList.add('in-holding');
-  try { b.setPointerCapture(e.pointerId); } catch(_){}
-  holdT = setTimeout(() => {
-    const f = pg.querySelector('input[data-force]'), force = !!(f && f.checked), atMenu = b.dataset.hold === 'menu';
-    letGo(); rig('shutdown', atMenu ? {force, atMenu: true} : {force}, true);
-  }, 2000);
-});
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => pg.addEventListener(ev, () => { if (holding) letGo(); }));
+/* First tap asks; a second tap on the same button within 5 s sends. Anything else lets it lapse. */
+function rigTap(k){
+  clearTimeout(rigAskT);
+  if (rigAsk !== k) { rigAsk = k; rigAskT = setTimeout(() => { rigAsk = ''; paint(); }, 5000); paint(); return; }
+  rigAsk = '';
+  const f = pg.querySelector('input[data-force]'), force = !!(f && f.checked);
+  rig('shutdown', k === 'menu' ? {force, atMenu: true} : {force}, true);
+}
 pg.addEventListener('change', e => { if (e.target.matches('input[data-force]')) put('c700-rig-force', e.target.checked ? '1' : '0'); });
 
 pg.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || t.disabled) return;
+  if (t.dataset.armk) { armK = t.dataset.armk; paint(); return; }
+  if (t.dataset.tab) { tab = t.dataset.tab; put('c700-instr-tab', tab); paint(); return; }
+  if (t.dataset.fuelkg) { send('fuel', {kg: +t.dataset.fuelkg}); return; }
+  if (t.dataset.rig) { rigTap(t.dataset.rig); return; }
+  if (rigAsk) { clearTimeout(rigAskT); rigAsk = ''; paint(); }
   if (t.dataset.rigcancel) { rig('shutdown-cancel', {act: 'cancel'}, false); return; }
   if (t.dataset.v) { let a = {}; try { a = JSON.parse(t.dataset.a || '{}'); } catch(_){} send(t.dataset.v, a); return; }
-  if (t.dataset.arm) { armFor = armFor === t.dataset.arm ? '' : t.dataset.arm; paint(); return; }
+  if (t.dataset.arm) { armFor = armFor === t.dataset.arm ? '' : t.dataset.arm; armK = 'v1'; showArmed = false; paint(); return; }
   if (t.dataset.show) { showArmed = !showArmed; paint(); return; }
   const val = k => { const i = pg.querySelector('input[data-in="' + k + '"]'); return i ? parseFloat(i.value) : NaN; };
   if (t.dataset.armgo) {
