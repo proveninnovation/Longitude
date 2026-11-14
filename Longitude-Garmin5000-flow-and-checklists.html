@@ -692,6 +692,13 @@
     --kt-bg:#dbe4ee; --kt-edge:#9fb3c8; --kt-key:#ffffff; --kt-key-line:#b4c3d3; --kt-fn:#eef2f6; --kt-press:#c9d6e4;
     --kt-ring:#3f7cbf; --kt-txt:#10171e; --kt-lab:#1f3550; --kt-dim:#4c5c6b;
     --tab-done:#0a4227; }
+  /* UTC and the sim's local time, in the title line left of the CLR box, on every page (Nic, 2026-11-15). */
+  .hclock{display:flex;flex:0 0 auto;
+    font:600 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;
+    color:var(--ink-dim);white-space:nowrap}
+  .hclock{margin-left:auto} .hclock + .sh-ro{margin-left:0}
+  .hclock .sep{margin:0 .5em;color:var(--ink-faint)}
+  .hclock .u{color:var(--ink-faint);margin-left:.25em;font-weight:400}
   body.shell #jump, body.shell #sheet, body.shell #reset, body.shell #theme{display:none}
   body.shell .titlebar{margin-bottom:7px;flex-wrap:nowrap}
   body.shell .titlebar h1{flex:0 1 auto;min-width:0}
@@ -1006,7 +1013,8 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v58</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v59</span>
+      <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
           <span class="cur">Inspection</span><span class="car">▼</span>
@@ -6581,6 +6589,52 @@ document.addEventListener('visibilitychange', () => { if (shown()) poll(); });
 window.efbInstructor = { paint, poll, board: () => board };
 paint();
 } catch(e){ try { console.warn('instructor page disabled:', e); } catch(_){} }
+})();
+/* ================================================================
+   HEADER CLOCK — Nic, 2026-11-15: "XX:XX z | XX:XX local" in the header, always shown.
+   z is this device's UTC. Local is UTC plus the SIM's offset, so it follows the aircraft's
+   time zone. The offset comes from the instructor board: utcOffsetMin if the bridge sends
+   it, else worked out from the board's local HH:MM against UTC at the moment it arrived
+   (right while the sim clock runs in real time; wrong after the instructor sets another
+   time of day, until the bridge sends utcOffsetMin). No sim link: z only, local --:--.
+   ================================================================ */
+(function headerClock(){
+'use strict';
+try {
+const zEl = document.getElementById('hcZ'), lEl = document.getElementById('hcL'), S = window.efbSim;
+if (!zEl || !lEl) return;
+const p2 = n => String(n).padStart(2, '0');
+const fmt = ms => { const d = new Date(ms); return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); };
+let off = null, polling = false;             // sim offset from UTC, minutes
+const can = () => !!S && (S.holds() || (S.linked() && !!S.op()));
+function tick(){
+  const now = Date.now();
+  zEl.textContent = fmt(now);
+  lEl.textContent = off === null ? '--:--' : fmt(now + off * 60000);
+}
+async function poll(){
+  if (polling || !can() || document.visibilityState === 'hidden') return;
+  polling = true;
+  try {
+    const t0 = Date.now(), r = await S.call('instructor', {}), b = r && r.ok ? r.result : null;
+    if (b) {
+      let o = null;
+      if (typeof b.utcOffsetMin === 'number' && Math.abs(b.utcOffsetMin) <= 840) o = b.utcOffsetMin;
+      else if (typeof b.local === 'string' && /^\d{1,2}:\d{2}$/.test(b.local)) {
+        const m = b.local.split(':'), lm = (+m[0]) * 60 + (+m[1]), d = new Date(t0), um = d.getUTCHours() * 60 + d.getUTCMinutes();
+        let x = Math.round((lm - um) / 15) * 15;
+        while (x > 840) x -= 1440; while (x < -720) x += 1440;
+        o = x;
+      }
+      if (o !== null) { off = o; tick(); }
+    }
+  } catch(e){}
+  polling = false;
+}
+tick(); setInterval(tick, 1000);
+setTimeout(poll, 3000); setInterval(poll, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tick(); poll(); } });
+} catch(e){ try { console.warn('header clock disabled:', e); } catch(_){} }
 })();
 /* ================================================================
    CREW AUDIO — added 2026-10-13 (#10). Design: Reference/EFB-Sim-Bridge.md
