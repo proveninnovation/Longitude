@@ -1013,7 +1013,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v59</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v60</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
@@ -2020,6 +2020,41 @@ const PHASES = [
 +'Operators Guide</b>, whose Cruise checklist is three items long and silent on oceanic work. The offset figures are '
 +'ordinary ICAO practice rather than Model 700 numbers. <b>Nic has not seen this card</b>; it is the least-reviewed '
 +'thing on the page.</p></div>'},
+{kind:'ref', c:'full', ev:'ADDED at NIC’S REQUEST 2026-11-28, from his pasted text “C700 TAKEOFF PROCEDURE - AUTOPILOT AND AUTOTHROTTLE MODES”, carried across line for line with his FMA annunciations. Nic is the source on his own rig, so full. It sits in a reference card, so it takes no step number and moves no index. It has NOT been reconciled with the takeoff flow and checklist (phases 7 and 8): the 80-knot call, VNAV armed before takeoff and the A/T press after TOGA may differ from them. Not tested in the sim.', short:'Takeoff modes', title:'Takeoff — autopilot and autothrottle modes',
+ when:'Before takeoff to after takeoff &middot; what to press and what the FMA should show',
+ html:
+ '<div class="rsec"><h4>Before takeoff</h4>'
++'<table class="rtab">'
++'<tr><td class="q"><b>Speed mode</b> to FMS</td><td>Speed set on the tape, in blue</td></tr>'
++'<tr><td class="q"><b>Flight Director</b> ON</td><td>FMA: ROLL and PIT</td></tr>'
++'<tr><td class="q"><b>VNAV</b> &mdash; select to arm</td><td>FMA: white V</td></tr>'
++'<tr><td class="q"><b>NAV</b> &mdash; select to arm</td><td>FMA: white NAV</td></tr>'
++'</table></div>'
+
++'<div class="rsec"><h4>Initiate takeoff</h4>'
++'<table class="rtab">'
++'<tr><td class="q">Press the <b>TOGA</b> button</td><td>FMA: white TO</td></tr>'
++'<tr><td class="q">Thrust levers &mdash; <b>50%</b></td><td>Check the MFD engine indications</td></tr>'
++'<tr><td class="q">Press the <b>AT</b> button</td><td>FMA: white TO, TO</td></tr>'
++'<tr><td class="q">Thrust levers &mdash; <b>full</b></td><td>Check &lsquo;two good engines&rsquo;</td></tr>'
++'</table></div>'
+
++'<div class="rsec"><h4>Takeoff roll</h4>'
++'<table class="rtab">'
++'<tr><td class="q">Crosscheck the speed tapes</td><td><span class="say">Airspeed alive</span></td></tr>'
++'<tr><td class="q">Check the FMA</td><td>Green HOLD</td></tr>'
++'<tr><td class="q"><b>PM</b></td><td><span class="say">80 knots</span></td></tr>'
++'<tr><td class="q"><b>PM</b></td><td><span class="say">V1</span></td></tr>'
++'<tr><td class="q"><b>PM</b></td><td><span class="say">Rotate</span></td></tr>'
++'</table></div>'
+
++'<div class="rsec"><h4>After takeoff</h4>'
++'<table class="rtab">'
++'<tr><td class="q"><b>PM</b> <span class="say">Positive rate</span> &nbsp;&ndash;&nbsp; <b>PF</b> <span class="say">Gear up</span></td><td></td></tr>'
++'<tr><td class="q">Passing <b>400 ft</b> or <b>V2 + 20</b> &nbsp;&ndash;&nbsp; <b>PF</b> <span class="say">Flaps up</span></td><td></td></tr>'
++'<tr><td class="q"><b>PF</b> <span class="say">Set Flight-Level-Change</span> &nbsp;&ndash;&nbsp; <b>PM</b> selects and confirms &lsquo;FLC&rsquo;</td><td>FMA: green CLIMB</td></tr>'
++'<tr><td class="q"><b>PF</b> <span class="say">Set NAV</span> &nbsp;&ndash;&nbsp; <b>PM</b> selects and confirms &lsquo;NAV&rsquo;</td><td>FMA: green NAV</td></tr>'
++'</table></div>'},
 {kind:'ref', qr:1, c:'high', ev:'ADDED at NIC’S REQUEST 2026-10-10 (issue #26), from his Word document “C700 Cessna Citation Longitude — Quick Reference Limitations &amp; Performance”, reproduced as given and only condensed: every figure is his. The LIMITATIONS half was cross-checked against Operators Guide Section I (via Limitations-and-Speeds.md) and agrees within lb-to-kg rounding. The PERFORMANCE half is in none of our sources and is not verified here. Points put back to Nic on #26 are listed there; nothing is changed without his say-so. FOLLOW-UP at NIC’S REQUEST 2026-10-10 (#26, his reply on v34): long-range cruise KTAS set to 470 to match his M0.82 (ISA above the tropopause, the basis of his M0.84 = 483); first-hour and cruise fuel burn swapped; “prohibited” added to the 45–55% N1 line; the Engine operating limits table added from Operators Guide Section I, verbatim.', short:'Limits', title:'C700 Limitations &amp; Performance',
  when:'Quick reference · Nic’s summary, sim use only',
  html:
@@ -2041,76 +2076,6 @@ const PHASES = [
 +'<div><h5>Fuel / weight capacities</h5><table><tr><td>Max usable fuel</td><td>6,600 kg</td></tr><tr><td>Max payload, with full fuel</td><td>1,450 kg</td></tr><tr><td>Max passenger capacity</td><td>12 (plus 2 crew)</td></tr><tr><td>Max baggage capacity</td><td>505 kg</td></tr></table></div>'
 +'<div><h5>Standard runway distances (sea level, ISA, max weight)</h5><table><tr><td>Takeoff distance</td><td>4,810 ft (1,466 m)</td></tr><tr><td>Landing distance</td><td>3,170 ft (966 m)</td></tr></table></div>'
 +'</div><p class="qr-n">Nic’s summary, 10 October 2026. A sim reference, not an AFM.</p>'},
-{kind:'ref', qr:1, c:'med', ev:'ADDED 2026-10-12 at Neil’s request, distilled from VATPAC’s own “Milk Run Monday Pilot Briefing” video (youtube iNOThIn8Vc8, 15:45; raw transcript Reference/Transcripts/MRM-Pilot-Briefing-raw-transcript.md; full note Vatsim/Milk-Run-Monday.md), the VATSIM events API (times, routes) and AIP GEN 3.4 as quoted in NAFC OPS 007 (POL/POLAIR). Rated med on the ladder’s “right source, wrong airframe” rung: VATPAC is the authority on its own event procedure, but the video is undated, its demo crews fly 737s, and SID/STAR/waypoint names in it may be stale. Nothing here is Longitude-specific except the VMO aside. The STAR-terminus actions are an on-screen table at 11:00, not spoken.', short:'Milk Run', title:'Milk Run Monday &mdash; VATPAC',
- when:'Quick reference &middot; VATPAC&rsquo;s pilot briefing, distilled',
- html:
- '<div class="rsec"><h4>The event</h4>'
-+'<p><b>Every Monday 0700&ndash;1100Z</b> (6&ndash;10&nbsp;pm AEDT, 5&ndash;9&nbsp;pm AEST). YMML, YSSY and YSCB, '
-+'often over 200 movements, so the frequencies are busy and ATC is strict. A-CDM departure slots are sometimes in use. '
-+'<b>Current charts beat this card</b>: the briefing is undated and procedure names change.</p>'
-+'<table class="rtab">'
-+'<tr><td class="q"><b>ML &rarr; SY</b></td><td>ML H129 DOSEL Y59 RIVET</td></tr>'
-+'<tr><td class="q"><b>SY &rarr; ML</b></td><td>TESAT H65 LEECE Q29 ML</td></tr>'
-+'<tr><td class="q"><b>ML &rarr; CB</b></td><td>ML H129 DOSEL Y59 ARRAN J42 CB</td></tr>'
-+'<tr><td class="q"><b>CB &rarr; ML</b></td><td>CB UQ215 TANTA Q29 ML</td></tr>'
-+'<tr><td class="q"><b>SY &rarr; CB</b></td><td>TESAT H65 CB</td></tr>'
-+'<tr><td class="q"><b>CB &rarr; SY</b></td><td>CB W423 CULIN Y59 TESAT</td></tr>'
-+'</table>'
-+'<p>Levels go by direction: <b>odd</b> on tracks 000&ndash;179 (the north-easterly legs), <b>even</b> on 180&ndash;359.</p></div>'
-
-+'<div class="rsec"><h4>Filing as Polair</h4>'
-+'<p>Police aircraft file as <b>POL</b> and are called <b>POLAIR</b> on the radio (AIP GEN 3.4), so '
-+'<b>POL55</b> is spoken <span class="say">Polair five five</span>. Put <b>CS/POLAIR</b> in the remarks. '
-+'<b>Never POLR</b>: that is <i>Polair Red</i>, which asks for priority handling.</p></div>'
-
-+'<div class="rsec"><h4>Clearance and push</h4>'
-+'<table class="rtab">'
-+'<tr><td class="q"><b>ATIS first</b></td><td>Before the clearance call, and at the latest before taxi. Set QNH.</td></tr>'
-+'<tr><td class="q"><b>PDC</b></td><td>A text clearance: read back <b>only the SID, squawk and bay</b>. <span class="say">Sydney Delivery, Polair 55, PDC readback, &hellip; squawk &hellip;, bay &hellip;</span></td></tr>'
-+'<tr><td class="q"><b>Push</b></td><td>Ask for it on the position the ATIS names. <b>Delivery or Coordinator only queues you</b>; Ground approves it. Have the tug connected, keep the brake on, and go <b>as soon as it&rsquo;s approved</b>. Work out the direction from the chart if none is given.</td></tr>'
-+'<tr><td class="q"><b>Melbourne TDP</b></td><td>Melbourne may give a towbar disconnect point: <span class="say">disconnect point Yankee 3</span>. Chart 20-9B, or vats.im/ml-push. If you can&rsquo;t push to one, say <b>unable</b>.</td></tr>'
-+'<tr><td class="q"><b>Taxi</b></td><td><span class="say">&hellip; received Charlie, request taxi.</span> Slow and sure.</td></tr>'
-+'</table></div>'
-
-+'<div class="rsec"><h4>Departure</h4>'
-+'<ul><li><b>Change to Tower yourself</b> at the holding point (at Sydney, holding short of Sierra). Ground won&rsquo;t hand you over. <span class="say">Polair 55, ready.</span></li>'
-+'<li>Radar SIDs: the <b>turn comes with the takeoff clearance</b>. Make it at the charted altitude.</li>'
-+'<li><b>Never climb through the initial level.</b> Normally <b>5,000 ft</b> at SY and ML and <b>10,000 ft</b> at CB, but the level in your clearance is the one that counts.</li>'
-+'<li><b>Departures, first call:</b> level passing and cleared level. <span class="say">Departures, Polair 55, passing 2,800, climbing via SID to 5,000.</span> After that, give <b>only the cleared level</b> to each new controller.</li>'
-+'<li>Transition altitude <b>10,000 ft</b>, transition level <b>FL110</b>.</li></ul></div>'
-
-+'<div class="rsec"><h4>En route and descent</h4>'
-+'<ul><li>Expect <b>sequencing</b>: Mach, vectors, holds. Be ready to copy a hold.</li>'
-+'<li><b>STAR clearance &ldquo;when ready descend&rdquo;</b> means descend at <b>your own top of descent</b>. Report leaving cruise level only if the frequency is quiet.</li>'
-+'<li><b>Inbound Sydney, expect the ODALE re-route</b>: <span class="say">re-cleared direct &hellip;, thence ODALE for the ODALE &hellip; arrival</span>. The PM copies it onto the pad and reads it back from the pad.</li>'
-+'<li>Speed assignments such as <span class="say">maintain 300 knots until RIVET</span> are within V<sub>MO</sub> (325 kt above 8,000 ft). Use the speedbrake. If you&rsquo;re not sure when normal speed resumes, <b>ask</b>.</li>'
-+'<li><b>250 kt below 10,000 ft</b> unless the speed restriction is cancelled or a higher speed is assigned.</li>'
-+'<li><b>Approach, first call:</b> <span class="say">&hellip; descending via STAR to &hellip;, received &hellip;</span>. Act on a vector, speed or direct <b>at once</b>, and turn the right way.</li></ul></div>'
-
-+'<div class="rsec"><h4>Sydney: keep the discontinuity</h4>'
-+'<p>The Sydney STARs end in vectors, so <b>don&rsquo;t delete the discontinuity</b> after the last fix. With no vector by then:</p>'
-+'<table class="rtab">'
-+'<tr><td class="q"><b>RIVET &middot; BOOGI</b></td><td>Direct TESAT, then heading <b>049</b> from TESAT</td></tr>'
-+'<tr><td class="q"><b>RIVET &middot; NASHO</b></td><td>Heading <b>155</b></td></tr>'
-+'<tr><td class="q"><b>ODALE &middot; ANKUB</b></td><td>Direct TESAT, then heading <b>049</b> from TESAT</td></tr>'
-+'</table></div>'
-
-+'<div class="rsec"><h4>Sydney independent visual approaches</h4>'
-+'<ul><li>Report <span class="say">runway 34R in sight</span> as soon as you can. There is no IVA without it.</li>'
-+'<li><span class="say">&hellip; join final runway 34R, from that heading cleared independent visual approach</span>.</li>'
-+'<li><b>Never fly through your runway&rsquo;s centreline</b>, even without a vector or a clearance. Turn onto final yourself.</li>'
-+'<li><b>&ldquo;Expect ILS, then IVA when visual&rdquo;</b>: fly the ILS to below the cloud, report <span class="say">visual</span>, and you&rsquo;ll be re-cleared for the IVA.</li>'
-+'<li><b>&ldquo;Intercept the localiser&rdquo; is not an approach clearance.</b> Stay at the assigned altitude until you&rsquo;re cleared for the ILS or the IVA.</li></ul></div>'
-
-+'<div class="rsec"><h4>Landing and go-around</h4>'
-+'<p><b>Expect a late landing clearance.</b> Brief the height by which you go around without one; the PM calls it. '
-+'On <span class="say">go around</span>, apply TOGA, fly any heading and altitude you&rsquo;re given straight away, '
-+'otherwise climb to the missed-approach altitude. <span class="say">Going around, Polair 55.</span></p></div>'
-
-+'<div class="rsec"><h4>Where this came from</h4>'
-+'<p>VATPAC&rsquo;s own <b>Milk Run Monday Pilot Briefing</b> video, and VATSIM&rsquo;s event listing for the routes. '
-+'The demo crews fly 737s and the video is undated. The Polair designators are from the AIP. '
-+'<b>Nic has not seen this card.</b></p></div>'},
 ];
 
 /* =================================================================
@@ -3026,14 +2991,14 @@ const GEAR = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"
 /* VIDEO (SimVideo V40, 2026-11-03): ARM, START, STOP/PRODUCE and talk to camera, filled by the
    videoDeck IIFE. Its tab shows only while the sim link is up (body.efb-vid), so with no relay the
    row is exactly as before. */
-const PGS = [['DISPATCH', 'Dispatch'], ['FLIGHT-PLAN', 'Flight-plan'], ['CHECKLISTS', 'Checklists'], ['ATC', 'ATC'], ['VIDEO', 'Video'], ['MORE', GEAR]];
+const PGS = [['DISPATCH', 'Dispatch'], ['FLIGHT-PLAN', 'Flight-plan'], ['CHECKLISTS', 'Checklists'], ['ATC', 'ATC'], ['VIDEO', 'Video'], ['SIM', 'SIM'], ['MORE', GEAR]];
 const LAYER = {'DISPATCH': 'PLAN', 'FLIGHT-PLAN': 'OFP'};
 /* ATC's strip. Controllers is the chart layer's VATSIM page; the rest are the pads, CLR and ARR
    each cut in three. The entryPads VIEWS carry the same keys. sub: under the strip's Other menu
    rather than a tab of its own (Neil, 2026-10-13); OTHER's page is the Scratchpad. */
 const ATCT = [{k:'CTL', label:'Controllers'}, {k:'DATIS', label:'Dept ATIS'}, {k:'CLR', label:'Clearance'}, {k:'STAR', label:'STAR'},
   {k:'AATIS', label:'Dest ATIS'}, {k:'IAP', label:'IAP'}, {k:'AUDIO', label:'Audio'}, {k:'HOLD', label:'Hold', sub:1}, {k:'XATIS', label:'Alt ATIS', sub:1}, {k:'OTHER', label:'Scratchpad', sub:1}];
-const ATCK = ATCT.map(t => t.k), COG = ['setup', 'instructor', 'ref'];
+const ATCK = ATCT.map(t => t.k), COG = ['setup', 'ref', 'qref'];
 function arrows(){
   const m = strip.scrollWidth - strip.clientWidth;
   arrL.hidden = strip.scrollLeft <= 2; arrR.hidden = strip.scrollLeft >= m - 2;
@@ -3087,6 +3052,8 @@ function fileFlows(pg){
 cards.forEach(card => {
   const kind = card.dataset.kind;
   if (kind === 'flow') { pending.push(card); return; }
+  /* The Limitations & Performance card (qr) has a page of its own, not the Reference page (Nic, 2026-11-28). */
+  if (kind === 'ref' && card.dataset.qr) { card.dataset.open = 'true'; page('qref').appendChild(card); return; }
   if (kind === 'ref') { page('ref').appendChild(card); return; }
   const k = 'L' + (n++), pg = page(k);
   const l = links.find(x => x.listCard === card);
@@ -3103,7 +3070,7 @@ cards.forEach(card => {
 if (pending.length && lastPage) fileFlows(lastPage);
 
 /* INSTRUCTOR (Nic, #27; contents #29): the instructorPage IIFE fills it. This is what shows if that can't run. */
-page('instructor').innerHTML = '<div class="tp-h"><h2>Instructor</h2></div>' +
+page('instructor').innerHTML = '<div class="tp-h"><h2>SIM</h2></div>' +
   '<p class="tp-sub">Drives the sim through RigBridge on FS01 (#29). It needs the sim link, which isn&rsquo;t available here.</p>';
 /* ATC → Audio (#10): the crewAudio IIFE fills it. This is what shows if that can't run. */
 page('AUDIO').innerHTML = '<div class="tp-h"><h2>Crew audio</h2></div>' +
@@ -3177,7 +3144,7 @@ paintSetup();
 /* ---- the strip ---------------------------------------------------- */
 let cur = get(VIEWK);
 if (cur === 'ARR') cur = 'STAR';                 // a tablet last on the old ARR tab
-if (!TABS.some(t => t.k === cur) && !ATCK.includes(cur) && !COG.includes(cur) && cur !== 'video') cur = 'setup';
+if (!TABS.some(t => t.k === cur) && !ATCK.includes(cur) && !COG.includes(cur) && cur !== 'video' && cur !== 'instructor') cur = 'setup';
 
 /* ---- the page row ------------------------------------------------- */
 const CLK = 'c700-lastcl';      // the checklist tab CHECKLISTS returns to
@@ -3193,13 +3160,14 @@ function pgNow(){
   for (const p in LAYER) if (LAYER[p] === a) return p;
   if (a === 'VATSIM' || ATCK.includes(cur)) return 'ATC';
   if (cur === 'video') return 'VIDEO';
+  if (cur === 'instructor') return 'SIM';
   if (COG.includes(cur)) return 'MORE';
   return 'CHECKLISTS';
 }
 function renderPg(){
   const now = pgNow();
   pgRow.innerHTML = PGS.map(([k, l]) => '<button type="button" class="pg-tab' + (k === 'MORE' ? ' cog' : '') + '" data-pg="' + k + '"' +
-    (k === 'MORE' ? ' data-more="1" aria-label="Setup, instructor and reference"' : '') + (k === now ? ' aria-current="page"' : '') + '>' + l + '</button>').join('');
+    (k === 'MORE' ? ' data-more="1" aria-label="Setup and reference"' : '') + (k === now ? ' aria-current="page"' : '') + '>' + l + '</button>').join('');
   document.body.classList.toggle('pg-cl', now === 'CHECKLISTS');
   document.body.classList.toggle('pg-atc', now === 'ATC');
   return now;
@@ -3210,7 +3178,7 @@ pgRow.addEventListener('click', e => {
   if (p === 'MORE') { more(); return; }
   closeMenu();
   if (LAYER[p]) { if (window.efbCharts && window.efbCharts.tab) window.efbCharts.tab(LAYER[p]); renderTabs(); return; }
-  show(p === 'ATC' ? lastAtc() : p === 'VIDEO' ? 'video' : lastCl());
+  show(p === 'ATC' ? lastAtc() : p === 'VIDEO' ? 'video' : p === 'SIM' ? 'instructor' : lastCl());
 });
 
 function chartOpen(){ try { return !!(window.efbCharts && window.efbCharts.debug().open); } catch(e){ return false; } }
@@ -3291,13 +3259,20 @@ pos.addEventListener('click', () => {
 /* ---- the cog: Setup, Instructor and the reference cards ------------ */
 const menu = document.createElement('div');
 menu.className = 'sh-menu'; menu.hidden = true;
+/* The reference cards' order (Nic, 2026-11-28), by the start of each card's name; anything not named keeps its place after these.
+   The Reference page is put in this order, and the cog menu below follows the page. Ref cards carry no number, so no index moves. */
+const MENU_ORDER = ['before you sit down', 'who owns what', 'takeoff', 'rejected takeoff', 'radio', 'monitoring', 'approach type', 'stabilised approach', 'crossing the ocean'];
+(function(){
+  const rk = c => { const n = c.querySelector('.head .name').textContent.trim().toLowerCase(); const k = MENU_ORDER.findIndex(p => n.startsWith(p)); return k < 0 ? 99 : k; };
+  Array.from(ref.querySelectorAll(':scope > section.card')).map((c, j) => [c, j]).sort((p, q) => rk(p[0]) - rk(q[0]) || p[1] - q[1]).forEach(p => ref.appendChild(p[0]));
+})();
 const refs = Array.from(ref.querySelectorAll('section.card'));
 /* Hold and Other are ATC tabs now (Neil, 2026-10-13); Instructor (on top, Neil) and Setup came off the page row. */
-menu.innerHTML = '<button type="button" class="cogp" data-go="instructor">Instructor</button><button type="button" class="cogp" data-go="setup">Setup</button><button type="button" class="cogp" data-slate="1">Slate</button>' +
+menu.innerHTML = '<button type="button" class="cogp" data-go="setup">EFB setup</button><button type="button" class="cogp" data-slate="1">Video slate</button><button type="button" class="cogp" data-notes="1">Notes</button>' +
   /* Two lists since Nic's #26: QUICK REFERENCE (cards marked qr) and FLOW & CRM GUIDANCE since Nic's follow-up (the rest, which was REFERENCE). */
-  [['QUICK REFERENCE', c => c.dataset.qr], ['FLOW &amp; CRM GUIDANCE', c => !c.dataset.qr]].map(([h, f]) =>
-    '<div class="mh">' + h + '</div>' + refs.map((c, i) => {
-      if (!f(c)) return '';
+  '<div class="mh">QUICK REFERENCE</div><button type="button" class="ref" data-go="qref">C700 Limitations &amp; Performance</button>' +
+  [['FLOW &amp; CRM GUIDANCE', c => !c.dataset.qr]].map(([h, f]) =>
+    (refs.some(f) ? '<div class="mh">' + h + '</div>' : '') + refs.map((c, i) => [c, i]).filter(([c]) => f(c)).map(([c, i]) => {
       const nm = c.querySelector('.head .name').cloneNode(true); nm.querySelectorAll('.when,.cf').forEach(x => x.remove());
       return '<button type="button" class="ref" data-ref-i="' + i + '">' + nm.textContent.trim().replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + '</button>';
     }).join('')).join('');
@@ -6261,7 +6236,7 @@ let board = null, boardAt = 0, last = null, busy = '', armFor = '', showArmed = 
      headings  --ink-dim, small capitals        sub-text  --ink-faint
      controls  --panel-2 on --line, in --ink     the current setting  --both (violet)
      a failure, a fire, the shutdown  --warn     a value read from the sim  --comm */
-const TABS = [['sim', 'Sim'], ['config', 'Config'], ['enviro', 'Enviro'], ['position', 'Position'], ['failures', 'Failures'], ['analysis', 'Analysis']];
+const TABS = [['sim', 'FlightSim'], ['config', 'Aircraft'], ['enviro', 'Enviro'], ['position', 'Position'], ['failures', 'Failures'], ['analysis', 'Analysis']];
 let tab = get('c700-instr-tab'); if (!TABS.some(t => t[0] === tab)) tab = 'sim'; let armK = 'v1';
 
 const css = document.createElement('style');
@@ -6372,7 +6347,7 @@ function draw(){
   const rate = b.rate || 1, marks = b.marks || {}, cur = (on, cls) => (on ? 'in-cur' : '') + (cls ? ' ' + cls : '');
   const panel = (k, inner, two) => '<div class="in-pn' + (two ? ' in-2' : '') + '" data-pn="' + k + '"' + (k === tab ? '' : ' hidden') + '>' + inner + '</div>';
 
-  let h = '<div class="tp-h"><h2>Instructor</h2></div><div class="ins">' +
+  let h = '<div class="tp-h"><h2>SIM</h2></div><div class="ins">' +
     '<div class="in-top"><p class="in-st">' + (busy ? esc(busy) : status()) + (board ? ' · board ' + hhmm(boardAt) : '') + '</p>' +
     (board ? '<span class="in-sum">' + (b.paused ? '<span class="in-p">PAUSED</span> · ' : '') + (b.onGround ? 'On the ground' : 'Airborne') +
       ' · ' + num(b.iasKt) + ' kt · ' + num(b.altFt) + ' ft' + (b.local ? ' · ' + esc(b.local) + ' local' : '') + '</span>' : '') + '</div>' +
@@ -7155,6 +7130,42 @@ document.addEventListener('click', e => {
 window.efbSlate = { open, close, mark, taps: () => taps.slice(), spec: {hz: TONE_HZ, ms: TONE_S * 1000, flash_ms: FLASH_MS} };
 } catch(e){ try { console.warn('slate disabled:', e); } catch(_){} }
 })();
+/* NOTES (Nic, 2026-11-28): a half-screen scrollable notes pane opened from the cog. It takes the TOP half
+   of the screen so the tablet's own keyboard has the half under it. Private to this tablet: it never
+   crosses the room. Saved to c700-notes, so a reload keeps it. */
+(function notesPane(){
+try {
+const KEY = 'c700-notes';
+const st = document.createElement('style');
+st.textContent = '.notes{position:fixed;left:0;right:0;top:0;height:50vh;height:50dvh;z-index:250;display:flex;flex-direction:column;background:var(--panel,#1a2230);color:var(--ink,#e8edf5);border-bottom:2px solid var(--line,#3a4658);box-shadow:0 6px 24px rgba(0,0,0,.45)}' +
+  '.notes[hidden]{display:none}' +
+  '.notes .nt-top{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;font-weight:700;letter-spacing:.08em}' +
+  '.notes .nt-x{min-height:40px;padding:0 14px}' +
+  '.notes textarea{flex:1;min-height:0;width:100%;box-sizing:border-box;resize:none;overflow-y:auto;border:0;border-top:1px solid var(--line,#3a4658);border-radius:0;padding:10px 14px;background:transparent;color:inherit;font:16px/1.45 system-ui,sans-serif;outline:none;-webkit-overflow-scrolling:touch}';
+document.head.appendChild(st);
+const ov = document.createElement('section');
+ov.className = 'notes'; ov.hidden = true; ov.setAttribute('aria-label', 'Notes');
+ov.innerHTML = '<div class="nt-top"><span>NOTES</span><button type="button" class="nt-x" aria-label="Close notes">&#x2715;</button></div>' +
+  '<textarea placeholder="Notes…" spellcheck="true" aria-label="Notes"></textarea>';
+document.body.appendChild(ov);
+const ta = ov.querySelector('textarea');
+try { ta.value = localStorage.getItem(KEY) || ''; } catch(e){}
+let t = 0;
+const save = () => { try { localStorage.setItem(KEY, ta.value); } catch(e){} };
+ta.addEventListener('input', () => { clearTimeout(t); t = setTimeout(save, 400); });
+window.addEventListener('pagehide', save);
+function open(){ ov.hidden = false; try { ta.focus(); } catch(e){} }
+function close(){ save(); ov.hidden = true; try { ta.blur(); } catch(e){} }
+ov.querySelector('.nt-x').addEventListener('click', close);
+document.addEventListener('keydown', e => { if (!ov.hidden && e.key === 'Escape') close(); });
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-notes]')) return;
+  if (window.efbShell && window.efbShell.more) window.efbShell.more();   // close the cog menu
+  open();
+});
+window.efbNotes = { open, close };
+} catch(e){ try { console.warn('notes disabled:', e); } catch(_){} }
+})();
 /* ================================================================
    CHECKLIST ITEMS LINKED TO THE AIRCRAFT — added 2026-10-12 (Nic, #30).
    Design: Reference/EFB-Sim-Bridge.md §"Checklist items linked to the
@@ -7411,6 +7422,7 @@ const css = document.createElement('style');
 css.textContent = `
   .sh-menu button.cogp.rec-b{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
   .sh-menu button.cogp.rec-b small{font:600 12px system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink-faint)}
+  .sh-menu button.cogp.rec-b[hidden]{display:none}
   .sh-menu button.cogp.rec-b.on{color:#e5484d}
   .sh-menu button.cogp.rec-b[disabled]{opacity:.5}
   body.efb-rec .pg-tab.cog{position:relative}
@@ -8514,6 +8526,24 @@ head.addEventListener('click', e => {
   ofp.zoom = +b.dataset.oz; show();
 });
 window.addEventListener('resize', () => { if (active === 'OFP') ofpShow(); });
+/* Two-finger pinch on the flight plan zooms the flight plan only, never the whole page (Nic, 2026-11-28).
+   The browser's own page zoom is switched off over this pane (pan only), and the pinch sets ofp.zoom
+   as the zoom buttons do, applied when the fingers lift. */
+(function ofpPinch(){
+  ov.style.touchAction = 'pan-x pan-y';
+  ov.addEventListener('gesturestart', e => e.preventDefault());
+  ov.addEventListener('gesturechange', e => e.preventDefault());
+  let d0 = 0, dl = 0, z0 = 1;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  ov.addEventListener('touchstart', e => { if (e.touches.length === 2) { d0 = dl = dist(e.touches); z0 = ofp.zoom; } }, {passive: true});
+  ov.addEventListener('touchmove', e => { if (e.touches.length === 2) { e.preventDefault(); if (d0) dl = dist(e.touches); } }, {passive: false});
+  ov.addEventListener('touchend', e => {
+    if (!d0 || e.touches.length >= 2) return;
+    const k = dl / d0; d0 = 0;
+    if (active !== 'OFP' || Math.abs(k - 1) < 0.05) return;
+    ofp.zoom = Math.round(Math.max(0.4, Math.min(3, z0 * k)) * 100) / 100; show();
+  }, {passive: true});
+})();
 
 /* ---- preload (Neil and Nic, 2026-10-09): the first open of each chart waited on the relay
    and the parse. Each tab's chart is fetched and parsed in the background once it has
