@@ -702,6 +702,8 @@
   body.shell #jump, body.shell #sheet, body.shell #reset, body.shell #theme{display:none}
   body.shell .titlebar{margin-bottom:7px;flex-wrap:nowrap}
   body.shell .titlebar h1{flex:0 1 auto;min-width:0}
+  /* The title steps back: smaller, lighter and dimmer, so the page row carries the eye (Nic, 2026-11-28). */
+  body.shell .titlebar h1{font-size:15px;font-weight:500;color:var(--ink-dim)}
   body.shell main.wrap{padding-top:2px}
   body.shell section.tp{margin:0 0 14px}
   .tp[hidden]{display:none}
@@ -717,8 +719,8 @@
   .pg-tabs{display:flex;gap:2px;margin:0 -8px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
   .pg-tabs::-webkit-scrollbar{display:none}
   .pg-tab{flex:1 1 auto;min-width:0;min-height:0;height:42px;padding:0 8px;border:0;border-radius:0;background:transparent;box-shadow:none;
-    font:700 13.5px/1 system-ui,-apple-system,sans-serif;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;
-    color:var(--ink);touch-action:manipulation}
+    font:700 15.5px/1 system-ui,-apple-system,sans-serif;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;
+    color:var(--ink);touch-action:manipulation}   /* 13.5 -> 15.5px (Nic, 2026-11-28) */
   .pg-tab:active{transform:none}
   .pg-tab[aria-current="page"]{color:var(--pm);box-shadow:inset 0 -3px 0 var(--pm)}
   .pg-tab.cog{flex:0 0 58px;display:flex;align-items:center;justify-content:center;padding:0}
@@ -746,12 +748,15 @@
   /* ATC's strip (Neil, 2026-10-13): nine tabs, all pads in the CLR/ARR style, so they fit 768 px. */
   .sh-tab.pad.atc{font-size:10.5px;line-height:1.1}
   /* ATC's tabs upright, and their second line a little larger (Nic, #30, 2026-10-13). */
-  .sh-tab.pad.atc{font-style:normal}
+  /* And now styled exactly as the CHECKLISTS tabs: size, weight, colours, current-tab line (Nic, 2026-11-28). */
+  .sh-tab.pad.atc{font-style:normal;font-size:10px;line-height:1.15;color:var(--ink-dim)}
+  .sh-tab.pad.atc.cur{color:var(--ink);box-shadow:inset 0 2px 0 var(--ink-dim)}
   .sh-tab.pad.atc small{font-size:10.5px;margin-top:3px}
   .sh-more{flex:0 0 46px;font-size:20px}
   /* A scrolling strip (Nic, 2026-10-09, on trial): tabs keep a usable width and the row
      swipes sideways, with ‹ › at an edge that has more. Without body.sh-scroll it is as before. */
   .sh-tabw{position:relative}
+  body.pg .sh-tabw{margin-top:10px}   /* a gap under the page row (Nic, 2026-11-28) */
   body.sh-scroll .sh-tabs{overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain;position:relative}
   body.sh-scroll .sh-tabs::-webkit-scrollbar{display:none}
   body.sh-scroll .sh-tab{flex:1 0 64px;scroll-snap-align:start}
@@ -771,6 +776,9 @@
   }
   .tp-h{display:flex;align-items:center;gap:10px;margin:14px 0 2px}
   .tp-h h2{font-size:22px;margin:0;letter-spacing:.2px}
+  /* ATC's subpages: the heading steps back, the tab already names the page (Nic, 2026-11-28). */
+  body.pg-atc .tp-h h2{font-size:16px;font-weight:600;color:var(--ink-dim)}
+  body.pg-atc #cview .cv-h b{font-size:14px;font-weight:600;color:var(--ink-dim)}
   .tp-sub{color:var(--ink-dim);font-size:13.5px;margin:2px 0 8px}
   /* the checklist sits open at the top of its tab and no longer folds */
   body.shell .tp .card.list{margin-top:12px}
@@ -847,6 +855,8 @@
   #ctabs .sh-dots{font-size:20px}
   .ct-slot{box-sizing:border-box;border:1px solid transparent;padding:1px 4px}   /* sized exactly like a tab, so nothing shifts */
   body.shell #cview{top:var(--shtop,0px)}
+  /* DISPATCH and FLIGHT-PLAN: a gap under the page row, as the second tab rows have (Nic, 2026-11-28). */
+  body.pg #cview[data-layer="PLAN"],body.pg #cview[data-layer="OFP"]{padding-top:10px}
 
   /* The callsign, as SimBrief has it — what VATSIM puts on the controller's scope. */
   .ep-cs{display:inline-flex;align-items:center;min-height:32px;padding:2px 10px;
@@ -1013,7 +1023,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v60</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v61</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
@@ -3070,7 +3080,7 @@ cards.forEach(card => {
 if (pending.length && lastPage) fileFlows(lastPage);
 
 /* INSTRUCTOR (Nic, #27; contents #29): the instructorPage IIFE fills it. This is what shows if that can't run. */
-page('instructor').innerHTML = '<div class="tp-h"><h2>SIM</h2></div>' +
+page('instructor').innerHTML =
   '<p class="tp-sub">Drives the sim through RigBridge on FS01 (#29). It needs the sim link, which isn&rsquo;t available here.</p>';
 /* ATC → Audio (#10): the crewAudio IIFE fills it. This is what shows if that can't run. */
 page('AUDIO').innerHTML = '<div class="tp-h"><h2>Crew audio</h2></div>' +
@@ -6247,10 +6257,12 @@ css.textContent = `
   .ins .in-st b{color:var(--ink-dim)}
   .ins .in-sum{color:var(--comm);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
   .ins .in-sum .in-p{color:var(--warn)}
-  .ins .in-tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:0 0 8px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
-  .ins button.in-tab{min-height:54px;padding:0 4px;border:0;border-radius:9px;background:transparent;color:var(--ink-dim);
-    font:700 13.5px/1.1 system-ui,-apple-system,sans-serif;letter-spacing:.06em;text-transform:uppercase;position:relative}
-  .ins button.in-tab[aria-selected="true"]{background:var(--panel-2);color:var(--both);box-shadow:inset 0 -3px 0 var(--both)}
+  /* Styled as the CHECKLISTS strip: no box, a line under it, the same tab type and current-tab marks (Nic, 2026-11-28). */
+  .ins .in-tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:7px 0 8px;padding:0;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0}
+  .ins button.in-tab{height:50px;min-height:0;padding:0 2px 3px;border:0;border-radius:9px 9px 0 0;background:transparent;color:var(--ink-dim);box-shadow:none;
+    font:700 10px/1.15 system-ui,-apple-system,sans-serif;letter-spacing:.05em;text-transform:uppercase;position:relative}
+  .ins button.in-tab:active{transform:none}
+  .ins button.in-tab[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:inset 0 2px 0 var(--ink-dim)}
   .ins .in-tab .in-n{position:absolute;top:5px;right:6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--warn);
     color:var(--bg);font-size:11px;line-height:18px;letter-spacing:0}
   .ins .in-res{margin:0 0 10px;font-size:14px;color:var(--comm);font-weight:600;min-height:20px}
@@ -6347,10 +6359,12 @@ function draw(){
   const rate = b.rate || 1, marks = b.marks || {}, cur = (on, cls) => (on ? 'in-cur' : '') + (cls ? ' ' + cls : '');
   const panel = (k, inner, two) => '<div class="in-pn' + (two ? ' in-2' : '') + '" data-pn="' + k + '"' + (k === tab ? '' : ' hidden') + '>' + inner + '</div>';
 
-  let h = '<div class="tp-h"><h2>SIM</h2></div><div class="ins">' +
-    '<div class="in-top"><p class="in-st">' + (busy ? esc(busy) : status()) + (board ? ' · board ' + hhmm(boardAt) : '') + '</p>' +
+  /* The status line: who operates the sim, Sending…, and the board summary. It heads the FLIGHTSIM tab,
+     not the page, and the page has no SIM heading (the page row says SIM) (Nic, 2026-11-28). */
+  const top = '<div class="in-top"><p class="in-st">' + (busy ? esc(busy) : status()) + (board ? ' · board ' + hhmm(boardAt) : '') + '</p>' +
     (board ? '<span class="in-sum">' + (b.paused ? '<span class="in-p">PAUSED</span> · ' : '') + (b.onGround ? 'On the ground' : 'Airborne') +
-      ' · ' + num(b.iasKt) + ' kt · ' + num(b.altFt) + ' ft' + (b.local ? ' · ' + esc(b.local) + ' local' : '') + '</span>' : '') + '</div>' +
+      ' · ' + num(b.iasKt) + ' kt · ' + num(b.altFt) + ' ft' + (b.local ? ' · ' + esc(b.local) + ' local' : '') + '</span>' : '') + '</div>';
+  let h = '<div class="ins">' +
     '<div class="in-tabs" role="tablist">' + TABS.map(([k, l]) => '<button type="button" class="in-tab" role="tab" data-tab="' + k + '" aria-selected="' + (k === tab) + '">' + l +
       (k === 'failures' && failed.size ? '<span class="in-n">' + failed.size + '</span>' : '') + '</button>').join('') + '</div>' +
     (last ? '<p class="in-res' + (last.ok ? '' : ' in-bad') + '">' + esc(last.line) + '<small>' + hhmm(last.at) + '</small></p>' : '<p class="in-res"></p>');
@@ -6360,7 +6374,7 @@ function draw(){
   const mine = S.holds(), rigOff = !mine || !!busy;
   const rigBtn = (k, label) => '<button type="button" class="in-rigb' + (rigAsk === k ? ' in-arm2' : '') + '" data-rig="' + k + '"' + (rigOff ? ' disabled' : '') + '>' +
     (rigAsk === k ? 'Tap again to confirm: ' + label.toLowerCase() : label) + '</button>';
-  h += panel('sim',
+  h += panel('sim', top +
     '<div class="in-card"><h3>Sim<span class="in-val' + (b.paused ? ' in-bad' : '') + '">' + (board ? (b.paused ? 'Paused' : 'Running') + ' · ' + rate + '×' : '') + '</span></h3>' +
     '<div class="in-row"><div class="in-seg">' + (b.paused ? btn('Resume', 'simctl', {op: 'resume'}, {cls: 'in-big in-hot'}) : btn('Pause', 'simctl', {op: 'pause'}, {cls: 'in-big'})) + '</div></div>' +
     '<div class="in-row"><span class="in-lbl">Sim rate</span><div class="in-seg">' +
@@ -6955,6 +6969,7 @@ const css = document.createElement('style');
 css.textContent = `
   .bt{margin:14px 0 0;max-width:560px}
   .bt-h{font-size:16px;font-weight:700;letter-spacing:.06em;color:var(--ink-dim);margin:0 0 6px}
+  .bt-h .bt-s{font-size:13px;font-weight:400;letter-spacing:0;color:var(--ink-faint)}   /* quieter (Nic, 2026-11-28) */
   .bt table{border-collapse:collapse;width:100%;font-size:15px}
   .bt td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:baseline}
   .bt td.bt-n{font-weight:700;width:48px}
@@ -6972,7 +6987,7 @@ const el = document.createElement('div');
 el.className = 'bt';
 function paint(){
   const now = Date.now();
-  let h = '<div class="bt-h">BLOCK TIMES · zulu · stamped by the checklists</div><table>';
+  let h = '<div class="bt-h">BLOCK TIMES · zulu <span class="bt-s">· from checklists</span></div><table>';
   T.forEach((t, i) => {
     const v = st.t[t.k], next = T.slice(i + 1).map(x => st.t[x.k]).find(Boolean);
     const running = !!v && !next;
@@ -7130,33 +7145,72 @@ document.addEventListener('click', e => {
 window.efbSlate = { open, close, mark, taps: () => taps.slice(), spec: {hz: TONE_HZ, ms: TONE_S * 1000, flash_ms: FLASH_MS} };
 } catch(e){ try { console.warn('slate disabled:', e); } catch(_){} }
 })();
-/* NOTES (Nic, 2026-11-28): a half-screen scrollable notes pane opened from the cog. It takes the TOP half
-   of the screen so the tablet's own keyboard has the half under it. Private to this tablet: it never
-   crosses the room. Saved to c700-notes, so a reload keeps it. */
+/* NOTES (Nic, 2026-11-28): a scrollable notes pane opened from the cog, with its OWN keyboard under it.
+   It starts below the header (--shtop), so the page row stays visible; tapping the header closes it.
+   The keyboard is the page's, not the tablet's: inputmode="none" keeps the system keyboard away, so
+   the two never stack, and a physical keyboard still types. Private to this tablet: it never crosses
+   the room. Saved to c700-notes, so a reload keeps it. */
 (function notesPane(){
 try {
 const KEY = 'c700-notes';
 const st = document.createElement('style');
-st.textContent = '.notes{position:fixed;left:0;right:0;top:0;height:50vh;height:50dvh;z-index:250;display:flex;flex-direction:column;background:var(--panel,#1a2230);color:var(--ink,#e8edf5);border-bottom:2px solid var(--line,#3a4658);box-shadow:0 6px 24px rgba(0,0,0,.45)}' +
+st.textContent = '.notes{position:fixed;left:0;right:0;top:var(--shtop,0px);bottom:0;z-index:250;display:flex;flex-direction:column;background:var(--panel,#1a2230);color:var(--ink,#e8edf5);border-top:2px solid var(--line,#3a4658)}' +
   '.notes[hidden]{display:none}' +
   '.notes .nt-top{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;font-weight:700;letter-spacing:.08em}' +
   '.notes .nt-x{min-height:40px;padding:0 14px}' +
-  '.notes textarea{flex:1;min-height:0;width:100%;box-sizing:border-box;resize:none;overflow-y:auto;border:0;border-top:1px solid var(--line,#3a4658);border-radius:0;padding:10px 14px;background:transparent;color:inherit;font:16px/1.45 system-ui,sans-serif;outline:none;-webkit-overflow-scrolling:touch}';
+  '.notes textarea{flex:1;min-height:0;width:100%;box-sizing:border-box;resize:none;overflow-y:auto;border:0;border-top:1px solid var(--line,#3a4658);border-radius:0;padding:10px 14px;background:transparent;color:inherit;font:16px/1.45 system-ui,sans-serif;outline:none;-webkit-overflow-scrolling:touch}' +
+  '.notes .nkb{flex:none;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));background:var(--kt-bg,#0f1620);border-top:1px solid var(--kt-edge,#3a4658);display:flex;flex-direction:column;gap:6px;user-select:none;-webkit-user-select:none}' +
+  '.notes .nkr{display:flex;gap:6px;justify-content:center}' +
+  '.notes .nkb button{flex:1 1 0;min-width:0;height:var(--key-h,48px);min-height:0;padding:0;border-radius:9px;background:var(--kt-key,#24303f);border:1px solid var(--kt-key-line,#3a4658);color:var(--kt-txt,#f2f7fc);font:600 20px system-ui,sans-serif;touch-action:manipulation}' +
+  '.notes .nkb button.w15{flex-grow:1.5}.notes .nkb button.w6{flex-grow:6}.notes .nkb button.fn{font-size:15px;color:var(--kt-lab,#cfe2f7)}' +
+  '.notes .nkb button.on{background:var(--kt-lab,#cfe2f7);color:var(--kt-bg,#0f1620)}' +
+  '.notes .nkb button:active{filter:brightness(1.35)}';
 document.head.appendChild(st);
 const ov = document.createElement('section');
 ov.className = 'notes'; ov.hidden = true; ov.setAttribute('aria-label', 'Notes');
+const ROWS = [['1','2','3','4','5','6','7','8','9','0','⌫'], ['q','w','e','r','t','y','u','i','o','p','-'],
+  ['a','s','d','f','g','h','j','k','l','/','↵'], ['⇧','z','x','c','v','b','n','m',',','.','?'], [':','\'','space','(',')']];
+const keyHtml = k => k === 'space' ? '<button type="button" class="w6" data-nk=" " aria-label="Space"></button>'
+  : '<button type="button" class="' + (k === '⌫' || k === '↵' || k === '⇧' ? 'w15 fn' : '') + '" data-nk="' + (k === '⌫' ? 'BS' : k === '↵' ? 'ENTER' : k === '⇧' ? 'SHIFT' : k) + '">' + k + '</button>';
 ov.innerHTML = '<div class="nt-top"><span>NOTES</span><button type="button" class="nt-x" aria-label="Close notes">&#x2715;</button></div>' +
-  '<textarea placeholder="Notes…" spellcheck="true" aria-label="Notes"></textarea>';
+  '<textarea placeholder="Notes…" spellcheck="false" inputmode="none" aria-label="Notes"></textarea>' +
+  '<div class="nkb" role="group" aria-label="Keyboard">' + ROWS.map(r => '<div class="nkr">' + r.map(keyHtml).join('') + '</div>').join('') + '</div>';
 document.body.appendChild(ov);
-const ta = ov.querySelector('textarea');
+const ta = ov.querySelector('textarea'), kb = ov.querySelector('.nkb');
+let shift = false;
+const paintShift = () => kb.querySelectorAll('[data-nk]').forEach(b => {
+  const k = b.dataset.nk;
+  if (k === 'SHIFT') b.classList.toggle('on', shift);
+  else if (k.length === 1 && /[a-z]/.test(k)) b.textContent = shift ? k.toUpperCase() : k;
+});
+function type(k){
+  const s = ta.selectionStart, e = ta.selectionEnd;
+  if (k === 'SHIFT') { shift = !shift; paintShift(); return; }
+  if (k === 'BS') { if (s !== e) ta.setRangeText('', s, e, 'end'); else if (s > 0) ta.setRangeText('', s - 1, s, 'end'); }
+  else { let c = k === 'ENTER' ? '\n' : k; if (shift && /[a-z]/.test(c)) c = c.toUpperCase(); ta.setRangeText(c, s, e, 'end'); if (shift && k !== 'ENTER') { shift = false; paintShift(); } }
+  ta.dispatchEvent(new Event('input'));
+}
+/* pointerdown, and preventDefault, so a key never takes the focus (and the caret) away from the text.
+   Holding ⌫ repeats, as on a real keyboard. */
+let rep = 0, repT = 0;
+const stopRep = () => { clearTimeout(repT); clearInterval(rep); repT = rep = 0; };
+kb.addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-nk]'); if (!b) return;
+  e.preventDefault(); stopRep(); type(b.dataset.nk);
+  if (b.dataset.nk === 'BS') repT = setTimeout(() => { rep = setInterval(() => type('BS'), 70); }, 450);
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => kb.addEventListener(ev, stopRep));
+kb.addEventListener('click', e => e.preventDefault());
 try { ta.value = localStorage.getItem(KEY) || ''; } catch(e){}
 let t = 0;
 const save = () => { try { localStorage.setItem(KEY, ta.value); } catch(e){} };
 ta.addEventListener('input', () => { clearTimeout(t); t = setTimeout(save, 400); });
 window.addEventListener('pagehide', save);
 function open(){ ov.hidden = false; try { ta.focus(); } catch(e){} }
-function close(){ save(); ov.hidden = true; try { ta.blur(); } catch(e){} }
+function close(){ save(); stopRep(); ov.hidden = true; try { ta.blur(); } catch(e){} }
 ov.querySelector('.nt-x').addEventListener('click', close);
+/* A tap anywhere in the header (a page tab, the cog) leaves the notes. */
+document.addEventListener('click', e => { if (!ov.hidden && e.target.closest('header') && !e.target.closest('[data-notes]')) close(); }, true);
 document.addEventListener('keydown', e => { if (!ov.hidden && e.key === 'Escape') close(); });
 document.addEventListener('click', e => {
   if (!e.target.closest('[data-notes]')) return;
@@ -8196,24 +8250,25 @@ function show(){
   const vat = active === 'VATSIM' && !!window.efbVatsim, pln = active === 'PLAN', ofpOn = active === 'OFP';
   const t = ['EFB', 'VATSIM', 'PLAN', 'OFP'].includes(active) ? null : curTab();
   cv.hidden = !t && !vat && !pln && !ofpOn;
+  cv.dataset.layer = active;   /* lets CSS space DISPATCH (PLAN) and FLIGHT-PLAN (OFP) below the page row */
   stage.hidden = vat || pln || ofpOn; vv.hidden = !vat; pv.hidden = !pln; ov.hidden = !ofpOn;
   if (vat) {
     /* VATSIM Radar opens in its own tab (Neil, 2026-10-10). It can't be framed here: it sends
        frame-ancestors 'self' to every site but its own list (localhost is on it, so a local
        test frames it and the live page wouldn't), and signing in to it inside a frame takes a
        partner token. In its own tab the sign-in and everything behind it work as normal. */
-    head.innerHTML = '<b>' + (window.efbShell && window.efbShell.pg ? 'CONTROLLERS' : 'VATSIM') + '</b><span class="t">VATSIM frequencies from where the aeroplane is on the network</span><span class="sp"></span>' +
+    head.innerHTML = (window.efbShell && window.efbShell.pg ? '<b>VATSIM stations in-range</b>' : '<b>VATSIM</b><span class="t">VATSIM frequencies from where the aeroplane is on the network</span>') + '<span class="sp"></span>' +
       '<a class="ext" href="https://vatsim-radar.com/" target="_blank" rel="noopener">VATSIM Radar ↗</a>';
     if (window.efbVatsim.el.parentNode !== vv) vv.appendChild(window.efbVatsim.el);
   }
   if (pln) {
     const p = (window.efbPlan && window.efbPlan()) || {};
-    head.innerHTML = '<b>' + (window.efbShell && window.efbShell.pg ? 'DISPATCH' : 'PLAN') + '</b><span class="t">' + (p.dep || p.arr ? esc((p.dep || '····') + ' → ' + (p.arr || '····')) +
+    head.innerHTML = (window.efbShell && window.efbShell.pg ? '' : '<b>PLAN</b>') + '<span class="t">' + (p.dep || p.arr ? esc((p.dep || '····') + ' → ' + (p.arr || '····')) +
       (p.cs ? ' · ' + esc(p.cs) : '') + (p.src ? ' · from ' + esc(p.src) : '') : 'No plan loaded') + '</span>';
   }
   if (ofpOn) {
     const p = (window.efbPlan && window.efbPlan()) || {};
-    head.innerHTML = '<b>' + (window.efbShell && window.efbShell.pg ? 'FLIGHT-PLAN' : 'OFP') + '</b><span class="t">' + (ofpFile() ? esc((p.dep || '') + ' → ' + (p.arr || '')) + ' · SimBrief' : 'SimBrief flight plan') +
+    head.innerHTML = (window.efbShell && window.efbShell.pg ? '' : '<b>OFP</b>') + '<span class="t">' + (ofpFile() ? esc((p.dep || '') + ' → ' + (p.arr || '')) + ' · SimBrief' : 'SimBrief flight plan') +
       '</span><span class="sp"></span>' + [[0.5, '0.5×'], [0.75, '0.75×'], [1, 'Fit'], [1.5, '1.5×'], [2, '2×']].map(([z, l]) =>
       '<button type="button" data-oz="' + z + '" class="' + (ofp.zoom === z ? 'on' : '') + '">' + l + '</button>').join('');
     ofpShow();
