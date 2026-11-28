@@ -1023,7 +1023,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v61</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v62</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
@@ -1649,63 +1649,56 @@ const PHASES = [
 +'<table class="rtab"><tr><th>PF — pilot flying</th><th>PM — pilot monitoring</th></tr>'
 +'<tr><td>Taxiing<br>Flight path and airspeed<br>Aircraft configuration — <b>by command</b><br>Navigation</td>'
 +'<td>Reading the checklists<br>Communications<br>Whatever the PF asks for<br><b>Monitoring all four of the above</b></td></tr></table>'
-+'<p>The PF never moves the gear or flap lever in normal operations, and the PM never changes anything '
-+'that flies the aeroplane without being asked. <b>The commander may direct anything outside these areas, '
-+'and is the final authority for every task directed and every task done.</b></p></div>'
++'<p>PF never moves gear or flaps; PM never changes what flies the aircraft unasked. '
++'<b>The commander can direct anything and has final authority.</b></p></div>'
 
 +'<div class="rsec"><h4>Physical territory</h4>'
 +'<table class="rtab">'
-+'<tr><td class="q"><b>Guidance panel, autopilot, FD</b></td><td>PF. Hand-flying, the PF <b>directs</b> the PM to make the selections rather than reaching across — and the PM reads the FMA back.</td></tr>'
-+'<tr><td class="q"><b>Thrust levers, tiller, brakes</b></td><td>PF. Including the speedbrake lever.</td></tr>'
++'<tr><td class="q"><b>Guidance panel, autopilot, FD</b></td><td>PF. Hand-flying: PF <b>calls</b> the selections, PM makes them and reads the FMA back.</td></tr>'
++'<tr><td class="q"><b>Thrust levers, tiller, brakes</b></td><td>PF, speedbrake too.</td></tr>'
 +'<tr><td class="q"><b>Gear and flap levers</b></td><td>PM, on command, every time.</td></tr>'
 +'<tr><td class="q"><b>Overhead, lights, ice protection</b></td><td>PM.</td></tr>'
-+'<tr><td class="q"><b>Radios and transponder</b></td><td>PM, unless handed over out loud.</td></tr>'
++'<tr><td class="q"><b>Radios and transponder</b></td><td>PM, unless handed over aloud.</td></tr>'
 +'<tr><td class="q"><b>Inboard MFD GTC</b></td><td>PM. Flight plan, PROC, Direct-To, PERF, charts, systems.</td></tr>'
-+'<tr><td class="q"><b>Outboard PFD GTC</b></td><td><b>Each pilot, their own.</b> Nav source, minimums, timers, bearings, sensors, CAS scroll. <span data-g5="gtc-split"></span></td></tr>'
++'<tr><td class="q"><b>Outboard PFD GTC</b></td><td><b>Each pilot their own.</b> Nav source, minimums, timers, bearings, sensors, CAS. <span data-g5="gtc-split"></span></td></tr>'
 +'</table></div>'
 
-+'<div class="rsec"><h4>FMS entry rules — by phase</h4>'
++'<div class="rsec"><h4>FMS entries by phase</h4>'
 +'<table class="rtab">'
-+'<tr><td class="q"><b>Before taxi</b></td><td>Either pilot may make entries. <b>The other verifies before execute.</b> Do the work here if you possibly can.</td></tr>'
-+'<tr><td class="q"><b>Taxiing</b></td><td><b>PM enters, PF verifies</b> before execute. Better still: stop.</td></tr>'
-+'<tr><td class="q"><b>In flight</b></td><td>PM normally enters. The PF may make simple entries when the workload allows. Whoever types, <b>the other one verifies before it is executed.</b></td></tr>'
-+'<tr><td class="q"><b>Departure and arrival</b></td><td><b>Reduce FMS entries deliberately.</b> Heading, altitude and speed on the guidance panel will do almost anything a re-route would, and cost a fraction of the attention.</td></tr>'
++'<tr><td class="q"><b>Before taxi</b></td><td>Either enters, <b>other verifies before execute</b>. Do the work here.</td></tr>'
++'<tr><td class="q"><b>Taxiing</b></td><td><b>PM enters, PF verifies.</b> Better: stop.</td></tr>'
++'<tr><td class="q"><b>In flight</b></td><td>PM enters; PF only simple ones when quiet. <b>Other verifies before execute.</b></td></tr>'
++'<tr><td class="q"><b>Departure and arrival</b></td><td><b>Keep FMS entries to a minimum.</b> Heading, altitude and speed on the guidance panel do most of it.</td></tr>'
 +'</table>'
-+'<p><b>And narrate it.</b> Heads-down silence while someone works a GTC is the single fastest way to '
-+'break the illusion that there are two pilots in the aeroplane.</p></div>'
++'<p><b>Narrate it.</b> Silence over a GTC breaks the two-crew picture fastest.</p></div>'
 
-+'<div class="rsec"><h4>Where this came from</h4>'
-+'<p>The idea that each seat owns physical territory, and that the FMS has entry rules of its own that '
-+'change with phase of flight, is <b>not</b> in the Model 700 Operators Guide. It is ordinary two-crew '
-+'doctrine, taken here from a 737 crew pack and re-cut for this flight deck. '
-+'<b>It is a proposal until Nic agrees it.</b></p></div>'},
++'<div class="rsec"><h4>Source</h4>'
++'<p>Not in the Operators Guide. Generic two-crew doctrine from a 737 crew pack, re-cut for this flight deck. '
++'<b>A proposal until Nic agrees it.</b></p></div>'},
 
 {kind:'ref', c:'high', ev:'UPGRADED 2026-09-17 low → high. Communications as a stream of its own is the 737 pack’s shape. The European texture — line up and wait, hectopascals, ATC-assigned transition levels, 5° heading increments — and the frequency-change pattern are the reference video, which is a real Longitude crew flying EGGW–LOWI. Which phraseology is the house default is an open question for Nic. THE US COLUMN IS NEW, 2026-09-17, and it is why this card moved off low: Video VS-003 (CitationMax N2RF, New York–London, the transatlantic that begins the same trip as VS-001) is the only flight in the register that does BOTH SIDES IN ONE LEG — a Westchester departure and a Luton arrival — with the crew narrating the differences as they meet them. The transition-altitude contrast is theirs verbatim (@ 30:33, “In the United States it is 18,000 feet; in Europe it really changes, most countries”), as are the callsign-only readback remark (@ 30:00), the numbered-stand briefing (@ 24:46) and the CPDLC auto-tune (@ 13:16). The card is now two continents of real Longitude comms texture rather than one, which still leaves WHICH ONE IS THE HOUSE DEFAULT as an open question for Nic — the card deliberately answers both.', short:'Radio &amp; comms', title:'Radio &amp; comms',
  when:'The third stream — what leaves the cockpit, and when',
  html:
  '<div class="rsec"><h4>Who transmits</h4>'
-+'<p><b>The PM transmits. The PF listens.</b> If the PF needs the radio — usually because the PM is '
-+'heads-down in the FMS — it is handed over out loud and handed back the same way.</p>'
++'<p><b>PM transmits, PF listens.</b> If the PF takes the radio (PM heads-down), hand it over and back aloud:</p>'
 +'<p><span class="say">I have the radios.</span> … <span class="say">You have the radios.</span></p>'
-+'<p><b>Every clearance gets two readbacks:</b> one to ATC, and one inside the cockpit. The PF answers '
-+'the inside one — <span class="say">That’s in.</span> — and that answer is the only evidence that '
-+'both of you heard the same thing.</p></div>'
++'<p><b>Two readbacks per clearance:</b> to ATC, then across the cockpit. PF answers <span class="say">That’s in.</span> '
++'Proof you both heard the same thing.</p></div>'
 
 +'<div class="rsec"><h4>Frequency discipline</h4>'
 +'<ul>'
-+'<li><b>Say the frequency aloud before you select it</b> — “one two eight decimal nine seven five” — then confirm contact.</li>'
-+'<li>Set the next frequency in <b>standby</b> during the cruise. A handoff should be a transfer, not a keypad entry.</li>'
-+'<li><b>Monitor</b> keeps the old frequency audible while you check in on the new one. <span data-g5="radios"></span></li>'
-+'<li>If a call goes unanswered twice, <b>say so</b> rather than trying a third time in silence.</li>'
-+'<li><b>Nothing with the ground crew is on a radio</b> — it is hand signals. Get their eye before you need them.</li>'
-+'<li><b>A CPDLC uplink is read, not heard</b>, so it reaches one pilot only until someone says it out loud. '
-+'Read it back on the datalink, then read it across the cockpit. See the <b>Before you sit down</b> card.</li>'
++'<li><b>Say the frequency before selecting it</b> (“one two eight decimal nine seven five”), then confirm contact.</li>'
++'<li>Next frequency in <b>standby</b> in the cruise: a handoff is a swap, not typing.</li>'
++'<li><b>Monitor</b> keeps the old frequency audible while checking in. <span data-g5="radios"></span></li>'
++'<li>Two calls unanswered? <b>Say so</b>; don&rsquo;t try a third in silence.</li>'
++'<li><b>Ground crew: hand signals, no radio.</b> Get their eye first.</li>'
++'<li><b>CPDLC is read, not heard.</b> Read back on datalink, then aloud across the cockpit (see <b>Before you sit down</b>).</li>'
 +'</ul></div>'
 
 +'<div class="rsec"><h4>What leaves the cockpit, phase by phase</h4>'
 +'<table class="rtab"><tr><th>Phase</th><th><span class="xc">ATC</span></th><th><span class="xc">PA</span> &middot; <span class="xc">GND</span></th></tr>'
 +'<tr><td class="q">Cockpit prep</td><td>ATIS; clearance</td><td>—</td></tr>'
-+'<tr><td class="q">Before start</td><td>Start clearance; pushback only if the stand needs it</td><td><b>PA</b> welcome and brief, signs on<br><b>GND</b> <b>hand signals only</b> — eyes on them first</td></tr>'
++'<tr><td class="q">Before start</td><td>Start clearance; pushback if needed</td><td><b>PA</b> welcome and brief, signs on<br><b>GND</b> <b>hand signals only</b></td></tr>'
 +'<tr><td class="q">Taxi</td><td>Taxi clearance</td><td>—</td></tr>'
 +'<tr><td class="q">Holding point</td><td>Ready for departure</td><td><b>PA</b> cabin secure, if not already</td></tr>'
 +'<tr><td class="q">Line-up</td><td>Line-up / takeoff clearance</td><td>—</td></tr>'
@@ -1714,35 +1707,31 @@ const PHASES = [
 +'<tr><td class="q">Cruise</td><td>Position reports; next frequency to standby</td><td>—</td></tr>'
 +'<tr><td class="q">Descent</td><td>Destination ATIS; STAR clearance</td><td><b>PA</b> twenty minutes out</td></tr>'
 +'<tr><td class="q">Arrival</td><td>Approach clearance</td><td><b>PA</b> passing 10,000, cabin secure</td></tr>'
-+'<tr><td class="q">Final</td><td><b>Landing clearance</b> — and say so if it has not come</td><td>—</td></tr>'
++'<tr><td class="q">Final</td><td><b>Landing clearance</b>; say so if it hasn&rsquo;t come</td><td>—</td></tr>'
 +'<tr><td class="q">Vacated</td><td>Ground frequency, stand</td><td>—</td></tr>'
 +'<tr><td class="q">On stand</td><td>—</td><td><b>GND</b> chocks in<br><b>PA</b> signs off, doors</td></tr>'
 +'</table></div>'
 
-+'<div class="rsec"><h4>US or Europe &mdash; the differences the crew actually hit</h4>'
-+'<p>VS-003 flies both in one leg, New York to London, and the crew call the differences out as they meet '
-+'them. <b>Which side the house flies is still Nic&rsquo;s to choose</b> &mdash; this is what the choice changes.</p>'
++'<div class="rsec"><h4>US or Europe</h4>'
++'<p>VS-003 (New York&ndash;London) meets both. <b>Which the house flies: Nic to choose.</b></p>'
 +'<table class="rtab"><tr><th>&nbsp;</th><th>United States</th><th>Europe</th></tr>'
-+'<tr><td class="q"><b>Transition</b></td><td>A <b>fixed 18,000 ft</b> altitude, everywhere</td><td><b>ATC gives you a level</b>, and it moves &mdash; FL75 at Luton on VS-002, <b>8,000 ft</b> on VS-003</td></tr>'
-+'<tr><td class="q"><b>Pressure</b></td><td>Inches</td><td><b>Hectopascals</b>, and reissued often. Say the digits &mdash; see flow step 12.2 for what that catches</td></tr>'
-+'<tr><td class="q"><b>Readback</b></td><td>Full callsign both ways</td><td>Controller often uses <b>callsign only</b> and expects brevity back</td></tr>'
-+'<tr><td class="q"><b>Parking</b></td><td>A named FBO &mdash; &ldquo;Atlantic&rdquo;, &ldquo;Signature&rdquo;</td><td>A <b>numbered stand</b>, usually passed on the initial taxi. Read the stand chart before you land</td></tr>'
-+'<tr><td class="q"><b>Departure</b></td><td>Taxi and go</td><td><b>Slot times</b> are routine &mdash; VS-002 had seven minutes from start to wheels-up</td></tr>'
-+'<tr><td class="q"><b>Datalink</b></td><td>CPDLC on the oceanic tracks and increasingly en route</td><td>Widely used, and on VATSIM too &mdash; see <b>Before you sit down</b></td></tr>'
++'<tr><td class="q"><b>Transition</b></td><td><b>18,000 ft</b>, fixed</td><td><b>Set by ATC</b>, varies: FL75 Luton (VS-002), <b>8,000 ft</b> (VS-003)</td></tr>'
++'<tr><td class="q"><b>Pressure</b></td><td>Inches</td><td><b>Hectopascals</b>, reissued often. Say the digits (flow 12.2)</td></tr>'
++'<tr><td class="q"><b>Readback</b></td><td>Full callsign both ways</td><td>Often <b>callsign only</b>; keep it brief</td></tr>'
++'<tr><td class="q"><b>Parking</b></td><td>Named FBO (Atlantic, Signature)</td><td><b>Numbered stand</b>, given on taxi. Read the stand chart first</td></tr>'
++'<tr><td class="q"><b>Departure</b></td><td>Taxi and go</td><td><b>Slot times</b> routine: 7 min start to wheels-up (VS-002)</td></tr>'
++'<tr><td class="q"><b>Datalink</b></td><td>CPDLC oceanic, growing en route</td><td>Widely used, VATSIM too</td></tr>'
 +'</table></div>'
 
 +'<div class="rsec"><h4>Sterile cockpit</h4>'
-+'<p>Below <b>10,000 ft</b> and during taxi, operationally relevant speech only — in both directions. '
-+'The reference crew are chatty at altitude and crisp below ten, which is exactly the right texture for a '
-+'sim meant to be enjoyable.</p></div>'},
++'<p>Below <b>10,000 ft</b> and taxiing: operational talk only. The reference crew: chatty high, crisp below ten.</p></div>'},
 
 {kind:'ref', c:'low', ev:'Exceedance calls as a category, the four governing notes and the bracketed-exception convention are the 737 pack’s quick-reference card, re-cut. The deviation thresholds are conventional two-crew values, NOT Longitude figures — nothing numeric came across from that pack and no Longitude source publishes monitoring tolerances. Treat every number here as a convention to agree, not a limit.', short:'Monitoring', title:'Monitoring &amp; exceedance calls',
  when:'The PM’s continuous job — what to say, and what answers it',
  html:
  '<div class="rsec"><h4>What an exceedance call is</h4>'
-+'<p>These are <b>advisory calls, not tolerances</b>. They mark parameters beyond which sustained flight '
-+'should not be accepted without the PF doing something about it. The PM states the parameter; the PF '
-+'answers <span class="say">Checked</span> and corrects. <b>The PM never corrects it themselves.</b></p></div>'
++'<p><b>Advisory calls, not tolerances</b>: past these, the PF must act. PM names it; PF answers '
++'<span class="say">Checked</span> and corrects. <b>PM never corrects.</b></p></div>'
 
 +'<div class="rsec"><h4>The calls</h4>'
 +'<table class="rtab"><tr><th>Condition</th><th>PM</th><th>PF</th></tr>'
@@ -1758,58 +1747,45 @@ const PHASES = [
 +'<tr><td><b>Any new CAS message</b></td><td>Read it aloud, verbatim <span data-g5="cas-scroll"></span></td><td>Decides what it means</td></tr>'
 +'<tr><td>Speedbrakes out <b>below 500 ft AGL</b></td><td><span class="say">Speedbrakes</span></td><td>Stows them</td></tr>'
 +'</table>'
-+'<p>Speedbrake operation below 500 ft AGL is prohibited by the Model 700 limitations except where an AFM '
-+'procedure calls for it — and the aeroplane raises its own <b>SPEEDBRAKES</b> caution when it happens.</p></div>'
++'<p>Speedbrakes below 500 ft AGL are prohibited (Model 700 limitations) unless an AFM procedure says so. '
++'The aircraft also shows a <b>SPEEDBRAKES</b> caution.</p></div>'
 
-+'<div class="rsec"><h4>Four rules that govern all of them</h4>'
++'<div class="rsec"><h4>Four rules</h4>'
 +'<ul>'
-+'<li><b>Every PM support call is acknowledged by the PF — except <span class="say">V1</span> and '
-+'<span class="say">Rotate</span>.</b> Those two are instructions to the aeroplane, not to the pilot, and '
-+'an answer would only get in the way.</li>'
-+'<li><b>Wind calls on approach are not standard.</b> Do not make them unless the PF asks for them. They '
-+'sound helpful and they are noise.</li>'
-+'<li><b>FAF crossing height out by more than ±50 ft</b> gets named: <span class="say">Height high</span> '
-+'or <span class="say">Height low</span>. The PF works out why. <span data-g5="slope-check"></span></li>'
-+'<li><b>The PF acknowledges every automatic TAWS or GPWS voice callout</b>, except the altitude countdown '
-+'below minimums. <b>And if the automatic voice does not happen — which in a sim is a real possibility — '
-+'the PM makes the call by hand.</b> The PM is the backup automation.</li>'
++'<li><b>PF acknowledges every PM call except <span class="say">V1</span> and <span class="say">Rotate</span></b>: '
++'those are for the aircraft, not the pilot.</li>'
++'<li><b>No wind calls on approach</b> unless the PF asks. They&rsquo;re noise.</li>'
++'<li><b>FAF height off by more than ±50 ft</b>: <span class="say">Height high</span> / <span class="say">Height low</span>. '
++'PF works out why. <span data-g5="slope-check"></span></li>'
++'<li><b>PF acknowledges every TAWS/GPWS voice call</b>, except the countdown below minimums. '
++'<b>If the voice doesn&rsquo;t come (likely in a sim), PM calls it.</b></li>'
 +'</ul></div>'
 
-+'<div class="rsec"><h4>Where this came from</h4>'
-+'<p>The exceedance table and the four rules are adapted from a 737 crew pack; the thresholds are ordinary '
-+'transport-category numbers, not Model 700 figures, <b>except</b> the 500 ft speedbrake line, which is a '
-+'real Longitude limitation. Treat the rest as a convention to agree, not a published limit.</p></div>'},
++'<div class="rsec"><h4>Source</h4>'
++'<p>Adapted from a 737 crew pack. Thresholds are generic transport-category, <b>except</b> the 500 ft speedbrake '
++'limit, which is the Longitude&rsquo;s. The rest is a convention to agree, not a limit.</p></div>'},
 
 {kind:'ref', c:'high', ev:'The rebuild was forced by two verified Longitude systems facts: automatic ground spoilers, and no autobrake — so the 737 pack’s reject calls could not be transcribed. The abort policy below V1 and the handover at V1 are CE-525 operator SOP and AC 120-71B. The two rollout calls now carry the crew’s own wording (Video VS-002 (CitationMax N2RF, Innsbruck–London, the return leg of VS-001, same crew) @ 32:54 and 33:00). ON “ABORT” VS “REJECT”: still open, but there is evidence now and it favours NEITHER — Video VS-002 (CitationMax N2RF, Innsbruck–London, the return leg of VS-001, same crew) @ 4:15 briefs the policy in plain words with no codeword at all: “anything before V1, we’ll stop on the runway; after V1 we’ll take it into the air.” Worth putting to Nic as a third option. THIRD FLIGHT, SAME ANSWER: Video VS-003 (CitationMax N2RF, New York–London, the transatlantic that begins the same trip as VS-001) @ 6:56 — “anything below V1, max braking, thrust levers to idle, max reverse” — again with no codeword. Three for three. CORRECTION MADE AT THE SAME TIME: the three ACTIONS were never CE-525-only, and this card said they were. VS-001 @ 7:43–7:48 already had them word for word — “left seat departure; anything below V1 is max braking, thrust levers idle, max reverse” — and they have been quoted in Briefings.md since that session. The card simply never carried them across. They are now on it verbatim, on TWO flights. The bracketed-exception convention and the handover at V1 remain the 737 pack’s shape and CE-525 SOP respectively, which is why this card stays high rather than going to full.', short:'Reject', title:'Rejected takeoff — and the bracketed call',
  when:'The one non-normal the takeoff briefing promises',
  html:
  '<div class="rsec"><h4>The policy, briefed every time</h4>'
 +'<table class="rtab">'
-+'<tr><td class="q"><b>Below 80 kt</b></td><td>Reject for anything meaningful — a caution, a door, a tyre, a bird, a doubt.</td></tr>'
-+'<tr><td class="q"><b>80 kt to V1</b></td><td>Reject <b>only</b> for engine failure, fire, or the aeroplane perceived unable to fly.</td></tr>'
-+'<tr><td class="q"><b>At or above V1</b></td><td><b>Go.</b> The hand comes off the throttles at V1 precisely so that this decision is already made.</td></tr>'
++'<tr><td class="q"><b>Below 80 kt</b></td><td>Reject for anything real: caution, door, tyre, bird, doubt.</td></tr>'
++'<tr><td class="q"><b>80 kt to V1</b></td><td>Reject <b>only</b> for engine failure, fire, or unable to fly.</td></tr>'
++'<tr><td class="q"><b>V1 and above</b></td><td><b>Go.</b> Hand off the throttles at V1: the decision is made.</td></tr>'
 +'</table>'
-+'<p>The call is <span class="say">Reject</span>, made by the commander, and it is made <b>once</b>.</p></div>'
++'<p>Call <span class="say">Reject</span>: commander only, <b>once</b>.</p></div>'
 
-+'<div class="rsec"><h4>What the reference crew actually briefs</h4>'
-+'<p><b>Three flights, no codeword.</b> Neither &ldquo;abort&rdquo; nor &ldquo;reject&rdquo; is spoken &mdash; the policy '
-+'is briefed in plain words and the <b>actions</b> are named instead. <b>Two of the three name the same '
-+'three actions</b>, two years and two continents apart; VS-003 @ 6:56 is the fuller of them:</p>'
-+'<p><i>&ldquo;Anything below V1 &mdash; <b>max braking, thrust levers to idle, max reverse</b>; we&rsquo;ll plan to make '
-+'a right turn off and taxi back in. Anything above V1 we&rsquo;ll take it in the air.&rdquo;</i></p>'
-+'<p>Two things follow from that. <b>The three actions are the brief</b>, which removes the question of what a '
-+'codeword means under stress. And the brief then names <b>where the aeroplane goes afterwards</b> &mdash; VS-003 '
-+'gives two fields and the reason for each, an emergency return to the departure airport if it is critical, '
-+'otherwise a longer runway with a service centre, on a night when they were <b>well above maximum landing '
-+'weight</b>. A full-fuel departure is exactly when that matters.</p>'
-+'<p><b>Whether the house call is &ldquo;abort&rdquo;, &ldquo;reject&rdquo; or neither is still Nic&rsquo;s to settle</b> '
-+'&mdash; but the evidence now runs three flights to nothing for <i>neither</i>.</p></div>'
++'<div class="rsec"><h4>What the reference crew briefs</h4>'
++'<p><b>Three flights, no codeword.</b> They brief the <b>actions</b>, not &ldquo;abort&rdquo; or &ldquo;reject&rdquo;. VS-003 @ 6:56:</p>'
++'<p><i>&ldquo;Anything below V1 &mdash; <b>max braking, thrust levers to idle, max reverse</b>; &hellip; Anything above V1 we&rsquo;ll take it in the air.&rdquo;</i></p>'
++'<p>The actions <b>are</b> the brief, so no codeword to decode under stress. They also name <b>where to go after</b>: '
++'back to the departure field if critical, else a longer runway with a service centre. That matters <b>above max landing weight</b>.</p>'
++'<p><b>House call (abort, reject or neither): Nic to settle.</b> Evidence so far: three flights for <i>neither</i>.</p></div>'
 
-+'<div class="rsec"><h4>The bracketed call — worth stealing</h4>'
-+'<p>The 737 pack writes the PM’s rollout calls with the exception <b>in brackets</b>: you make the normal '
-+'call when it is true, and the bracketed one when it is not. It is a small thing and it removes something '
-+'genuinely dangerous — <b>a silence that has to be interpreted</b>. Either way the PM says something, so '
-+'nobody is left wondering whether the PM saw it or simply said nothing.</p></div>'
++'<div class="rsec"><h4>The bracketed call</h4>'
++'<p>PM calls the normal state, or the <b>bracketed exception</b> when it&rsquo;s not true. '
++'Either way the PM speaks, so <b>no silence to interpret</b>. (From the 737 pack.)</p></div>'
 
 +'<div class="rsec"><h4>The stream</h4>'
 +'<table class="rtab">'
@@ -1820,20 +1796,14 @@ const PHASES = [
 +'<tr><td class="q"><span class="who PF">PF</span></td><td><span class="say">Stopped. Park brake set.</span></td></tr>'
 +'<tr><td class="q"><span class="who PM">PM</span></td><td><span class="xc">ATC</span> Stopping on the runway, standby.</td></tr>'
 +'</table>'
-+'<p><b>Ground spoilers on this aeroplane are automatic</b> — they extend on landing or a rejected takeoff '
-+'and add the inboard panel to all the others. That is exactly why the call is a confirmation with a '
-+'bracketed exception rather than a command. The crew calls them <b>speed brakes</b> and says they are '
-+'<b>out</b> — heard on the Luton landing, VS-002 @ 32:54 — so the wording above is theirs, not the '
-+'737 pack’s. Reversers are called <b>by count</b>, in full “two unlocked, two deployed” (VS-002 @ 33:00), '
-+'so the reject call is its second half.</p>'
-+'<p><b>There is no autobrake.</b> The Longitude has a brake-by-wire system with anti-skid; braking is the '
-+'PF’s foot, and maximum means maximum. Nothing to arm before takeoff and nothing to disarm afterwards — '
-+'which is one line the 737 stream has and ours does not.</p></div>'
++'<p><b>Ground spoilers are automatic</b> on landing or reject, so the call confirms, with a bracketed exception. '
++'&ldquo;Speed brakes &hellip; out&rdquo; is the crew&rsquo;s own wording (VS-002 @ 32:54). Reversers are called <b>by count</b> '
++'(&ldquo;two unlocked, two deployed&rdquo;, @ 33:00); the reject uses the second half.</p>'
++'<p><b>No autobrake.</b> Brake-by-wire with anti-skid: maximum is the PF&rsquo;s foot. Nothing to arm or disarm.</p></div>'
 
 +'<div class="rsec"><h4>Above V1</h4>'
-+'<p>The PM’s job becomes <span class="say">Continue</span> plus <b>what they can see</b>, as briefed — '
-+'and then nothing is touched, by anybody, until <b>400 ft</b> and the PF calls for it. The PF states the '
-+'failure and the intent; the PM confirms the identification before a single lever moves.</p></div>'},
++'<p>PM: <span class="say">Continue</span> plus <b>what they see</b>. Then <b>nothing is touched until 400 ft</b> and the PF calls. '
++'PF states failure and intent; PM confirms the identification before any lever moves.</p></div>'},
 
 /* ---- added 2026-09-14, from Nic's v3 review. All three are appended here
    rather than inserted into a phase, so no flow step or checklist item
@@ -1842,106 +1812,85 @@ const PHASES = [
 {kind:'ref', c:'full', ev:'Entirely from Nic, 2026-09-13 (v3 review, the FYI block and the closing paragraph). The SimBrief load sequence, the VATSIM callsign-matching rule and the Hoppie CPDLC plugin are all his, verbatim in substance: “the G5000 pre-assumes we have completed the SimBrief planning stage. On the GTC, we click SimBrief on Home page, select flight, then load the plan (similar to ACARS)”; “For a VATSIM online flight we submit the flight plan to VATSIM within SimBrief. As long as the callsigns match when we Connect to VATSIM in vPilot, it will all sync up”; “Hoppie has created a CPDLC plugin which integrates into the G5000 GTCs. VATSIM Europe and Oceania using simulated CPDLC extensively now for text ATC-aircraft clearances and some comms. Essential for oceanic flights with ADS coverage too.” NONE of this is in the Model 700 Operators Guide or the Garmin CRG — it is the simulator and network layer that sits underneath the aeroplane, and it has no aircraft source by definition. Rated full because Nic is the authority on his own rig and network, not because a document says so. CORROBORATED ON A REAL LONGITUDE 2026-09-17 — Video VS-003 (CitationMax N2RF, New York–London, the transatlantic that begins the same trip as VS-001) @ 13:03–13:34 and @ 14:14: CPDLC in use eastbound out of Boston, the chime, the auto-tune frequency change and a direct-to loaded off an uplink, with the crew narrating all of it. That does not change the rating, which was already full on Nic’s authority over his own rig — but it does mean the mechanics on this card are now also evidenced on the type, and the paragraph describing them is the crew’s, not ours.', short:'Planning', title:'Before you sit down',
  when:'SimBrief, VATSIM and CPDLC &middot; the layer under the aeroplane',
  html:
- '<div class="rsec"><h4>The G5000 assumes the planning is already done</h4>'
-+'<p>For a point-to-point flight the aeroplane expects a <b>SimBrief</b> plan to exist before anyone sits '
-+'down. Nothing in the flight deck builds one. On the GTC it is <b>Home &rsaquo; SimBrief &rsaquo; select the '
-+'flight &rsaquo; load</b> &mdash; and it is worth thinking of that as an <b>uplink</b>, the way an ACARS '
-+'flight plan arrives, rather than as data entry. <span data-g5="simbrief"></span></p>'
-+'<p>Which is also why the check afterwards matters: an import that silently half-succeeds looks exactly '
-+'like one that worked. <b>Read the runway, the SID and the route down the map</b> before you touch PERF. '
+ /* Tightened 2026-11-28 at Nic's request (short and snappy): same facts, fewer words. */
+ '<div class="rsec"><h4>Plan before you sit down</h4>'
++'<p>The G5000 expects a <b>SimBrief</b> plan; nothing on board builds one. '
++'GTC: <b>Home &rsaquo; SimBrief &rsaquo; flight &rsaquo; load</b>. Treat it as an <b>uplink</b>, like ACARS. <span data-g5="simbrief"></span></p>'
++'<p>A half-loaded import looks like a good one. <b>Check runway, SID and route on the map</b> before PERF. '
 +'<span data-g5="standby"></span></p></div>'
 
-+'<div class="rsec"><h4>Flying it online</h4>'
++'<div class="rsec"><h4>Flying online</h4>'
 +'<table class="rtab">'
-+'<tr><td class="q"><b>File the plan</b></td><td>From inside <b>SimBrief</b>, not separately. One plan, one source.</td></tr>'
-+'<tr><td class="q"><b>Connect</b></td><td><b>vPilot</b>. The <b>callsign must match</b> what was filed &mdash; that single string is what ties the flight plan, the aeroplane and the controller together.</td></tr>'
-+'<tr><td class="q"><b>Mismatch</b></td><td>Nothing syncs up. It is the first thing to check when a controller cannot see you.</td></tr>'
++'<tr><td class="q"><b>File</b></td><td>From inside <b>SimBrief</b>. One plan, one source.</td></tr>'
++'<tr><td class="q"><b>Connect</b></td><td><b>vPilot</b>, with the <b>callsign as filed</b>. It ties plan, aircraft and controller together.</td></tr>'
++'<tr><td class="q"><b>Mismatch</b></td><td>Nothing syncs. First check when ATC can&rsquo;t see you.</td></tr>'
 +'</table></div>'
 
-+'<div class="rsec"><h4>CPDLC &mdash; text clearances, in the GTCs</h4>'
-+'<p>Hoppie has a <b>CPDLC plugin that integrates into the G5000 GTCs</b>, so datalink clearances arrive '
-+'where you would actually look for them rather than in a separate window. <b>VATSIM Europe and Oceania use '
-+'it extensively</b> for text ATC clearances and some routine comms, and it is <b>essential for oceanic</b> '
-+'flying, where ADS coverage is the norm and voice is not.</p>'
-+'<p>Two-crew, it changes the comms stream in one specific way: a datalink message is <b>read, not heard</b>. '
-+'That means the PM has to say it out loud anyway &mdash; the <b>echo inside the cockpit</b> is the only thing '
-+'that puts a text clearance into both heads. <b>Treat an uplink exactly like a voice clearance:</b> read it '
-+'back on the datalink, then read it across the cockpit and get an answer.</p>'
-+'<p><b>What it looks like in the aeroplane</b>, from the reference crew on a real Longitude: an uplink arrives '
-+'with a <b>chime</b>, and the PM says who it is from before reading it &mdash; <span class="say">There we go, '
-+'it&rsquo;s Boston.</span> A frequency change is then a single <b>auto-tune</b> button and a check-in; a route '
-+'amendment loads to the FMS in two presses. <i>&ldquo;Boston Center sent us a message saying contact the next '
-+'frequency, and Kevin just hit a button, auto-tune, and then we just checked on.&rdquo;</i> The danger is exactly '
-+'how easy that is: <b>the aeroplane can be re-cleared without either pilot saying a word</b>, which is why the '
-+'echo above is not optional.</p></div>'
++'<div class="rsec"><h4>CPDLC in the GTCs</h4>'
++'<p>Hoppie&rsquo;s <b>CPDLC plugin</b> puts datalink clearances in the GTCs. <b>Widely used by VATSIM Europe and Oceania</b>; '
++'<b>essential oceanic</b>.</p>'
++'<p>An uplink is <b>read, not heard</b>, so the PM <b>says it aloud</b>. Treat it as a voice clearance: '
++'read back on datalink, then across the cockpit, and get an answer.</p>'
++'<p><b>On a real Longitude:</b> a <b>chime</b>, then the PM names the sender &mdash; <span class="say">It&rsquo;s Boston.</span> '
++'Frequency change is one <b>auto-tune</b> press and a check-in; a reroute loads in two. '
++'That ease is the risk: <b>the aircraft can be re-cleared in silence</b>. The cockpit echo is not optional.</p></div>'
 
-+'<div class="rsec"><h4>Where this came from</h4>'
-+'<p>All of this is <b>Nic&rsquo;s</b>, from his v3 review. None of it is in the Operators Guide or the Garmin '
-+'guide, and none of it could be &mdash; it is the simulator and the network, not the aeroplane.</p></div>'},
++'<div class="rsec"><h4>Source</h4>'
++'<p><b>Nic</b> (v3 review). Sim and network, not the aircraft: in neither the Operators Guide nor the Garmin guide.</p></div>'},
 
 {kind:'ref', c:'high', ev:'The two gates and the verdict-only wording are NIC 2026-09-13 (v3 review, item 15.3): “I would add PM stable / unstable calls at 1000 AGL on a precision approach, 500 AGL on visual. And we will need to come up stabilised approach criteria.” That is a direct request for this card, so it exists at his instruction. The GATE STRUCTURE is therefore full; the CRITERIA BENEATH IT ARE NOT HIS AND ARE NOT LONGITUDE FIGURES — they are conventional transport-category stabilised-approach criteria from CE-525 operator SOPs (Alpha Jet / AeroJet) and AC 120-71B, reproduced from Stable-Approach-and-Landing.md. The three that ARE Longitude-sourced are marked on the card itself: 600 fpm maximum landing sink rate and the 500 ft speedbrake prohibition are Operators Guide §I Limitations, and the 160 ft autopilot minimum is the §I AFCS table. Everything else is a convention to agree, not a limit. Rated high rather than full for that reason: Nic asked for the card and set the gates, but has not yet agreed the numbers inside it. TWO ADDITIONS 2026-09-17 from Video VS-003 (CitationMax N2RF, New York–London, the transatlantic that begins the same trip as VS-001), both marked on the card: the GUST ADDITIVE under the speed criterion (@ 31:44–31:46, VREF + 6 chosen aloud and acknowledged with the number, into a gusting 18–28 with 65 knots at 3,000 ft), and the crew briefing the go-around BY NAME at @ 29:40 — “if we have to go around, standard, standard callout, standard.” The second is an argument for this card existing at all: a three-word brief is only safe if the standard is written down somewhere both pilots have read. Rating unchanged — the numbers underneath are still conventions Nic has not agreed.', short:'Stabilised', title:'Stabilised approach',
  when:'The gates, the criteria, and who calls what',
  html:
  '<div class="rsec"><h4>One gate, chosen by the approach</h4>'
-+'<p>Not two gates every time. <b>The type of approach decides which one you use</b>, and the PM speaks the '
-+'<b>verdict</b> &mdash; never the height. The aeroplane is already calling heights, and talking over it adds '
-+'nothing.</p>'
++'<p><b>The approach type picks the gate.</b> PM calls the <b>verdict</b>, never the height: the aircraft already calls heights.</p>'
 +'<table class="rtab"><tr><th>Approach</th><th>Gate</th><th><span class="who PM">PM</span></th></tr>'
 +'<tr><td class="q"><b>Precision</b> &mdash; ILS, LPV</td><td><b>1,000 ft AGL</b></td><td><span class="say">Stable.</span> &nbsp;/&nbsp; <span class="say">Unstable &mdash; [item].</span></td></tr>'
 +'<tr><td class="q"><b>Visual</b></td><td><b>500 ft AGL</b></td><td><span class="say">Stable.</span> &nbsp;/&nbsp; <span class="say">Unstable &mdash; [item].</span></td></tr>'
 +'</table>'
-+'<p><b>Silence is not a pass.</b> If the call is not made, the gate did not happen &mdash; and an unstable '
-+'approach that nobody named is the single most common way a serviceable aeroplane ends up off the far end.</p></div>'
++'<p><b>Silence is not a pass.</b> No call, no gate. An unnamed unstable approach is how good aircraft overrun.</p></div>'
 
-+'<div class="rsec"><h4>The criteria &mdash; all of them, or it is not stable</h4>'
++'<div class="rsec"><h4>Criteria: all of them, or not stable</h4>'
 +'<ul>'
-+'<li>On the <b>correct lateral and vertical path</b>.</li>'
-+'<li><b>Landing configuration</b> &mdash; gear down and three green, flaps FULL, speedbrakes retracted.</li>'
-+'<li>Speed <b>VREF to VREF + 10</b>, settling on VREF + 5 &mdash; and <b>the additive is a decision, said out '
-+'loud</b>. Into a gusting 18&ndash;28 at Luton the PF took more and named it: <span class="say">I&rsquo;m just gonna go '
-+'manual speed, a little extra here.</span> The PM answered with the number, <span class="say">118.</span>, '
-+'against a VREF of 112. Copy the mechanic, not the figure.</li>'
-+'<li><b>Sink rate not more than 1,000 fpm</b> &mdash; and never a rate needing an unusual correction.</li>'
-+'<li><b>Thrust stabilised.</b> With the autothrottle in, that means the FMA is settled and N1 is not hunting.</li>'
-+'<li>Bank <b>15&deg; or less</b>, no large corrections.</li>'
-+'<li>All briefings and checklists <b>complete</b>.</li>'
++'<li><b>On the lateral and vertical path.</b></li>'
++'<li><b>Landing configuration</b>: gear three green, flaps FULL, speedbrakes in.</li>'
++'<li>Speed <b>VREF to VREF + 10</b>, settling VREF + 5. <b>Any additive is said aloud.</b> Luton, gusting 18&ndash;28: '
++'<span class="say">&hellip;go manual speed, a little extra here.</span> PM: <span class="say">118.</span> (VREF 112). Copy the habit, not the number.</li>'
++'<li><b>Sink rate 1,000 fpm max</b>, no unusual corrections.</li>'
++'<li><b>Thrust stable</b>: A/T in, FMA settled, N1 not hunting.</li>'
++'<li>Bank <b>15&deg; max</b>, no large corrections.</li>'
++'<li>Briefings and checklists <b>complete</b>.</li>'
 +'</ul>'
-+'<p>One deviation, called and corrected within a couple of seconds, is a correction. <b>Two, or one that '
-+'persists, is a go-around.</b></p></div>'
++'<p>One deviation fixed in seconds is a correction. <b>Two, or one that persists: go around.</b></p></div>'
 
-+'<div class="rsec"><h4>The three numbers that are the aeroplane&rsquo;s, not a convention</h4>'
++'<div class="rsec"><h4>The aircraft&rsquo;s own limits</h4>'
 +'<table class="rtab">'
-+'<tr><td class="q"><b>600 fpm</b></td><td>Maximum landing sink rate. A published <b>limitation</b>, not a technique target.</td></tr>'
-+'<tr><td class="q"><b>160 ft AGL</b></td><td>Autopilot minimum use height on approach. JayDee has it out by <b>200 ft</b>; 160 is the limit.</td></tr>'
-+'<tr><td class="q"><b>500 ft AGL</b></td><td><b>Speedbrake operation below this is prohibited</b> on landing. The aeroplane raises its own caution.</td></tr>'
++'<tr><td class="q"><b>600 fpm</b></td><td>Max landing sink rate. A <b>limitation</b>, not a target.</td></tr>'
++'<tr><td class="q"><b>160 ft AGL</b></td><td>Autopilot minimum on approach (JayDee: off by 200 ft).</td></tr>'
++'<tr><td class="q"><b>500 ft AGL</b></td><td><b>No speedbrakes below</b> on landing; the aircraft cautions.</td></tr>'
 +'</table>'
-+'<p>Everything in the list above these three is ordinary transport-category practice, <b>not</b> a Model 700 '
-+'figure. Treat it as a convention to agree.</p></div>'
++'<p>The rest of the criteria are generic, <b>not</b> Model 700 figures: a convention to agree.</p></div>'
 
 +'<div class="rsec"><h4>Go around</h4>'
-+'<p><b>Either pilot may call it, and it is not negotiable once called.</b> Not a discussion, not a question.</p>'
-+'<p><b>Brief it by name, not by reading it out.</b> Turning final into the storm at Luton the whole go-around '
-+'brief was three words &mdash; <span class="say">If we have to go around: standard.</span> That only works if '
-+'&ldquo;standard&rdquo; means the same thing to both of you, which is what the table below is for. Agree it once '
-+'with Nic and it costs three words a flight thereafter.</p>'
++'<p><b>Either pilot calls it; once called, no debate.</b></p>'
++'<p><b>Brief it by name.</b> Luton, turning final into a storm: <span class="say">If we have to go around: standard.</span> '
++'Works only if both agree what &ldquo;standard&rdquo; is: the table below. Agree it once with Nic.</p>'
 +'<table class="rtab">'
 +'<tr><td class="q"><span class="who PF">PF</span></td><td>TO/GA &middot; thrust levers <b>TO</b> &middot; pitch <b>7.5&deg;</b> &middot; <span class="say">Flaps two.</span></td></tr>'
 +'<tr><td class="q"><span class="who PM">PM</span></td><td>Selects flaps 2. <span class="say">Flaps two, go-around mode.</span></td></tr>'
 +'<tr><td class="q"><span class="who PM">PM</span></td><td><span class="say">Positive rate.</span></td></tr>'
 +'<tr><td class="q"><span class="who PF">PF</span></td><td><span class="say">Gear up.</span></td></tr>'
 +'<tr><td class="q"><span class="who PF">PF</span></td><td>At VAPP + 10 &mdash; <span class="say">Flaps up, speed FMS.</span></td></tr>'
-+'<tr><td class="q"><span class="who PM">PM</span></td><td><span class="xc">ATC</span> Then, and only then, tell them.</td></tr>'
++'<tr><td class="q"><span class="who PM">PM</span></td><td><span class="xc">ATC</span> Only now, tell them.</td></tr>'
 +'</table>'
-+'<p>Fly the published missed approach first and talk to ATC second. <b>In that order, every time.</b></p></div>'},
++'<p><b>Fly the missed approach first, then talk to ATC.</b></p></div>'},
 
 {kind:'ref', c:'low', ev:'NIC FLAGGED 2026-09-13 (v3 review, item 14): “some items change depending on the type of approach – eg RNAV, VOR, visual.” The observation is his and it is correct — the phase 14 flow was written for an ILS throughout (nav source LOC, glideslope alive, gear at one dot below the glideslope) without ever saying so. The CONTENT of this card is NOT his and is not Longitude-sourced: the per-type differences are generic instrument-flying practice plus the Garmin G5000 Cockpit Reference Guide, which is written for the Citation 560XL — right avionics, wrong airframe. Nothing in the Model 700 Operators Guide distinguishes approach types; §XVII Approach is five items and is type-agnostic. Rated low deliberately. This card is a first cut for Nic to correct, and the RNAV row in particular needs checking against what the Working Title build actually annunciates.', short:'Approach type', title:'Approach type &mdash; what changes',
  when:'The phase 13 flow is an ILS &middot; here is everything else',
  html:
- '<div class="rsec"><h4>What is the same on all of them</h4>'
-+'<p>The descent, the arrival, the briefing, the Approach checklist, the configuration schedule, the '
-+'stability gate and the go-around are <b>identical</b> whatever you are flying. So is the discipline that '
-+'matters most: <b>nav source and minimums are set per seat</b>, on each pilot&rsquo;s own outboard GTC, and '
-+'nothing on screen tells you when only one side is done. <span data-g5="gtc-split"></span></p></div>'
+ '<div class="rsec"><h4>The same on all of them</h4>'
++'<p>Descent, arrival, briefing, Approach checklist, configuration, stability gate and go-around. '
++'And: <b>nav source and minimums are set per seat</b>, on each outboard GTC. Nothing shows when only one side is done. '
++'<span data-g5="gtc-split"></span></p></div>'
 
 +'<div class="rsec"><h4>What changes</h4>'
 +'<table class="rtab"><tr><th>&nbsp;</th><th>ILS</th><th>RNAV</th><th>VOR</th><th>Visual</th></tr>'
@@ -1952,30 +1901,22 @@ const PHASES = [
 +'<tr><td class="q"><b>Stability gate</b></td><td><b>1,000 ft</b></td><td><b>1,000 ft</b></td><td><b>1,000 ft</b></td><td><b>500 ft</b></td></tr>'
 +'<tr><td class="q"><b>PM reads down</b></td><td>Height at the FAF</td><td>Height at each named fix</td><td><b>Distance and height, continuously</b></td><td>Nothing &mdash; watches outside</td></tr>'
 +'</table>'
-+'<p><b>They are not exclusive, and the commonest arrival is a mixture.</b> VS-003 flew an <b>RNAV transition '
-+'onto an ILS</b> &mdash; FMS guidance down the arrival with altitude and speed constraints at each fix, then a '
-+'nav-source change to LOC for the approach itself. The crew briefed the two <b>separately and in that order</b>, '
-+'because they are two different sets of rules flown ten minutes apart, and because ATC had not yet said which '
-+'transition they would get. <b>Brief the part you know; re-open it when the rest arrives.</b></p></div>'
++'<p><b>Often a mix.</b> VS-003: <b>RNAV transition onto an ILS</b>, FMS down the arrival, then LOC for the approach. '
++'Briefed <b>separately, in order</b>, before ATC had given the transition. <b>Brief what you know; re-open when the rest comes.</b></p></div>'
 
 +'<div class="rsec"><h4>Three traps</h4>'
 +'<ul>'
-+'<li><b>Bare LNAV has no vertical guidance, and the needle does not tell you so.</b> A glidepath you can '
-+'follow and a profile you have to fly look different only if you read the annunciation. Check what the '
-+'approach actually armed as. <span data-g5="activate-approach"></span></li>'
-+'<li><b>Nav source is the one that bites.</b> On an ILS or a VOR it has to change; on an RNAV it must '
-+'<b>not</b>. One side changed and the other not looks completely normal from either seat. '
++'<li><b>Bare LNAV has no vertical guidance</b>, and the needle won&rsquo;t say so. Read what the approach armed as. '
++'<span data-g5="activate-approach"></span></li>'
++'<li><b>Nav source bites.</b> ILS or VOR: change it. RNAV: <b>don&rsquo;t</b>. One side wrong looks normal from both seats. '
 +'<span data-g5="nav-source"></span></li>'
-+'<li><b>MDA is not DA.</b> At an MDA you may not descend below it without the runway &mdash; so the '
-+'<span class="say">Minimums</span> call means something different, and the missed approach starts at the '
-+'missed approach point, not at the height. <span data-g5="minimums"></span></li>'
++'<li><b>MDA is not DA.</b> No descent below MDA without the runway; the miss starts at the MAP, not a height. '
++'<span class="say">Minimums</span> means something different. <span data-g5="minimums"></span></li>'
 +'</ul></div>'
 
-+'<div class="rsec"><h4>Where this came from</h4>'
-+'<p><b>This card is a first cut and the weakest thing on the page.</b> Nic spotted that the flow was '
-+'silently ILS-only; the differences here are ordinary instrument practice and the Garmin guide for the '
-+'<b>560XL</b>, not the Longitude. <b>Nothing in the Model 700 Operators Guide distinguishes approach types '
-+'at all.</b> Correct it rather than trusting it.</p></div>'},
++'<div class="rsec"><h4>Source</h4>'
++'<p><b>A first cut, the weakest card here.</b> Generic instrument practice and the <b>560XL</b> Garmin guide; '
++'the Operators Guide doesn&rsquo;t cover approach types. Correct it rather than trust it.</p></div>'},
 
 /* ---- added 2026-09-17 from VS-003. Appended, never inserted, so no flow
    step or checklist item renumbers. Closes the register's standing cruise gap. ---- */
@@ -1984,52 +1925,38 @@ const PHASES = [
  when:'The phase every edit cuts &middot; what the long quiet bit is actually for',
  html:
  '<div class="rsec"><h4>The plan is the procedure</h4>'
-+'<p>Asked what the tricks of the trade are after fifty crossings, the answer was three words and then the same '
-+'three words again: <span class="say">Good planning.</span> <i>&ldquo;Check everything multiple times, make sure '
-+'you actually know what the plan is &mdash; and if something doesn&rsquo;t go according to plan, have a plan for how '
-+'to fix it.&rdquo;</i> They had been planning this one for <b>two weeks</b>.</p>'
-+'<p>That is not a platitude, it is the shape of the phase. <b>Over the ocean you are in non-radar airspace with '
-+'nobody to ask</b>, so every decision you might need has to have been made on the ground. Two-crew, the cruise '
-+'is where the <b>arrival gets briefed</b> while it is quiet &mdash; on VS-003 the London arrival was briefed at '
-+'altitude and only the changed part was re-opened on the way down.</p></div>'
++'<p>Fifty crossings, one trick: <span class="say">Good planning.</span> <i>&ldquo;&hellip;if something doesn&rsquo;t go '
++'according to plan, have a plan for how to fix it.&rdquo;</i> They planned this one for <b>two weeks</b>.</p>'
++'<p><b>Non-radar, nobody to ask</b>: decide it on the ground. Brief the <b>arrival in the cruise</b> while it&rsquo;s quiet; '
++'re-open only what changes (VS-003, London).</p></div>'
 
-+'<div class="rsec"><h4>The four points you plan before you go</h4>'
++'<div class="rsec"><h4>Plan these four</h4>'
 +'<table class="rtab">'
-+'<tr><td class="q"><b>ETPs</b></td><td><b>Equal time points.</b> Where it takes the same time to continue as to turn back &mdash; computed per diversion field, per failure case.</td></tr>'
-+'<tr><td class="q"><b>One-engine net</b></td><td>The level you can hold and the track you can fly on one engine, and the <b>drift-down</b> to reach it.</td></tr>'
-+'<tr><td class="q"><b>Depressurisation</b></td><td>Where you would go, and at what level, after a rapid depressurisation. Different answer from the engine case, and usually a different field.</td></tr>'
-+'<tr><td class="q"><b>Point of no return</b></td><td><i>&ldquo;There&rsquo;s a long list of things where, if you cross a certain point, you&rsquo;re not turning back &mdash; you&rsquo;re going.&rdquo;</i></td></tr>'
++'<tr><td class="q"><b>ETPs</b></td><td><b>Equal time points</b>: continue = turn back. Per diversion field, per failure.</td></tr>'
++'<tr><td class="q"><b>One-engine net</b></td><td>Level and track you can hold on one engine, and the <b>drift-down</b>.</td></tr>'
++'<tr><td class="q"><b>Depressurisation</b></td><td>Where and at what level. Different from the engine case, usually a different field.</td></tr>'
++'<tr><td class="q"><b>Point of no return</b></td><td>Past it, <i>&ldquo;you&rsquo;re not turning back &mdash; you&rsquo;re going.&rdquo;</i></td></tr>'
 +'</table>'
-+'<p><b>They are Part 91 and not required to do any of it.</b> They do it anyway, and said why: <i>&ldquo;there&rsquo;s '
-+'definitely a reason why the commercial aircraft do it, so probably a good idea for us to do it as well.&rdquo;</i> '
-+'Having the points planned <b>takes the guesswork out</b> &mdash; which is the whole argument, because the one place '
-+'you cannot guess is the middle of the Atlantic.</p></div>'
++'<p><b>Part 91, none of it required.</b> They do it because airlines do, and it <b>takes the guesswork out</b> mid-Atlantic.</p></div>'
 
-+'<div class="rsec"><h4>SLOP &mdash; strategic lateral offset</h4>'
-+'<p>The one oceanic <b>action</b> in the video, and it is two events an hour apart:</p>'
++'<div class="rsec"><h4>SLOP (strategic lateral offset)</h4>'
 +'<ul>'
-+'<li><b>Coasting out</b>, leaving radar cover &mdash; offset <b>one mile right</b> of course. Up to two is permitted; '
-+'one is what most people fly.</li>'
-+'<li><b>Coasting in</b>, approaching Shannon and radar cover &mdash; <b>take the offset out</b> and go back on course.</li>'
++'<li><b>Coasting out</b> (leaving radar): <b>1 nm right</b> of course. Up to 2 allowed; 1 is usual.</li>'
++'<li><b>Coasting in</b> (Shannon, radar): <b>offset out</b>, back on course.</li>'
 +'</ul>'
-+'<p><b>Always right, never left</b> &mdash; that is what makes it safe, because everyone else is doing the same thing. '
-+'It is a call worth making out loud both times: <span class="say">Coasting out, one right, slop in.</span> &hellip; '
-+'<span class="say">Coasting in, slop out, back on course.</span> The wording is ours; the procedure is theirs.</p></div>'
++'<p><b>Always right, never left.</b> Call it both times: <span class="say">Coasting out, one right, slop in.</span> &hellip; '
++'<span class="say">Coasting in, slop out, back on course.</span> (Our wording, their procedure.)</p></div>'
 
-+'<div class="rsec"><h4>Two things that bite at altitude</h4>'
++'<div class="rsec"><h4>Two that bite at altitude</h4>'
 +'<table class="rtab">'
-+'<tr><td class="q"><b>Step climbs</b></td><td>A crossing is a <b>sequence of levels</b>, not one. VS-003 planned <b>FL410 &rarr; FL430 &rarr; FL450</b> as the fuel burned off. Each step is a level-off with its own FMA check.</td></tr>'
-+'<tr><td class="q"><b>Warm air</b></td><td>You leave Maine cold and it gets <b>warm in the middle</b>. Warm air at altitude costs performance, so the level you planned may not be a level you can hold &mdash; and you are in non-radar airspace when you find out. <i>&ldquo;Definitely the highest temperatures I&rsquo;ve seen at altitude are over the North Atlantic.&rdquo;</i></td></tr>'
++'<tr><td class="q"><b>Step climbs</b></td><td>A <b>sequence of levels</b>: VS-003 planned <b>FL410 &rarr; FL430 &rarr; FL450</b> as fuel burned. Each step: level-off, FMA check.</td></tr>'
++'<tr><td class="q"><b>Warm air</b></td><td><b>Warm mid-ocean</b> costs performance; the planned level may not hold, and you find out non-radar.</td></tr>'
 +'</table>'
-+'<p>Two smaller ones worth knowing before they surprise you: the flight plan is full of <b>latitude/longitude '
-+'waypoints</b> rather than named fixes, and the <b>tracks move daily</b> with the jet stream &mdash; VS-003 went a '
-+'long way south because the westbound tracks had the north.</p></div>'
++'<p>Also: <b>lat/long waypoints</b>, not named fixes, and <b>tracks move daily</b> with the jet stream (VS-003 went far south).</p></div>'
 
-+'<div class="rsec"><h4>Where this came from</h4>'
-+'<p>All of it is the reference crew, on the aeroplane, teaching it to each other &mdash; and <b>none of it is in the '
-+'Operators Guide</b>, whose Cruise checklist is three items long and silent on oceanic work. The offset figures are '
-+'ordinary ICAO practice rather than Model 700 numbers. <b>Nic has not seen this card</b>; it is the least-reviewed '
-+'thing on the page.</p></div>'},
++'<div class="rsec"><h4>Source</h4>'
++'<p>The reference crew, on type. <b>Not in the Operators Guide</b> (its Cruise checklist is three items). Offset figures are ICAO, '
++'not Model 700. <b>Nic hasn&rsquo;t reviewed this card</b>: the least-reviewed on the page.</p></div>'},
 {kind:'ref', c:'full', ev:'ADDED at NIC’S REQUEST 2026-11-28, from his pasted text “C700 TAKEOFF PROCEDURE - AUTOPILOT AND AUTOTHROTTLE MODES”, carried across line for line with his FMA annunciations. Nic is the source on his own rig, so full. It sits in a reference card, so it takes no step number and moves no index. It has NOT been reconciled with the takeoff flow and checklist (phases 7 and 8): the 80-knot call, VNAV armed before takeoff and the A/T press after TOGA may differ from them. Not tested in the sim.', short:'Takeoff modes', title:'Takeoff — autopilot and autothrottle modes',
  when:'Before takeoff to after takeoff &middot; what to press and what the FMA should show',
  html:
@@ -6248,6 +6175,7 @@ let board = null, boardAt = 0, last = null, busy = '', armFor = '', showArmed = 
      a failure, a fire, the shutdown  --warn     a value read from the sim  --comm */
 const TABS = [['sim', 'FlightSim'], ['config', 'Aircraft'], ['enviro', 'Enviro'], ['position', 'Position'], ['failures', 'Failures'], ['analysis', 'Analysis']];
 let tab = get('c700-instr-tab'); if (!TABS.some(t => t[0] === tab)) tab = 'sim'; let armK = 'v1';
+let pbDir = '', pbGo = false;   // the pushback dialog: open direction, and whether Start was pressed
 
 const css = document.createElement('style');
 css.textContent = `
@@ -6262,6 +6190,13 @@ css.textContent = `
   .ins button.in-tab{height:50px;min-height:0;padding:0 2px 3px;border:0;border-radius:9px 9px 0 0;background:transparent;color:var(--ink-dim);box-shadow:none;
     font:700 10px/1.15 system-ui,-apple-system,sans-serif;letter-spacing:.05em;text-transform:uppercase;position:relative}
   .ins button.in-tab:active{transform:none}
+  .ins .pb-scrim{position:fixed;inset:0;z-index:240;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+  .ins .pb-dlg{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 18px 12px;box-shadow:0 10px 40px rgba(0,0,0,.5);text-align:center}
+  .ins .pb-dir{margin:0 0 6px;font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-dim)}
+  .ins .pb-warn{margin:6px 0 16px;font:800 26px/1.1 system-ui,sans-serif;letter-spacing:.04em;color:var(--warn)}
+  .ins .pb-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .ins .pb-row button{min-height:64px;font-size:18px}
+  .ins .pb-x{margin-top:12px;min-height:34px;padding:0 16px;font-size:13px;background:transparent;border:1px solid var(--line);color:var(--ink-dim)}
   .ins button.in-tab[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:inset 0 2px 0 var(--ink-dim)}
   .ins .in-tab .in-n{position:absolute;top:5px;right:6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--warn);
     color:var(--bg);font-size:11px;line-height:18px;letter-spacing:0}
@@ -6328,16 +6263,16 @@ function status(){
   if (S.holds()) {
     const b = S.bridgeFor('instructor');
     return b ? '<b>' + esc(b.host) + '</b> connected' + (b.ver ? ' · RigBridge ' + esc(b.ver) : '') + ' · this tablet operates the sim'
-      : 'This tablet operates the sim · the sim PC is not connected';
+      : 'This tablet operates the sim · sim PC not connected';
   }
   const op = S.op();
   if (S.linked() && op) return 'Through the ' + esc(op.seat === 'BOTH' ? 'operating' : op.seat) + ' tablet' + (op.host ? ' · <b>' + esc(op.host) + '</b> connected' : ' · sim PC not connected');
-  return 'No tablet here operates the sim. Link to the tablet that holds the sim key, or type the key in ⚙ This tablet on Setup.';
+  return 'No sim link · add the sim key in ⚙ Setup, or link to the tablet that has it';   /* short (Nic, 2026-11-28) */
 }
 
 function btn(label, act, args, o){
   o = o || {};
-  return '<button type="button" data-v="' + act + '" data-a="' + esc(JSON.stringify(args || {})) + '"' +
+  return '<button type="button" data-v="' + act + '" data-a="' + esc(JSON.stringify(args || {})) + '"' + (o.attrs ? ' ' + o.attrs : '') +
     (o.cls ? ' class="' + o.cls + '"' : '') + (!can() || busy ? ' disabled' : '') + '>' + label + '</button>';
 }
 const off = () => !can() || !!busy;
@@ -6380,17 +6315,17 @@ function draw(){
     '<div class="in-row"><span class="in-lbl">Sim rate</span><div class="in-seg">' +
     [[.25, '¼×'], [.5, '½×'], [1, '1×'], [2, '2×'], [4, '4×']].map(([v, l]) => btn(l, 'simctl', {op: 'rate', v}, {cls: cur(board && rate === v)})).join('') + '</div></div>' +
     '<div class="in-row"><span class="in-lbl">FSUIPC7</span><div class="in-seg">' + btn('Rescan controllers', 'simctl', {op: 'rescan'}) + '</div></div>' +
-    '<p class="in-note">Rescan is for when FSUIPC7 forgets button assignments. It sends <i>Rescan Connected Controllers</i> (control 1157), the nearest FSUIPC offers to <i>Reload</i> on its Buttons page.</p></div>' +
+    '<p class="in-note">When FSUIPC7 forgets button assignments.</p></div>' +
 
     '<div class="in-card in-rig"><h3>Rig</h3>' +
-    '<p class="in-note" style="margin-top:0"><b>First end the flight on FS01: Esc, Main menu, Yes.</b> Then tap, and tap again to confirm: FS03 locks, FS02 powers off and MSFS closes itself. Once MSFS has gone, FS01 powers off 30 s later.</p>' +
+    '<p class="in-note" style="margin-top:0"><b>First, on FS01: Esc › Main menu › Yes.</b> Then tap twice. FS03 locks, FS02 and MSFS shut down, FS01 follows 30 s later.</p>' +
     '<div class="in-row"><div class="in-seg">' + rigBtn('1', 'Shut down the rig') + '</div></div>' +
     '<div class="in-row"><div class="in-seg"><button type="button" data-rigcancel="1"' + (rigOff ? ' disabled' : '') + '>Cancel FS01 power-off</button></div></div>' +
     (asking() ? '<p class="in-note"><b>The bridge thinks MSFS still has a flight loaded.</b> If FS01 really shows the main menu, this goes ahead anyway:</p>' +
       '<div class="in-row"><div class="in-seg">' + rigBtn('menu', 'At the main menu: shut down') + '</div></div>' : '') +
     '<label class="in-note"><input type="checkbox" data-force="1"' + (get('c700-rig-force') === '1' ? ' checked' : '') + (rigOff ? ' disabled' : '') + '>' +
-    '<span>Force-close MSFS if it hasn’t closed within 3 minutes. Otherwise FS01 stays on and says so on its screen.</span></label>' +
-    '<p class="in-note">' + (mine ? 'On the ground only.' : 'Only on the tablet that operates the sim, so a room code alone can never turn a PC off.') + '</p></div>', true);
+    '<span>Force-close MSFS after 3 min</span></label>' +
+    '<p class="in-note">' + (mine ? 'On the ground only.' : 'Only on the sim-key tablet.') + '</p></div>', true);
 
   /* CONFIG: fuel and external power */
   h += panel('config',
@@ -6426,8 +6361,9 @@ function draw(){
   h += panel('position',
     '<div class="in-card"><h3>Pushback<span class="in-val">' + esc(board ? pb : '') + '</span></h3>' +
     '<div class="in-row"><div class="in-seg">' +
+    /* A direction opens the pushback dialog; it no longer pushes by itself (Nic, 2026-11-28). */
     [['Straight', 'straight'], ['Tail left', 'left'], ['Tail right', 'right']].map(([l, d]) =>
-      btn(l, 'ground', {op: 'pushback', dir: d}, {cls: cur(board && b.pushback === ({straight: 'straight', left: 'tailleft', right: 'tailright'})[d], 'in-big')})).join('') + '</div></div>' +
+      plain('data-pbdir="' + d + '"', l, cur(board && b.pushback === ({straight: 'straight', left: 'tailleft', right: 'tailright'})[d], 'in-big'))).join('') + '</div></div>' +
     '<div class="in-row"><div class="in-seg">' + btn('Stop pushback', 'ground', {op: 'pushback', dir: 'stop'}, {cls: cur(board && b.pushback === 'off')}) + '</div></div>' +
     '<p class="in-note">On the ground only.</p></div>' +
     '<div class="in-card"><h3>Reposition<span class="in-val">' + (b.slew ? 'Slew on' : '') + '</span></h3><div class="in-row"><div class="in-seg">' +
@@ -6480,6 +6416,17 @@ function draw(){
       : '<p class="in-note" style="margin-top:0">None yet.</p>') +
     '<p class="in-note">Distances are from the runway mark (where the takeoff roll passed 40 kt), not the threshold, and only when the landing is on that runway.</p></div>');
 
+  /* The pushback dialog (Nic, 2026-11-28): a direction opens it; Start pushes, Stop stops and closes,
+     Cancel closes and stops the push if one was started. */
+  if (pbDir && tab === 'position') {
+    const DN = {straight: 'Straight back', left: 'Tail left', right: 'Tail right'}[pbDir] || '';
+    h += '<div class="pb-scrim"><div class="pb-dlg" role="dialog" aria-label="Pushback">' +
+      '<p class="pb-dir">Pushback · ' + esc(DN) + '</p>' +
+      '<p class="pb-warn">RELEASE PARKING BRAKE</p>' +
+      '<div class="pb-row">' + btn('Start pushback', 'ground', {op: 'pushback', dir: pbDir}, {attrs: 'data-pbgo="1"', cls: 'in-big in-hot'}) +
+      plain('data-pbstop="1"', 'Stop pushback', 'in-big') + '</div>' +
+      '<button type="button" class="pb-x" data-pbx="1">Cancel</button></div></div>';
+  }
   pg.innerHTML = h + '</div>';
 }
 
@@ -6541,6 +6488,12 @@ pg.addEventListener('change', e => { if (e.target.matches('input[data-force]')) 
 
 pg.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || t.disabled) return;
+  /* Pushback dialog. Cancel sends a stop only if a push was started here, or the sim says one is running. */
+  if (t.dataset.pbdir) { pbDir = t.dataset.pbdir; pbGo = false; paint(); return; }
+  if (t.dataset.pbstop) { pbDir = ''; pbGo = false; send('ground', {op: 'pushback', dir: 'stop'}); return; }
+  if (t.dataset.pbx) { const was = pbGo || !!(board && board.pushback && board.pushback !== 'off'); pbDir = ''; pbGo = false;
+    if (was) send('ground', {op: 'pushback', dir: 'stop'}); else paint(); return; }
+  if (t.dataset.pbgo) pbGo = true;                                   // and on to data-v, which sends it
   if (t.dataset.armk) { armK = t.dataset.armk; paint(); return; }
   if (t.dataset.tab) { tab = t.dataset.tab; put('c700-instr-tab', tab); paint(); return; }
   if (t.dataset.fuelkg) { send('fuel', {kg: +t.dataset.fuelkg}); return; }
@@ -6718,10 +6671,10 @@ const shown = () => !pg.hidden && document.visibilityState !== 'hidden';
 function status(){
   const h = fs02();
   if (h) return '<b>' + esc(h) + '</b> connected' + (board && board.mixer ? ' · ' + esc(board.mixer) : '') +
-    (S.holds() ? '' : ' · through the tablet that operates the sim');
-  if (S.holds()) return 'FS02’s RigBridge is not connected. It runs alongside Voicemeeter on FS02.';
-  if (S.linked() && S.op()) return 'The tablet that operates the sim reports no FS02 bridge.';
-  return 'Link to the tablet that holds the sim key, or type the key in ⚙ This tablet on Setup.';
+    (S.holds() ? '' : ' · via the sim-key tablet');
+  if (S.holds()) return 'FS02 RigBridge not connected';
+  if (S.linked() && S.op()) return 'No FS02 bridge on the sim-key tablet';
+  return 'No sim link · add the sim key in ⚙ Setup, or link to the tablet that has it';   /* short (Nic, 2026-11-28) */
 }
 
 /* With FS02 gone, the last values stay on view but greyed: nothing a finger does here can land. */
@@ -6742,8 +6695,8 @@ function paint(){
   const mine = all.filter(c => sd && c.seat === sd), both = all.filter(c => !c.seat), live = !!fs02(), r = c => row(c, live);
   pg.innerHTML = '<div class="au"><div class="tp-h"><h2>Crew audio</h2></div>' +
     '<p class="au-st">' + status() + '</p>' + (err ? '<p class="au-err">' + esc(err) + '</p>' : '') +
-    (!sd ? '<div class="au-card"><h3>Which seat is this tablet in?</h3>' +
-      '<p class="au-note">The sliders move that seat’s headset. Set once per tablet; it stays when PF and PM swap.</p>' +
+    (!sd ? '<div class="au-card"><h3>This tablet’s seat</h3>' +
+      '<p class="au-note">Sliders move this seat’s headset. Stays when PF and PM swap.</p>' +
       '<div class="au-pick"><button type="button" data-side="L">LEFT seat</button><button type="button" data-side="R">RIGHT seat</button></div></div>' : '') +
     (mine.length ? '<div class="au-card" style="flex:' + mine.length + ' 1 auto"><h3>' + NAME[sd] + ' seat · this tablet</h3>' + mine.map(r).join('') + '</div>' : '') +
     (both.length ? '<div class="au-card" style="flex:' + both.length + ' 1 auto"><h3>Both seats</h3>' + both.map(r).join('') + '</div>' : '') +
