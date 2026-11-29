@@ -1037,7 +1037,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v67</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v68</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
@@ -6211,6 +6211,11 @@ let tab = get('c700-instr-tab'); if (!TABS.some(t => t[0] === tab)) tab = 'sim';
 const WX0 = {c: 'clear', w: [], v: 'clear', kt: 0, from: 270};
 let wx = (() => { try { const o = Object.assign({}, WX0, JSON.parse(get('c700-wx') || '{}')); if (!Array.isArray(o.w)) o.w = []; return o; } catch(_){ return Object.assign({}, WX0, {w: []}); } })();
 const wxSave = () => put('c700-wx', JSON.stringify(wx));
+/* POSITION (Nic's mockup and table, 2026-11-29): the airport found, the runway and parking chosen, the METAR the
+   tablet fetched for it, and a position waiting on the flaps-and-gear dialog. APPR is Nic's D6 table: nm → [ft
+   above the threshold, kt]; "vec" is both vectors. */
+const APPR = {1: [300, 130], 3: [1000, 140], 5: [1500, 160], 10: [3000, 180], 15: [3000, 200], vec: [4000, 230]};
+let pos = {icao: get('c700-pos-icao') || '', ap: null, rwy: '', park: '', metar: '', mErr: '', wind: null}, posAsk = null;
 let pbDir = '', pbGo = false;   // the pushback dialog: open direction, and whether Start was pressed
 
 const css = document.createElement('style');
@@ -6267,6 +6272,25 @@ css.textContent = `
   .ins .fs button.fs-go{background:#3f8f3a} .ins .fs button.fs-ctl{background:#1f7fae} .ins .fs button.fs-key{background:#16181d;border:1px solid var(--line)}
   .ins .fs button.fs-cau{background:#c8641f} .ins .fs button.fs-dng{background:#b32424} .ins .fs button.fs-tl{background:#1d9a94} .ins .fs button.fs-gry{background:#5b6068}
   .ins .fs > .in-note{margin-top:18px}
+  .ins .ps-hd{display:grid;grid-template-columns:150px 120px 1fr;gap:8px;align-items:center}
+  .ins .ps-hd input{min-height:52px;font:700 22px ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.1em;text-align:center;width:100%;box-sizing:border-box}
+  .ins .ps-id{padding-left:10px;color:var(--comm);font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .ins .ps-id b{letter-spacing:.06em}
+  .ins .ps-metar{margin:8px 2px 0;font:13px ui-monospace,Consolas,monospace;color:var(--comm)}
+  .ins .ps-box{height:200px;overflow:auto;background:#05070a;border:1px solid var(--line);border-radius:8px;padding:6px}
+  .ins .ps-box button.ps-it{display:block;width:100%;min-height:42px;margin:0 0 4px;text-align:left;padding:4px 10px;background:#1b2129;border:0;color:var(--ink);font:600 15px system-ui,sans-serif;text-transform:none;letter-spacing:0}
+  .ins .ps-box button.ps-it small{display:block;font-size:12px;color:var(--ink-dim);font-weight:500} .ins .ps-box button.ps-it small b{color:var(--warn)}
+  .ins .ps-box button.ps-it.in-cur{background:#1f7fae}
+  .ins .ps-e{margin:10px;color:var(--ink-dim);font-size:14px;line-height:1.4} .ins .ps-e b{color:var(--ink);font-size:20px}
+  .ins .ps-box button.ps-mk{margin:4px 10px;min-height:40px;font-size:12px;background:#2a3038}
+  .ins .ps-ap{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 26px;align-items:end}
+  .ins .ps-c{display:grid;gap:6px} .ins .ps-c button{min-height:46px}
+  .ins .ps-h{font:700 11.5px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim);text-align:center;margin-top:6px}
+  .ins .ps-h span{color:#c04fc0;font-size:16px}
+  .ins .ps-sp{height:46px} .ins .ps-up{color:#c04fc0;font-size:30px;text-align:center;align-self:center}
+  .ins .ps-sl{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:start}
+  .ins .ps-so{display:grid;gap:8px}
+  .ins .ps-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .ins .ps-pl{font-size:44px;color:var(--ink-dim);display:flex;align-items:center;justify-content:center;transform:rotate(-90deg)}
   .ins .fs > .fs-l:first-child{margin-top:0}
   .ins .fs-pair{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
   .ins .fs-6{grid-template-columns:repeat(6,1fr)} .ins .fs-7{grid-template-columns:repeat(7,1fr)}
@@ -6465,18 +6489,58 @@ function draw(){
     '<p class="in-note">Will set: ' + esc(wxLine) + '.' + (has('weather') ? '' : ' Weather is greyed until FS01’s RigBridge can set it: MSFS 2024’s weather control needs a test there first.') +
       ' Time of day sets the local time, keeping today’s date.</p></div>');
 
-  /* POSITION: repositioning with slew. Pushback moved to Aircraft (Nic's mockup, 2026-11-29). */
-  h += panel('position',
-    '<div class="in-card"><h3>Reposition<span class="in-val">' + (b.slew ? 'Slew on' : '') + '</span></h3><div class="in-row"><div class="in-seg">' +
-    btn('Back to the gate', 'move', {to: 'gate'}, {cls: 'in-big'}) + btn('Line up', 'move', {to: 'lineup'}, {cls: 'in-big'}) + '</div></div>' +
-    '<div class="in-row"><span class="in-lbl">Final</span><input type="number" inputmode="numeric" data-in="nm" value="10"><span class="in-u">nm</span>' +
-    '<input type="number" inputmode="numeric" data-in="ft" value="3000"><span class="in-u">ft</span><div class="in-seg">' + plain('data-final="1"', 'Go') + '</div></div>' +
-    '<div class="in-row"><div class="in-seg">' + btn('Mark gate here', 'move', {to: 'mark', as: 'gate'}) + btn('Mark runway here', 'move', {to: 'mark', as: 'runway'}) + '</div></div>' +
-    '<div class="in-row"><span class="in-lbl">Slew</span><div class="in-seg">' + btn('On', 'simctl', {op: 'slew', on: true}, {cls: cur(!!b.slew)}) +
-    btn('Off', 'simctl', {op: 'slew', on: false}, {cls: cur(board && !b.slew)}) + btn('Stop moving', 'simctl', {op: 'freeze'}) + '</div></div>' +
-    '<p class="in-note">Gate: ' + (marks.gate ? 'marked ' + hhmm(marks.gate.at) : 'not yet (where the aircraft last sat still, engines off)') +
-    ' · Runway: ' + (marks.runway ? 'heading ' + esc(marks.runway.hdg) + '°, marked ' + hhmm(marks.runway.at) : 'not yet (marked on each takeoff roll at 40 kt)') +
-    '. The final is flown to the marked runway, with its height above it.</p></div>', true);
+  /* POSITION, laid out to Nic's mockup (2026-11-29, slide 4). An airport is found in MSFS's own database
+     through the bridge ("airport" cap), giving its runways and parking; the tablet fetches its METAR itself,
+     so each runway shows its head/tail and crosswind. Approach positions follow Nic's table (D6), heights
+     above the threshold. Until the bridge has the database, the bridge's marked runway and gate stand in:
+     Lined-up and finals of 3 nm and more work today; bases, vectors and 1 nm wait for "approach". */
+  const ap = pos.ap, rw = ap && ap.runways ? ap.runways.find(r => r.id === pos.rwy) : null;
+  const useDb = has('airport') && !!rw, geo = has('approach');
+  const rwyArg = useDb ? {icao: ap.icao, rwy: rw.id} : {};
+  const legBtn = (leg, nm, label) => {
+    const p = APPR[leg === 'lvec' || leg === 'rvec' ? 'vec' : nm], args = Object.assign({to: 'approach', leg, nm, ft: p[0], kt: p[1]}, rwyArg);
+    const legacy = leg === 'final' && nm >= 2 && !geo && !useDb ? {to: 'final', nm, ft: p[0], kt: p[1]} : null;
+    const ok = geo || legacy, a = legacy || args, ask = leg !== 'lvec' && leg !== 'rvec' && nm <= 10;
+    return '<button type="button" class="fs-ctl"' + (ok && !off() ? '' : ' disabled') + (ok ? '' : ' title="Needs a newer RigBridge on FS01"') +
+      ' data-pos="' + esc(JSON.stringify(a)) + '"' + (ask ? ' data-posask="1"' : '') + ' data-posl="' + esc(label) + '">' + nm + ' nm</button>';
+  };
+  const wnd = pos.wind;
+  const comp = r => { if (!wnd || !wnd.kt || wnd.dir == null) return ''; const a = (wnd.dir - r.hdg) * Math.PI / 180, hw = Math.round(wnd.kt * Math.cos(a)), xw = Math.round(wnd.kt * Math.sin(a));
+    return '<small>' + (hw >= 0 ? 'head ' + hw : '<b>tail ' + (-hw) + '</b>') + ' · cross ' + Math.abs(xw) + (xw ? (xw > 0 ? ' R' : ' L') : '') + '</small>'; };
+  const rwyList = has('airport') && ap ? (ap.runways || []).map(r => '<button type="button" class="ps-it' + (pos.rwy === r.id ? ' in-cur' : '') + '" data-posrwy="' + esc(r.id) + '"><b>' + esc(r.id) + '</b> ' +
+      String(Math.round(r.hdg)).padStart(3, '0') + '°' + comp(r) + '</button>').join('') || '<p class="ps-e">No runways found.</p>'
+    : '<p class="ps-e">' + (marks.runway ? 'Marked runway<br><b>' + String(marks.runway.hdg).padStart(3, '0') + '°</b><br><small>marked ' + hhmm(marks.runway.at) + '</small>' : 'No runway marked yet: it is marked on each takeoff roll at 40 kt.') + '</p>' +
+      btn('Mark runway here', 'move', {to: 'mark', as: 'runway'}, {cls: 'ps-mk'});
+  const parkList = has('airport') && ap ? (ap.parking || []).map(p => '<button type="button" class="ps-it' + (pos.park === p.id ? ' in-cur' : '') + '" data-pospark="' + esc(p.id) + '">' + esc(p.name || p.id) + '</button>').join('') || '<p class="ps-e">No parking found.</p>'
+    : '<p class="ps-e">' + (marks.gate ? 'Gate<br><small>marked ' + hhmm(marks.gate.at) + '</small>' : 'No gate marked yet: it is where the aircraft last sat still, engines off.') + '</p>' +
+      btn('Mark gate here', 'move', {to: 'mark', as: 'gate'}, {cls: 'ps-mk'});
+  const parkSet = has('airport') && ap ? (pos.park ? btn('Set', 'move', {to: 'parking', icao: ap.icao, park: pos.park}, {cls: 'fs-ctl'}) : '<button type="button" class="fs-ctl" disabled>Set</button>')
+    : btn('Set', 'move', {to: 'gate'}, {cls: 'fs-ctl'});
+  const lineup = useDb ? btn('Lined-up', 'move', Object.assign({to: 'approach', leg: 'lineup'}, rwyArg), {cls: 'fs-ctl'}) : btn('Lined-up', 'move', {to: 'lineup'}, {cls: 'fs-ctl'});
+  const nudge = (d, label, cls) => fx('nudge', label, 'simctl', {op: 'nudge', d}, cls);
+  h += panel('position', '<div class="fs ps">' +
+    lbl('Reference airport') + '<div class="ps-hd"><input data-in="icao" maxlength="4" autocapitalize="characters" placeholder="ICAO" value="' + esc(pos.icao) + '">' +
+      '<button type="button" class="fs-gry" data-posfind="1">Find</button>' +
+      '<div class="ps-id"><b>' + esc(ap ? ap.icao : pos.icao || '') + '</b> ' + esc(ap ? ap.name || '' : '') + '</div></div>' +
+      (pos.metar ? '<p class="ps-metar">' + esc(pos.metar) + '</p>' : pos.icao ? '<p class="ps-metar">' + esc(pos.mErr || 'No METAR yet.') + '</p>' : '') +
+    '<div class="fs-pair">' +
+      '<div>' + lbl('Select runway') + '<div class="ps-box">' + rwyList + '</div></div>' +
+      '<div>' + lbl('Select parking') + '<div class="ps-box">' + parkList + '</div><div class="fs-r" style="margin-top:8px">' + parkSet + '</div></div></div>' +
+    lbl('Set runway position' + (useDb ? ' <span>' + esc(ap.icao + ' ' + rw.id) + '</span>' : board && marks.runway ? ' <span>marked runway ' + String(marks.runway.hdg).padStart(3, '0') + '°</span>' : '')) +
+    '<div class="ps-ap">' +
+      '<div class="ps-c"><div class="ps-h">Left base <span>→</span></div><div class="ps-sp"></div>' + [3, 5, 10, 15].map(n => legBtn('lbase', n, 'Left base, ' + n + ' nm')).join('') + '</div>' +
+      '<div class="ps-c">' + lineup + '<div class="ps-h">Final approach</div>' + [1, 3, 5, 10, 15].map(n => legBtn('final', n, 'Final, ' + n + ' nm')).join('') + '</div>' +
+      '<div class="ps-c"><div class="ps-h"><span>←</span> Right base</div><div class="ps-sp"></div>' + [3, 5, 10, 15].map(n => legBtn('rbase', n, 'Right base, ' + n + ' nm')).join('') + '</div>' +
+      '<div class="ps-c"><div class="ps-h">Left vector to final <span>↗</span></div>' + legBtn('lvec', 15, 'Left vector to final') + '</div>' +
+      '<div class="ps-c ps-up">↑</div>' +
+      '<div class="ps-c"><div class="ps-h"><span>↖</span> Right vector to final</div>' + legBtn('rvec', 15, 'Right vector to final') + '</div></div>' +
+    lbl('Slew position' + (b.slew ? ' <span>Slew on</span>' : '')) + '<div class="ps-sl">' +
+      '<div class="ps-so">' + btn('Slew on', 'simctl', {op: 'slew', on: true}, {cls: 'fs-ctl ' + cur(!!b.slew)}) + btn('Slew off', 'simctl', {op: 'slew', on: false}, {cls: 'fs-ctl ' + cur(board && !b.slew)}) + '</div>' +
+      '<div class="ps-pad">' + nudge('turnl', 'Turn left<span class="fs-ar">↶</span>', 'fs-gry') + nudge('fwd', 'Move fwd<span class="fs-ar">↑</span>', 'fs-tl') + nudge('turnr', 'Turn right<span class="fs-ar">↷</span>', 'fs-gry') +
+        nudge('left', 'Move left<span class="fs-ar">←</span>', 'fs-tl') + '<div class="ps-pl" aria-hidden="true">✈</div>' + nudge('right', 'Move right<span class="fs-ar">→</span>', 'fs-tl') +
+        '<div></div>' + nudge('back', 'Move back<span class="fs-ar">↓</span>', 'fs-tl') + '<div></div></div></div>' +
+    '<p class="in-note">Heights are above the runway threshold. 10 nm and closer asks for flaps and gear first. Vectors: 4,000 ft, 230 kt, 30° onto the 10 nm final.' +
+      (['airport', 'approach', 'nudge'].some(c => !has(c)) ? ' Greyed: needs a newer RigBridge on FS01; until then the marked runway and gate stand in.' : '') + '</p></div>');
 
   /* FAILURES: one tile each; arming opens below the grid, and the armed list stays folded */
   let f = '<div class="in-card"><h3>Failures<span class="in-val' + (failed.size ? ' in-bad' : '') + '">' + (board ? (failed.size ? failed.size + ' active' : 'None active') : '') + '</span></h3><div class="in-fgrid">';
@@ -6528,7 +6592,39 @@ function draw(){
       plain('data-pbstop="1"', 'Stop pushback', 'in-big') + '</div>' +
       '<button type="button" class="pb-x" data-pbx="1">Cancel</button></div></div>';
   }
+  /* 10 nm and closer (Nic, H2): set flaps and gear first, then SET moves the aircraft. */
+  if (posAsk && tab === 'position') {
+    h += '<div class="pb-scrim"><div class="pb-dlg" role="dialog" aria-label="Set position">' +
+      '<p class="pb-dir">' + esc(posAsk.label) + '</p>' +
+      '<p class="pb-warn" style="font-size:22px">Configure flaps and gear first, then press SET when ready</p>' +
+      '<div class="fs"><div class="fs-r">' + btn('Set', 'move', posAsk.args, {attrs: 'data-posgo="1"', cls: 'fs-go'}) + '</div></div>' +
+      '<button type="button" class="pb-x" data-posx="1">Cancel</button></div></div>';
+  }
   pg.innerHTML = h + '</div>';
+}
+
+/* FIND: the METAR from VATSIM's feed, read by this tablet (as CLR and ARR do), and the airport from MSFS's own
+   database through the bridge when it offers "airport". Either can fail alone. */
+async function posFind(icao){
+  icao = String(icao || '').trim().toUpperCase();
+  if (!/^[A-Z0-9]{3,4}$/.test(icao)) { last = {ok: false, at: Date.now(), line: 'Not done: an airport is 3 or 4 letters'}; paint(); return; }
+  put('c700-pos-icao', icao);
+  pos = Object.assign(pos, {icao, ap: null, rwy: '', park: '', metar: '', mErr: 'Fetching the METAR…', wind: null}); paint();
+  try {
+    const raw = (await (await fetch('https://metar.vatsim.net/' + icao, {cache: 'no-store'})).text()).trim().split('\n')[0];
+    if (/^[A-Z0-9]{4}\s\d{6}Z/.test(raw)) {
+      pos.metar = raw; pos.mErr = '';
+      const m = raw.match(/\s(\d{3}|VRB)(\d{2,3})(?:G\d{2,3})?KT\b/);
+      pos.wind = m ? {dir: m[1] === 'VRB' ? null : +m[1], kt: +m[2]} : null;
+    } else pos.mErr = 'No METAR for ' + icao + '.';
+  } catch(e){ pos.mErr = 'The METAR couldn’t be fetched.'; }
+  const board0 = board || {};
+  if (Array.isArray(board0.caps) && board0.caps.indexOf('airport') >= 0 && can()) {
+    let r; try { r = await S.call('airport', {icao}); } catch(e){ r = {ok: false, error: String(e)}; }
+    if (r && r.ok && r.result && r.result.airport) pos.ap = r.result.airport;
+    else last = {ok: false, at: Date.now(), line: 'Not found: ' + ((r && r.error) || icao)};
+  }
+  paint();
 }
 
 function btnArm(f, k, label){
@@ -6599,6 +6695,14 @@ pg.addEventListener('click', e => {
   if (t.dataset.armk) { armK = t.dataset.armk; paint(); return; }
   if (t.dataset.tab) { tab = t.dataset.tab; put('c700-instr-tab', tab); paint(); return; }
   if (t.dataset.fuelkg) { send('fuel', {kg: +t.dataset.fuelkg}); return; }
+  if (t.dataset.posfind) { const i = pg.querySelector('input[data-in="icao"]'); posFind(i && i.value); return; }
+  if (t.dataset.posrwy) { pos.rwy = pos.rwy === t.dataset.posrwy ? '' : t.dataset.posrwy; paint(); return; }
+  if (t.dataset.pospark) { pos.park = pos.park === t.dataset.pospark ? '' : t.dataset.pospark; paint(); return; }
+  if (t.dataset.pos) { let a = {}; try { a = JSON.parse(t.dataset.pos); } catch(_){ return; }
+    if (t.dataset.posask) { posAsk = {label: t.dataset.posl || 'Set position', args: a}; paint(); return; }
+    send('move', a); return; }
+  if (t.dataset.posx) { posAsk = null; paint(); return; }
+  if (t.dataset.posgo) posAsk = null;                                // and on to data-v, which sends it
   if (t.dataset.wxc) { wx.c = t.dataset.wxc; wxSave(); paint(); return; }
   if (t.dataset.wxw) { const k = t.dataset.wxw, i = wx.w.indexOf(k); i >= 0 ? wx.w.splice(i, 1) : wx.w.push(k); wxSave(); paint(); return; }
   if (t.dataset.wxv) { wx.v = t.dataset.wxv; wxSave(); paint(); return; }
