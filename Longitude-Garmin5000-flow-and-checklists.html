@@ -560,6 +560,8 @@
   .qr.qr-stack table:not(.qr4) td{border:0}
   .qr .qr-sub{display:block;padding-left:16px}
   .qr.qr-stack th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);padding-bottom:4px}
+  .qr.qr-stack table.qr4{width:auto}
+  .qr.qr-stack table.qr4 td + td, .qr.qr-stack table.qr4 th + th{padding-left:36px}
   .qr .qr-btn{margin-left:12px;color:var(--ink-faint);font-size:12.5px}
   .qr .qr-sub::before{content:'• '}
   .qr.qr-stack table:not(.qr4) td + td{font-weight:400;text-align:left;padding-left:0;color:var(--ink-faint);font-size:12.5px}
@@ -1032,7 +1034,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v63</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v64</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
