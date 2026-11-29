@@ -1037,7 +1037,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v71</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v72</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
@@ -2009,7 +2009,21 @@ const PHASES = [
 {kind:'ref', c:'medium', ev:'ADDED at NIC’S REQUEST 2026-11-30, from his pasted text “Garmin G5000 FMA”, shortened at his request. The pasted text cited a YouTube video and an MSFS forum thread, neither checked here. Generic G5000 description, not Model 700 documentation. Checked against the source extractions on 2026-11-30: the 560XL Garmin CRG names FLC and PIT, and calls the VNAV path mode PATH where this text says VPTH; RETARD and FLC appear in the Operators Guide. Nic’s takeoff-modes card shows armed modes in white and active in green, which agrees. Reference card: no step number, nothing renumbers.', short:'FMA', title:'Garmin G5000 FMA',
  when:'Reading the mode annunciator &middot; three columns, three colours',
  html:
- '<div class="rsec"><h4>Three columns</h4>'
+ /* Drawn, not a screen capture (Nic, 2026-11-30): an ILS intercept, active green and armed white. */
+ '<div class="rsec"><h4>Example: intercepting an ILS</h4>'
++'<svg viewBox="0 0 600 78" style="width:100%;max-width:600px;display:block;margin:4px 0 6px" role="img" aria-label="FMA example: SPD; HDG active, LOC armed; ALT active, GS armed">'
++'<rect x="0" y="0" width="600" height="50" rx="4" fill="#0b0d10" stroke="#555"/>'
++'<line x1="150" y1="4" x2="150" y2="46" stroke="#666"/><line x1="375" y1="4" x2="375" y2="46" stroke="#666"/>'
++'<g font-family="Consolas,monospace" font-size="20" font-weight="700" text-anchor="middle">'
++'<text x="75" y="33" fill="#3fdc5a">SPD</text>'
++'<text x="215" y="33" fill="#3fdc5a">HDG</text><text x="310" y="33" fill="#f2f2f2">LOC</text>'
++'<text x="440" y="33" fill="#3fdc5a">ALT</text><text x="535" y="33" fill="#f2f2f2">GS</text></g>'
++'<g font-family="sans-serif" font-size="12" fill="#9aa3ad" text-anchor="middle">'
++'<text x="75" y="70">autothrottle</text><text x="262" y="70">lateral</text><text x="487" y="70">vertical</text></g>'
++'</svg>'
++'<p>Green flies the aircraft now; white is next. At the localiser, LOC turns green and HDG drops out. A drawing, not a screen capture.</p></div>'
+
++'<div class="rsec"><h4>Three columns</h4>'
 +'<table class="rtab">'
 +'<tr><td class="q"><b>Left</b> &mdash; autothrottle</td><td>TO, CLB, CRZ, SPD, RETARD (flare)</td></tr>'
 +'<tr><td class="q"><b>Centre</b> &mdash; lateral</td><td>ROLL, HDG, FMS / NAV, LOC</td></tr>'
