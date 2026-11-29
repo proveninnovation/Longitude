@@ -1034,7 +1034,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v64</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v65</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
@@ -6247,6 +6247,18 @@ css.textContent = `
   .ins button.in-cur{border-color:var(--both);color:var(--both);box-shadow:inset 0 0 0 1px var(--both)}
   .ins button.in-hot{border-color:var(--warn);color:var(--warn)}
   .ins button.in-big{min-height:64px;font-size:17px}
+  /* FLIGHTSIM to Nic's mockup (2026-11-29) */
+  .ins .fs-l{margin:14px 2px 5px;font:700 11px system-ui,-apple-system,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
+  .ins .fs-l span{color:var(--comm);letter-spacing:0;margin-left:6px}
+  .ins .fs-r{display:grid;gap:8px}
+  .ins .fs-2{grid-template-columns:repeat(2,1fr)} .ins .fs-3{grid-template-columns:repeat(3,1fr)} .ins .fs-5{grid-template-columns:repeat(5,1fr)}
+  .ins .fs button{min-height:56px;padding:4px 6px;border:0;color:#fff;font:700 14px system-ui,-apple-system,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+  .ins .fs > .fs-r:first-child button{min-height:68px;font-size:16px}
+  .ins .fs button.fs-go{background:#3f8f3a} .ins .fs button.fs-ctl{background:#1f7fae} .ins .fs button.fs-key{background:#16181d;border:1px solid var(--line)}
+  .ins .fs button.fs-cau{background:#c8641f} .ins .fs button.fs-dng{background:#b32424}
+  .ins .fs button.in-cur{box-shadow:inset 0 0 0 3px #fff}
+  .ins .fs button.in-arm2{box-shadow:inset 0 0 0 3px #fff;filter:brightness(1.25)}
+  .ins .fs button:disabled{opacity:.3}
   .ins button small{display:block;font-size:12px;font-weight:400;color:var(--ink-faint);margin-top:2px}
   .ins button:disabled{opacity:.4}
   .ins input{min-height:52px;width:92px;padding:4px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:17px}
@@ -6336,13 +6348,35 @@ function draw(){
   const mine = S.holds(), rigOff = !mine || !!busy;
   const rigBtn = (k, label) => '<button type="button" class="in-rigb' + (rigAsk === k ? ' in-arm2' : '') + '" data-rig="' + k + '"' + (rigOff ? ' disabled' : '') + '>' +
     (rigAsk === k ? 'Tap again to confirm: ' + label.toLowerCase() : label) + '</button>';
-  h += panel('sim', top +
-    '<div class="in-card"><h3>Sim<span class="in-val' + (b.paused ? ' in-bad' : '') + '">' + (board ? (b.paused ? 'Paused' : 'Running') + ' · ' + rate + '×' : '') + '</span></h3>' +
-    '<div class="in-row"><div class="in-seg">' + (b.paused ? btn('Resume', 'simctl', {op: 'resume'}, {cls: 'in-big in-hot'}) : btn('Pause', 'simctl', {op: 'pause'}, {cls: 'in-big'})) + '</div></div>' +
-    '<div class="in-row"><span class="in-lbl">Sim rate</span><div class="in-seg">' +
-    [[.25, '¼×'], [.5, '½×'], [1, '1×'], [2, '2×'], [4, '4×']].map(([v, l]) => btn(l, 'simctl', {op: 'rate', v}, {cls: cur(board && rate === v)})).join('') + '</div></div>' +
-    '<div class="in-row"><span class="in-lbl">FSUIPC7</span><div class="in-seg">' + btn('Rescan controllers', 'simctl', {op: 'rescan'}) + '</div></div>' +
-    '<p class="in-note">When FSUIPC7 forgets button assignments.</p></div>' +
+  /* FLIGHTSIM, laid out to Nic's mockup (2026-11-29, slide 1): small-capital labels over rows of coloured
+     buttons, no cards. Colour: green holds the sim, blue a setting, black a key sent to FS01, orange a
+     restart, red an end or a shutdown. A control the bridge doesn't offer yet (board.caps) shows greyed. */
+  const has = c => !!(board && Array.isArray(b.caps) && b.caps.indexOf(c) >= 0);
+  const fx = (c, label, act, args, cls) => has(c) ? btn(label, act, args, {cls})
+    : '<button type="button" class="' + cls + '" disabled title="Needs a newer RigBridge on FS01">' + label + '</button>';
+  const cf = (c, k, label, act, args, cls) => !has(c) ? fx(c, label, act, args, cls)
+    : '<button type="button" class="' + cls + (rigAsk === k ? ' in-arm2' : '') + '" data-cf="' + k + '" data-v="' + act + '" data-a="' + esc(JSON.stringify(args)) + '"' + (rigOff ? ' disabled' : '') + '>' +
+      (rigAsk === k ? 'Tap again' : label) + '</button>';
+  const lbl = t => '<div class="fs-l">' + t + '</div>';
+  const greyed = ['acfreeze', 'flight', 'view', 'key', 'fsuipc', 'pcs'].some(c => !has(c));
+  h += panel('sim', top + '<div class="fs">' +
+    '<div class="fs-r fs-2">' +
+      (b.acFrozen ? fx('acfreeze', 'Release freeze', 'simctl', {op: 'acfreeze', on: false}, 'fs-go in-cur') : fx('acfreeze', '❚❚ Aircraft freeze', 'simctl', {op: 'acfreeze', on: true}, 'fs-go')) +
+      (b.paused ? btn('Resume', 'simctl', {op: 'resume'}, {cls: 'fs-go in-cur'}) : btn('❚❚ Full pause', 'simctl', {op: 'pause'}, {cls: 'fs-go'})) + '</div>' +
+    lbl('Flight') + '<div class="fs-r fs-2">' + cf('flight', 'restart', 'Restart', 'simflight', {act: 'restart'}, 'fs-cau') +
+      cf('flight', 'end', 'End', 'simflight', {act: 'end'}, 'fs-dng') + '</div>' +
+    lbl('Sim rate' + (board ? ' <span>' + rate + '×</span>' : '')) + '<div class="fs-r fs-5">' +
+      [[.25, '¼×'], [.5, '½×'], [1, '1×'], [2, '2×'], [4, '4×']].map(([v, l]) => btn(l, 'simctl', {op: 'rate', v}, {cls: 'fs-ctl ' + cur(board && rate === v)})).join('') + '</div>' +
+    lbl('View') + '<div class="fs-r fs-3">' + [['panel', 'Toggle panel'], ['cockpit', 'Cockpit'], ['external', 'External']].map(([v, l]) =>
+      fx('view', l, 'simctl', {op: 'view', v}, 'fs-ctl')).join('') + '</div>' +
+    lbl('Keys to FS01') + '<div class="fs-r fs-3">' + [['esc', 'Esc'], ['enter', 'Enter'], ['tab', 'Tab']].map(([k, l]) =>
+      fx('key', l, 'simctl', {op: 'key', k}, 'fs-key')).join('') + '</div>' +
+    lbl('FSUIPC7') + '<div class="fs-r fs-2">' + btn('Rescan controllers', 'simctl', {op: 'rescan'}, {cls: 'fs-cau'}) +
+      cf('fsuipc', 'fsuipc', 'Restart app', 'fsuipc-restart', {}, 'fs-cau') + '</div>' +
+    lbl('Sim PCs') + '<div class="fs-r fs-3">' + cf('pcs', 'fs01', 'FS01 shut down', 'pc', {pc: 'FS01', act: 'shutdown'}, 'fs-dng') +
+      cf('pcs', 'fs02', 'FS02 shut down', 'pc', {pc: 'FS02', act: 'shutdown'}, 'fs-dng') +
+      cf('pcs', 'fs03', 'FS03 lock', 'pc', {pc: 'FS03', act: 'lock'}, 'fs-cau') + '</div>' +
+    (greyed ? '<p class="in-note">Greyed: needs a newer RigBridge on FS01.</p>' : '') + '</div>' +
 
     '<div class="in-card in-rig"><h3>Rig</h3>' +
     '<p class="in-note" style="margin-top:0"><b>First, on FS01: Esc › Main menu › Yes.</b> Then tap twice. FS03 locks, FS02 and MSFS shut down, FS01 follows 30 s later.</p>' +
@@ -6491,10 +6525,11 @@ async function poll(){
   pollT = setTimeout(poll, 10000);
 }
 
-/* The rig shutdown: Dangerous on the bridge, so it carries the hold-to-confirm flag. Never relayed. */
+/* The rig shutdown, and FLIGHTSIM's per-PC, FSUIPC7 restart and flight buttons: Dangerous on the bridge,
+   so they carry the tap-again flag and only the sim-key tablet sends them. Never relayed. */
 async function rig(verb, args, confirm){
   if (busy || !S.holds()) return;
-  busy = verb === 'shutdown' ? 'Shutting down the rig…' : 'Cancelling…'; paint();
+  busy = verb === 'shutdown' ? 'Shutting down the rig…' : verb === 'shutdown-cancel' ? 'Cancelling…' : 'Sending…'; paint();
   let r; try { r = await S.call(verb, args, {confirm}); } catch(e){ r = {ok: false, error: String(e)}; }
   busy = '';
   last = {ok: !!(r && r.ok), at: Date.now(), line: r && r.ok ? (r.result && r.result.did ? String(r.result.did) : 'Done.') : 'Not done: ' + ((r && r.error) || 'no answer')};
@@ -6525,6 +6560,10 @@ pg.addEventListener('click', e => {
   if (t.dataset.tab) { tab = t.dataset.tab; put('c700-instr-tab', tab); paint(); return; }
   if (t.dataset.fuelkg) { send('fuel', {kg: +t.dataset.fuelkg}); return; }
   if (t.dataset.rig) { rigTap(t.dataset.rig); return; }
+  /* A restart, an end or a shutdown on FLIGHTSIM: tap, then tap again within 5 s (as the rig shutdown). */
+  if (t.dataset.cf) { clearTimeout(rigAskT);
+    if (rigAsk !== t.dataset.cf) { rigAsk = t.dataset.cf; rigAskT = setTimeout(() => { rigAsk = ''; paint(); }, 5000); paint(); return; }
+    rigAsk = ''; let a = {}; try { a = JSON.parse(t.dataset.a || '{}'); } catch(_){} rig(t.dataset.v, a, true); return; }
   if (rigAsk) { clearTimeout(rigAskT); rigAsk = ''; paint(); }
   if (t.dataset.rigcancel) { rig('shutdown-cancel', {act: 'cancel'}, false); return; }
   if (t.dataset.v) { let a = {}; try { a = JSON.parse(t.dataset.a || '{}'); } catch(_){} send(t.dataset.v, a); return; }
