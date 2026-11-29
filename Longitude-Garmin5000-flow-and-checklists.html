@@ -1034,7 +1034,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v65</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v66</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
@@ -6251,11 +6251,15 @@ css.textContent = `
   .ins .fs-l{margin:14px 2px 5px;font:700 11px system-ui,-apple-system,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
   .ins .fs-l span{color:var(--comm);letter-spacing:0;margin-left:6px}
   .ins .fs-r{display:grid;gap:8px}
-  .ins .fs-2{grid-template-columns:repeat(2,1fr)} .ins .fs-3{grid-template-columns:repeat(3,1fr)} .ins .fs-5{grid-template-columns:repeat(5,1fr)}
+  .ins .fs-2{grid-template-columns:repeat(2,1fr)} .ins .fs-3{grid-template-columns:repeat(3,1fr)} .ins .fs-4{grid-template-columns:repeat(3,1fr) 1.2fr} .ins .fs-5{grid-template-columns:repeat(5,1fr)}
   .ins .fs button{min-height:56px;padding:4px 6px;border:0;color:#fff;font:700 14px system-ui,-apple-system,sans-serif;letter-spacing:.06em;text-transform:uppercase}
   .ins .fs > .fs-r:first-child button{min-height:68px;font-size:16px}
   .ins .fs button.fs-go{background:#3f8f3a} .ins .fs button.fs-ctl{background:#1f7fae} .ins .fs button.fs-key{background:#16181d;border:1px solid var(--line)}
-  .ins .fs button.fs-cau{background:#c8641f} .ins .fs button.fs-dng{background:#b32424}
+  .ins .fs button.fs-cau{background:#c8641f} .ins .fs button.fs-dng{background:#b32424} .ins .fs button.fs-tl{background:#1d9a94} .ins .fs button.fs-gry{background:#5b6068}
+  .ins .fs-pair{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+  .ins .fs-fuel{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ins .fs-fuel input{min-height:56px;font:700 20px system-ui,-apple-system,sans-serif;text-align:right;padding:0 12px;width:100%;box-sizing:border-box}
+  .ins .fs button .fs-ar{display:block;font-size:24px;line-height:1;margin-top:2px}
   .ins .fs button.in-cur{box-shadow:inset 0 0 0 3px #fff}
   .ins .fs button.in-arm2{box-shadow:inset 0 0 0 3px #fff;filter:brightness(1.25)}
   .ins .fs button:disabled{opacity:.3}
@@ -6388,17 +6392,29 @@ function draw(){
     '<span>Force-close MSFS after 3 min</span></label>' +
     '<p class="in-note">' + (mine ? 'On the ground only.' : 'Only on the sim-key tablet.') + '</p></div>', true);
 
-  /* CONFIG: fuel and external power */
-  h += panel('config',
-    '<div class="in-card"><h3>Fuel</h3><div class="in-row"><input type="number" inputmode="numeric" data-in="kg" placeholder="kg" style="width:120px"><span class="in-u">kg total</span>' +
-    '<div class="in-seg">' + plain('data-fuel="1"', 'Set fuel') + '</div></div>' +
-    '<div class="in-row"><span class="in-lbl">Quick set</span><div class="in-seg">' +
-    [500, 1000, 2000, 4000].map(kg => plain('data-fuelkg="' + kg + '"', num(kg) + '<small>kg</small>')).join('') + '</div></div>' +
-    '<p class="in-note">Split evenly between the wing tanks. Works in flight, for a low-fuel exercise.</p></div>' +
-    '<div class="in-card"><h3>External power<span class="in-val">' + (b.extPower == null ? '' : b.extPower ? 'On' : 'Off') + '</span></h3>' +
-    '<div class="in-row"><div class="in-seg">' + btn('On', 'ground', {op: 'extpower', on: true}, {cls: cur(b.extPower === true, 'in-big')}) +
-    btn('Off', 'ground', {op: 'extpower', on: false}, {cls: cur(b.extPower === false, 'in-big')}) + '</div></div>' +
-    '<p class="in-note">On the ground only.</p></div>', true);
+  /* AIRCRAFT, laid out to Nic's mockup (2026-11-29, slide 2): quick start and chocks, park brake and external
+     power, fuel, and pushback (moved here from Position). Teal sets on, orange sets off. A direction still
+     opens the pushback dialog (Nic, B6). */
+  const onOff = (v, t, f) => board && v != null ? ' <span>' + (v ? t : f) + '</span>' : '';
+  const pbNow = {straight: 'Pushing straight', tailleft: 'Pushing, tail left', tailright: 'Pushing, tail right', off: 'Stopped'}[b.pushback] || '';
+  h += panel('config', '<div class="fs">' +
+    '<div class="fs-r fs-2">' + fx('chocks', 'Remove chocks &amp; covers', 'simctl', {op: 'key', k: 'chocks'}, 'fs-ctl') +
+      fx('quickstart', 'APU &amp; engines quick start', 'simctl', {op: 'key', k: 'quickstart'}, 'fs-ctl') + '</div>' +
+    '<div class="fs-pair"><div>' + lbl('Park brake' + onOff(b.parkBrake, 'On', 'Off')) + '<div class="fs-r fs-2">' +
+        fx('parkbrake', 'Set on', 'ground', {op: 'parkbrake', on: true}, 'fs-tl ' + cur(b.parkBrake === true)) +
+        fx('parkbrake', 'Set off', 'ground', {op: 'parkbrake', on: false}, 'fs-cau ' + cur(b.parkBrake === false)) + '</div></div>' +
+      '<div>' + lbl('External power' + onOff(b.extPower, 'On', 'Off')) + '<div class="fs-r fs-2">' +
+        btn('Connect', 'ground', {op: 'extpower', on: true}, {cls: 'fs-tl ' + cur(b.extPower === true)}) +
+        btn('Disconnect', 'ground', {op: 'extpower', on: false}, {cls: 'fs-cau ' + cur(b.extPower === false)}) + '</div></div></div>' +
+    lbl('Fuel') + '<div class="fs-fuel"><input type="number" inputmode="numeric" data-in="kg" placeholder="kg total">' + plain('data-fuel="1"', 'Set', 'fs-gry') + '</div>' +
+    lbl('Quick fuel') + '<div class="fs-r fs-5">' + [500, 1000, 2000, 4000].map(kg => plain('data-fuelkg="' + kg + '"', num(kg) + ' kg', 'fs-ctl')).join('') +
+      fx('fuelfull', 'Full', 'fuel', {full: true}, 'fs-ctl') + '</div>' +
+    lbl('Pushback' + (board && pbNow ? ' <span>' + esc(pbNow) + '</span>' : '')) + '<div class="fs-r fs-4">' +
+      [['Tail left', 'left', '↙'], ['Straight', 'straight', '↓'], ['Tail right', 'right', '↘']].map(([l, d, ar]) =>
+        plain('data-pbdir="' + d + '"', l + '<span class="fs-ar">' + ar + '</span>', 'fs-tl ' + cur(board && b.pushback === ({straight: 'straight', left: 'tailleft', right: 'tailright'})[d]))).join('') +
+      btn('Stop', 'ground', {op: 'pushback', dir: 'stop'}, {cls: 'fs-cau'}) + '</div>' +
+    '<p class="in-note">Fuel is split evenly between the wing tanks and works in flight. Park brake, external power and pushback: on the ground only.' +
+      (['chocks', 'quickstart', 'parkbrake', 'fuelfull'].some(c => !has(c)) ? ' Greyed: needs a newer RigBridge on FS01.' : '') + '</p></div>', true);
 
   /* ENVIRO: time of day, from the sun at the aircraft today (Nic via Neil, 11 Nov): Dawn is civil
      dawn, Day solar noon, Dusk sunset, Night an hour after civil dusk. The bridge works them out
@@ -6417,16 +6433,8 @@ function draw(){
       : '<p class="in-note">Fixed times: ' + (board ? 'this RigBridge doesn’t send the sun times yet (0.13.1 does).' : 'no board from the sim yet.') + ' Sets the local time, keeping today’s date.</p>') + '</div>' +
     '<div class="in-card"><h3>Weather</h3><p class="in-note" style="margin-top:0">Not driven from here yet. MSFS 2024 limits how far an outside program can set the weather, so it needs a test on FS01 before it earns a control.</p></div>');
 
-  /* POSITION: pushback first (Neil, 11 Nov), then repositioning with slew */
-  const pb = {straight: 'Pushing straight', tailleft: 'Pushing, tail left', tailright: 'Pushing, tail right', off: 'Stopped'}[b.pushback] || '';
+  /* POSITION: repositioning with slew. Pushback moved to Aircraft (Nic's mockup, 2026-11-29). */
   h += panel('position',
-    '<div class="in-card"><h3>Pushback<span class="in-val">' + esc(board ? pb : '') + '</span></h3>' +
-    '<div class="in-row"><div class="in-seg">' +
-    /* A direction opens the pushback dialog; it no longer pushes by itself (Nic, 2026-11-28). */
-    [['Straight', 'straight'], ['Tail left', 'left'], ['Tail right', 'right']].map(([l, d]) =>
-      plain('data-pbdir="' + d + '"', l, cur(board && b.pushback === ({straight: 'straight', left: 'tailleft', right: 'tailright'})[d], 'in-big'))).join('') + '</div></div>' +
-    '<div class="in-row"><div class="in-seg">' + btn('Stop pushback', 'ground', {op: 'pushback', dir: 'stop'}, {cls: cur(board && b.pushback === 'off')}) + '</div></div>' +
-    '<p class="in-note">On the ground only.</p></div>' +
     '<div class="in-card"><h3>Reposition<span class="in-val">' + (b.slew ? 'Slew on' : '') + '</span></h3><div class="in-row"><div class="in-seg">' +
     btn('Back to the gate', 'move', {to: 'gate'}, {cls: 'in-big'}) + btn('Line up', 'move', {to: 'lineup'}, {cls: 'in-big'}) + '</div></div>' +
     '<div class="in-row"><span class="in-lbl">Final</span><input type="number" inputmode="numeric" data-in="nm" value="10"><span class="in-u">nm</span>' +
@@ -6479,7 +6487,7 @@ function draw(){
 
   /* The pushback dialog (Nic, 2026-11-28): a direction opens it; Start pushes, Stop stops and closes,
      Cancel closes and stops the push if one was started. */
-  if (pbDir && tab === 'position') {
+  if (pbDir && tab === 'config') {
     const DN = {straight: 'Straight back', left: 'Tail left', right: 'Tail right'}[pbDir] || '';
     h += '<div class="pb-scrim"><div class="pb-dlg" role="dialog" aria-label="Pushback">' +
       '<p class="pb-dir">Pushback · ' + esc(DN) + '</p>' +
