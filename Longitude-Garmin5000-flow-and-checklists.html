@@ -1037,7 +1037,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v69</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v70</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
@@ -6290,6 +6290,7 @@ css.textContent = `
   .ins .an-y{fill:var(--ink-dim);font:11px system-ui,sans-serif;text-anchor:end} .ins .an-x{fill:var(--ink-dim);font:11px system-ui,sans-serif;text-anchor:middle}
   .ins .an-list button.ps-it{display:block;width:100%;min-height:46px;margin:0 0 6px;text-align:left;padding:4px 12px;background:#1b2129;border:0;color:var(--ink);font:600 15px system-ui,sans-serif;text-transform:none;letter-spacing:0}
   .ins .an-list button.ps-it.in-cur{background:#1f7fae}
+  .ins .fl-sh{margin-top:16px;text-align:right} .ins .fl-dlg{text-align:left} .ins .fl-dlg .pb-dir,.ins .fl-dlg .pb-x{text-align:center} .ins .fl-dlg .pb-x{display:block;margin:12px auto 0}
   .ins .fs button.fs-red{background:#d42020} .ins .fs button.fs-arm{background:#ef8f2a}
   .ins .fs-4e{grid-template-columns:repeat(4,1fr)} .ins .fs-l .fs-bad{color:#ff5b5b}
   .ins .ps-hd{display:grid;grid-template-columns:150px 120px 1fr;gap:8px;align-items:center}
@@ -6302,14 +6303,19 @@ css.textContent = `
   .ins .ps-box button.ps-it.in-cur{background:#1f7fae}
   .ins .ps-e{margin:10px;color:var(--ink-dim);font-size:14px;line-height:1.4} .ins .ps-e b{color:var(--ink);font-size:20px}
   .ins .ps-box button.ps-mk{margin:4px 10px;min-height:40px;font-size:12px;background:#2a3038}
-  .ins .ps-ap{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 26px;align-items:end}
-  .ins .ps-c{display:grid;gap:6px} .ins .ps-c button{min-height:46px}
+  .ins .ps-ap{display:grid;grid-template-columns:repeat(3,92px);justify-content:center;gap:8px 110px;align-items:end}
+  .ins .ps-c{display:grid;gap:8px} .ins .ps-c button{min-height:80px;padding:0}
+  .ins .ps-ap > .ps-c:not(.ps-lu){grid-template-columns:92px}
+  .ins .ps-ap .ps-h{white-space:nowrap;justify-self:center;width:max-content}
+  .ins .ps-lu{align-self:start;justify-self:end;margin-top:24px;margin-right:-98px}   /* hard by the runway (Nic, 2026-11-29) */ .ins .ps-lu button{width:150px;min-height:60px} .ins .ps-rw svg{display:block;width:92px;height:auto}
   .ins .ps-h{font:700 11.5px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim);text-align:center;margin-top:6px}
   .ins .ps-h span{color:#c04fc0;font-size:16px}
-  .ins .ps-sp{height:46px} .ins .ps-up{color:#c04fc0;font-size:30px;text-align:center;align-self:center}
+  .ins .ps-sp{height:80px}
+  .ins .ps-set{margin-top:8px;grid-template-columns:180px;justify-content:center}   /* narrower (Nic, 2026-11-29) */ .ins .ps-up{color:#c04fc0;font-size:30px;text-align:center;align-self:center}
   .ins .ps-sl{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:start}
   .ins .ps-so{display:grid;gap:8px}
-  .ins .ps-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .ins .ps-pad{display:grid;grid-template-columns:repeat(3,92px);justify-content:center;gap:10px 18px}   /* tiles like the runway positions (Nic, 2026-11-29) */
+  .ins .ps-pad button{min-height:80px;padding:2px;font-size:12px;line-height:1.15}
   .ins .ps-pl{font-size:44px;color:var(--ink-dim);display:flex;align-items:center;justify-content:center;transform:rotate(-90deg)}
   .ins .fs > .fs-l:first-child{margin-top:0}
   .ins .fs-pair{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
@@ -6545,11 +6551,19 @@ function draw(){
       (pos.metar ? '<p class="ps-metar">' + esc(pos.metar) + '</p>' : pos.icao ? '<p class="ps-metar">' + esc(pos.mErr || 'No METAR yet.') + '</p>' : '') +
     '<div class="fs-pair">' +
       '<div>' + lbl('Select runway') + '<div class="ps-box">' + rwyList + '</div></div>' +
-      '<div>' + lbl('Select parking') + '<div class="ps-box">' + parkList + '</div><div class="fs-r" style="margin-top:8px">' + parkSet + '</div></div></div>' +
+      '<div>' + lbl('Select parking') + '<div class="ps-box">' + parkList + '</div><div class="fs-r ps-set">' + parkSet + '</div></div></div>' +
     lbl('Set runway position' + (useDb ? ' <span>' + esc(ap.icao + ' ' + rw.id) + '</span>' : board && marks.runway ? ' <span>marked runway ' + String(marks.runway.hdg).padStart(3, '0') + '°</span>' : '')) +
     '<div class="ps-ap">' +
+      /* Lined-up beside a runway drawn as on the slide: approach end at the bottom, landing up the page (Nic, 2026-11-29). */
+      '<div class="ps-c ps-lu">' + lineup + '</div>' +
+      '<div class="ps-c ps-rw" aria-hidden="true"><svg viewBox="0 0 92 150"><rect x="16" y="0" width="60" height="150" rx="2" fill="#26313d" stroke="#3f8f6a" stroke-width="1.5"/>' +
+        [8, 30, 52].map(y => '<rect x="44.5" y="' + y + '" width="3" height="14" fill="#e6edf3"/>').join('') +
+        [22, 30, 38, 54, 62, 70].map(x => '<rect x="' + x + '" y="80" width="4" height="16" fill="#e6edf3"/>').join('') +
+        '<rect x="18" y="100" width="56" height="2" fill="#e6edf3"/>' +
+        [21, 33, 45, 57].map(x => '<path d="M' + x + ' 112l6-6 6 6" fill="none" stroke="#e6edf3" stroke-width="1.6"/>').join('') +
+        '<path d="M46 146v-24m-5 6 5-6 5 6" fill="none" stroke="#e6edf3" stroke-width="2"/></svg></div><div></div>' +
       '<div class="ps-c"><div class="ps-h">Left base <span>→</span></div><div class="ps-sp"></div>' + [3, 5, 10, 15].map(n => legBtn('lbase', n, 'Left base, ' + n + ' nm')).join('') + '</div>' +
-      '<div class="ps-c">' + lineup + '<div class="ps-h">Final approach</div>' + [1, 3, 5, 10, 15].map(n => legBtn('final', n, 'Final, ' + n + ' nm')).join('') + '</div>' +
+      '<div class="ps-c"><div class="ps-h">Final approach</div>' + [1, 3, 5, 10, 15].map(n => legBtn('final', n, 'Final, ' + n + ' nm')).join('') + '</div>' +
       '<div class="ps-c"><div class="ps-h"><span>←</span> Right base</div><div class="ps-sp"></div>' + [3, 5, 10, 15].map(n => legBtn('rbase', n, 'Right base, ' + n + ' nm')).join('') + '</div>' +
       '<div class="ps-c"><div class="ps-h">Left vector to final <span>↗</span></div>' + legBtn('lvec', 15, 'Left vector to final') + '</div>' +
       '<div class="ps-c ps-up">↑</div>' +
@@ -6583,20 +6597,24 @@ function draw(){
       failed.has(k) ? btn('Clear ' + n, 'fail', {f: k, act: 'clear'}, {cls: 'fs-go'})
         : has('gauges') ? btn('Fail ' + n, 'fail', {f: k, act: 'now'}, {cls: 'fs-red'}) : '<button type="button" class="fs-red" disabled title="Needs a newer RigBridge on FS01">Fail ' + n + '</button>').join('') + '</div>' +
     (['leak', 'gauges', 'disarmall'].some(c => !has(c)) ? '<p class="in-note">Greyed: needs a newer RigBridge on FS01.</p>' : '') +
-    '</div><div class="in-card" style="margin-top:18px">';
-  if (showArmed) f += '<h3>Armed</h3>' + (armed.length ? armed.map(a => '<div class="in-row"><span class="in-k" style="flex:1">' + esc(a.name) + ' — ' + esc(a.when) + '</span>' +
-    btn('Disarm', 'fail', {act: 'disarm', id: a.id}) + '</div>').join('') : '<p class="in-note">Nothing armed.</p>');
-  else if (armFor) {
-    const v1 = get('c700-instr-v1') || '', K = {v1: ['At V1', 'kt', 'Arm at V1'], ias: ['At a speed', 'kt', 'Arm'], alt: ['Through', 'ft', 'Arm'], min: ['In', 'min', 'Arm']}[armK];
-    f += '<h3>Arm: ' + esc((FAILS.find(x => x[0] === armFor) || [])[1]) + '</h3>' +
-      '<div class="in-row"><div class="in-seg">' + [['v1', 'V1'], ['ias', 'Speed'], ['alt', 'Altitude'], ['min', 'Time']].map(([k, l]) =>
-        '<button type="button" data-armk="' + k + '"' + (k === armK ? ' class="in-cur"' : '') + '>' + l + '</button>').join('') + '</div></div>' +
-      '<div class="in-row"><span class="in-lbl">' + K[0] + '</span><input type="number" inputmode="' + (armK === 'min' ? 'decimal' : 'numeric') + '" data-in="' + armK + '" placeholder="' + K[1] + '"' +
-      (armK === 'v1' ? ' value="' + esc(v1) + '"' : '') + '><span class="in-u">' + K[1] + '</span><div class="in-seg">' + btnArm(armFor, armK, K[2]) + '</div></div>' +
-      '<p class="in-note">The sim PC watches for it, so it fires even with every tablet asleep.</p>';
-  } else f += '<h3>Arm</h3><p class="in-note" style="margin-top:0">Tap <b>Arm…</b> on a failure to have it fire at V1, a speed, an altitude or after a time.</p>';
-  f += '<div class="in-row"><div class="in-seg"><button type="button" data-show="1">' + (showArmed ? 'Hide armed' : 'Show armed (' + armed.length + ')') + '</button></div></div>' +
-    '<p class="in-note">Armed failures stay hidden until tapped, so a pilot glancing at this page isn’t told what is coming.</p></div>';
+    /* The old card below the grid is gone (Nic, 2026-11-29): arming and the armed list open as a dialog. The armed
+       list stays hidden until tapped, so a pilot glancing at the page isn't told what is coming. */
+    '<div class="fl-sh"><button type="button" class="pb-x" data-show="1">Show armed (' + armed.length + ')</button></div></div>';
+  if (showArmed || armFor) {
+    f += '<div class="pb-scrim"><div class="pb-dlg fl-dlg" role="dialog" aria-label="' + (showArmed ? 'Armed failures' : 'Arm a failure') + '">';
+    if (showArmed) f += '<p class="pb-dir">Armed failures</p>' + (armed.length ? armed.map(a => '<div class="in-row"><span class="in-k" style="flex:1;text-align:left">' + esc(a.name) + ' — ' + esc(a.when) + '</span>' +
+      btn('Disarm', 'fail', {act: 'disarm', id: a.id}) + '</div>').join('') : '<p class="in-note">Nothing armed.</p>');
+    else {
+      const v1 = get('c700-instr-v1') || '', K = {v1: ['At V1', 'kt', 'Arm at V1'], ias: ['At a speed', 'kt', 'Arm'], alt: ['Through', 'ft', 'Arm'], min: ['In', 'min', 'Arm']}[armK];
+      f += '<p class="pb-dir">Arm: ' + esc((FAILS.find(x => x[0] === armFor) || [])[1]) + '</p>' +
+        '<div class="in-row"><div class="in-seg">' + [['v1', 'V1'], ['ias', 'Speed'], ['alt', 'Altitude'], ['min', 'Time']].map(([k, l]) =>
+          '<button type="button" data-armk="' + k + '"' + (k === armK ? ' class="in-cur"' : '') + '>' + l + '</button>').join('') + '</div></div>' +
+        '<div class="in-row"><span class="in-lbl">' + K[0] + '</span><input type="number" inputmode="' + (armK === 'min' ? 'decimal' : 'numeric') + '" data-in="' + armK + '" placeholder="' + K[1] + '"' +
+        (armK === 'v1' ? ' value="' + esc(v1) + '"' : '') + '><span class="in-u">' + K[1] + '</span><div class="in-seg">' + btnArm(armFor, armK, K[2]) + '</div></div>' +
+        '<p class="in-note">The sim PC watches for it, so it fires even with every tablet asleep.</p>';
+    }
+    f += '<button type="button" class="pb-x" data-armx="1">' + (showArmed ? 'Close' : 'Cancel') + '</button></div></div>';
+  }
   h += panel('failures', f);
 
   /* ANALYSIS, to Nic's mockup (slide 6) and F1: the last landing (or the one tapped below) with its figures and four
@@ -6777,6 +6795,7 @@ pg.addEventListener('click', e => {
   if (t.dataset.armk) { armK = t.dataset.armk; paint(); return; }
   if (t.dataset.tab) { tab = t.dataset.tab; put('c700-instr-tab', tab); paint(); return; }
   if (t.dataset.fuelkg) { send('fuel', {kg: +t.dataset.fuelkg}); return; }
+  if (t.dataset.armx) { armFor = ''; showArmed = false; paint(); return; }
   if (t.dataset.anl) { anSel = +t.dataset.anl; paint(); return; }
   if (t.dataset.posfind) { const i = pg.querySelector('input[data-in="icao"]'); posFind(i && i.value); return; }
   if (t.dataset.posrwy) { pos.rwy = pos.rwy === t.dataset.posrwy ? '' : t.dataset.posrwy; paint(); return; }
