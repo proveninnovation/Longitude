@@ -1037,7 +1037,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v68</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v69</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
@@ -6192,7 +6192,9 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;
 const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const FAILS = [['eng1', 'Engine failure — left'], ['eng2', 'Engine failure — right'], ['fire1', 'Engine fire — left'],
   ['fire2', 'Engine fire — right'], ['elec', 'Electrical failure'], ['hyd', 'Hydraulic failure'],
-  ['pitot', 'Pitot blocked'], ['static', 'Static port blocked'], ['brakes', 'Brake failure']];
+  ['pitot', 'Pitot blocked'], ['static', 'Static port blocked'], ['brakes', 'Brake failure'],
+  ['leak1', 'Fuel leak — left tank'], ['leak2', 'Fuel leak — right tank'],
+  ['asi', 'Airspeed indicator'], ['alt', 'Altimeter'], ['att', 'Attitude indicator'], ['hdg', 'Heading indicator']];
 /* Fixed times of day, each its own colour (Nic, C1 and the ENVIRO mockup, 2026-11-29). Replaces the sun-based presets. */
 const TIMES = [['6 AM', 6, 0, 'ev-6a'], ['9 AM', 9, 0, 'ev-9a'], ['Midday', 12, 0, 'ev-12'], ['3 PM', 15, 0, 'ev-3p'], ['6 PM', 18, 0, 'ev-6p'], ['9 PM', 21, 0, 'ev-9p'], ['Midnight', 0, 0, 'ev-0']];
 
@@ -6215,6 +6217,14 @@ const wxSave = () => put('c700-wx', JSON.stringify(wx));
    tablet fetched for it, and a position waiting on the flaps-and-gear dialog. APPR is Nic's D6 table: nm → [ft
    above the threshold, kt]; "vec" is both vectors. */
 const APPR = {1: [300, 130], 3: [1000, 140], 5: [1500, 160], 10: [3000, 180], 15: [3000, 200], vec: [4000, 230]};
+/* ANALYSIS: the landing opened (its unix ms; 0 = the last) and the samples fetched for each. */
+let anSel = 0; const traces = {}, traceBusy = {};
+/* The Approach checklist's completion, stamped by whichever tablet ticks its last item, for where the charts start. */
+(() => { let n = 0, no = -1; PHASES.forEach(p => { if (p.kind === 'flow') n++; else if (p.kind === 'list' && p.title === 'Approach') no = n; });
+  const prev = onTick; onTick = function(row, card){ prev(row, card); try {
+    if (no < 0 || !row.classList.contains('item') || !row.classList.contains('done') || +String(row.dataset.ref).split('.')[0] !== no) return;
+    const it = card.querySelectorAll('.item'); if (it.length && Array.from(it).every(e => e.classList.contains('done'))) put('c700-appr-at', String(Date.now()));
+  } catch(e){} }; })();
 let pos = {icao: get('c700-pos-icao') || '', ap: null, rwy: '', park: '', metar: '', mErr: '', wind: null}, posAsk = null;
 let pbDir = '', pbGo = false;   // the pushback dialog: open direction, and whether Start was pressed
 
@@ -6272,6 +6282,16 @@ css.textContent = `
   .ins .fs button.fs-go{background:#3f8f3a} .ins .fs button.fs-ctl{background:#1f7fae} .ins .fs button.fs-key{background:#16181d;border:1px solid var(--line)}
   .ins .fs button.fs-cau{background:#c8641f} .ins .fs button.fs-dng{background:#b32424} .ins .fs button.fs-tl{background:#1d9a94} .ins .fs button.fs-gry{background:#5b6068}
   .ins .fs > .in-note{margin-top:18px}
+  .ins .an .in-ro{margin-bottom:10px}
+  .ins .an-c{margin:10px 0 0;background:#05070a;border:1px solid var(--line);border-radius:8px;padding:6px 8px 2px}
+  .ins .an-h{font:700 12px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-dim)} .ins .an-h span{margin-left:10px;letter-spacing:0;text-transform:none}
+  .ins svg.an-ch{display:block;width:100%;height:auto}
+  .ins .an-g{stroke:var(--line);stroke-width:1} .ins .an-z{stroke:var(--ink-faint);stroke-width:1;stroke-dasharray:3 3} .ins .an-td{stroke:#ff5b5b;stroke-width:1.5;stroke-dasharray:4 3}
+  .ins .an-y{fill:var(--ink-dim);font:11px system-ui,sans-serif;text-anchor:end} .ins .an-x{fill:var(--ink-dim);font:11px system-ui,sans-serif;text-anchor:middle}
+  .ins .an-list button.ps-it{display:block;width:100%;min-height:46px;margin:0 0 6px;text-align:left;padding:4px 12px;background:#1b2129;border:0;color:var(--ink);font:600 15px system-ui,sans-serif;text-transform:none;letter-spacing:0}
+  .ins .an-list button.ps-it.in-cur{background:#1f7fae}
+  .ins .fs button.fs-red{background:#d42020} .ins .fs button.fs-arm{background:#ef8f2a}
+  .ins .fs-4e{grid-template-columns:repeat(4,1fr)} .ins .fs-l .fs-bad{color:#ff5b5b}
   .ins .ps-hd{display:grid;grid-template-columns:150px 120px 1fr;gap:8px;align-items:center}
   .ins .ps-hd input{min-height:52px;font:700 22px ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.1em;text-align:center;width:100%;box-sizing:border-box}
   .ins .ps-id{padding-left:10px;color:var(--comm);font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .ins .ps-id b{letter-spacing:.06em}
@@ -6542,15 +6562,28 @@ function draw(){
     '<p class="in-note">Heights are above the runway threshold. 10 nm and closer asks for flaps and gear first. Vectors: 4,000 ft, 230 kt, 30° onto the 10 nm final.' +
       (['airport', 'approach', 'nudge'].some(c => !has(c)) ? ' Greyed: needs a newer RigBridge on FS01; until then the marked runway and gate stand in.' : '') + '</p></div>');
 
-  /* FAILURES: one tile each; arming opens below the grid, and the armed list stays folded */
-  let f = '<div class="in-card"><h3>Failures<span class="in-val' + (failed.size ? ' in-bad' : '') + '">' + (board ? (failed.size ? failed.size + ' active' : 'None active') : '') + '</span></h3><div class="in-fgrid">';
-  FAILS.forEach(([k, name]) => {
-    const on = failed.has(k);
-    f += '<div class="in-fl' + (on ? ' in-on' : '') + (armFor === k ? ' in-sel' : '') + '"><span class="in-k">' + name + (on ? ' — FAILED' : '') + '</span><div class="in-seg">' +
-      (on ? btn('Clear', 'fail', {f: k, act: 'clear'}) : btn('Fail now', 'fail', {f: k, act: 'now'}, {cls: 'in-hot'}) +
-        plain('data-arm="' + k + '"', 'Arm…', armFor === k ? 'in-cur' : '')) + '</div></div>';
-  });
-  f += '</div></div><div class="in-card">';
+  /* FAILURES, laid out to Nic's mockup (2026-11-29, slide 5): red fails now, orange arms (the arming card opens
+     below), a failed one turns green to clear. Vacuum is left out (Nic, E5). Leaks and instruments are greyed
+     until the bridge offers them. Arming and the armed list stay as before, hidden until tapped. */
+  const FG = [['Left engine', [['eng1', 'Fail'], ['fire1', 'Fire']]], ['Right engine', [['eng2', 'Fail'], ['fire2', 'Fire']]],
+    ['Left fuel tank', [['leak1', 'Leak']], 'leak'], ['Right fuel tank', [['leak2', 'Leak']], 'leak'],
+    ['Electrical system', [['elec', 'Fail']]], ['Hydraulic system', [['hyd', 'Fail']]],
+    ['Pitot', [['pitot', 'Block']]], ['Static port', [['static', 'Block']]], ['Brakes', [['brakes', 'Fail']]]];
+  const fRow = ([k, verb], cap) => {
+    const ok = !cap || has(cap), on = failed.has(k), grey = ' disabled title="Needs a newer RigBridge on FS01"';
+    if (on) return btn('Clear ' + verb.toLowerCase(), 'fail', {f: k, act: 'clear'}, {cls: 'fs-go'}) + '<button type="button" class="fs-arm" disabled>' + verb + ' armed…</button>';
+    return (ok ? btn(verb + ' now', 'fail', {f: k, act: 'now'}, {cls: 'fs-red'}) : '<button type="button" class="fs-red"' + grey + '>' + verb + ' now</button>') +
+      (ok ? plain('data-arm="' + k + '"', verb + ' armed…', 'fs-arm ' + cur(armFor === k)) : '<button type="button" class="fs-arm"' + grey + '>' + verb + ' armed…</button>');
+  };
+  let f = '<div class="fs">' +
+    '<div class="fs-r fs-2">' + btn('Clear all failures', 'fail', {act: 'clearall'}, {cls: 'fs-ctl'}) + fx('disarmall', 'Disarm all failures', 'fail', {act: 'disarmall'}, 'fs-ctl') + '</div>' +
+    '<div class="fs-pair">' + FG.map(([l, rows, cap]) => '<div>' + lbl(l + (rows.some(r => failed.has(r[0])) ? ' <span class="fs-bad">failed</span>' : '')) +
+      rows.map(r => '<div class="fs-r fs-2" style="margin-bottom:8px">' + fRow(r, cap) + '</div>').join('') + '</div>').join('') + '</div>' +
+    lbl('Flight instruments') + '<div class="fs-r fs-4e">' + [['asi', 'airspeed'], ['alt', 'altimeter'], ['att', 'attitude'], ['hdg', 'heading']].map(([k, n]) =>
+      failed.has(k) ? btn('Clear ' + n, 'fail', {f: k, act: 'clear'}, {cls: 'fs-go'})
+        : has('gauges') ? btn('Fail ' + n, 'fail', {f: k, act: 'now'}, {cls: 'fs-red'}) : '<button type="button" class="fs-red" disabled title="Needs a newer RigBridge on FS01">Fail ' + n + '</button>').join('') + '</div>' +
+    (['leak', 'gauges', 'disarmall'].some(c => !has(c)) ? '<p class="in-note">Greyed: needs a newer RigBridge on FS01.</p>' : '') +
+    '</div><div class="in-card" style="margin-top:18px">';
   if (showArmed) f += '<h3>Armed</h3>' + (armed.length ? armed.map(a => '<div class="in-row"><span class="in-k" style="flex:1">' + esc(a.name) + ' — ' + esc(a.when) + '</span>' +
     btn('Disarm', 'fail', {act: 'disarm', id: a.id}) + '</div>').join('') : '<p class="in-note">Nothing armed.</p>');
   else if (armFor) {
@@ -6562,23 +6595,34 @@ function draw(){
       (armK === 'v1' ? ' value="' + esc(v1) + '"' : '') + '><span class="in-u">' + K[1] + '</span><div class="in-seg">' + btnArm(armFor, armK, K[2]) + '</div></div>' +
       '<p class="in-note">The sim PC watches for it, so it fires even with every tablet asleep.</p>';
   } else f += '<h3>Arm</h3><p class="in-note" style="margin-top:0">Tap <b>Arm…</b> on a failure to have it fire at V1, a speed, an altitude or after a time.</p>';
-  f += '<div class="in-row"><div class="in-seg"><button type="button" data-show="1">' + (showArmed ? 'Hide armed' : 'Show armed (' + armed.length + ')') + '</button>' +
-    btn('Clear all', 'fail', {act: 'clearall'}) + '</div></div>' +
+  f += '<div class="in-row"><div class="in-seg"><button type="button" data-show="1">' + (showArmed ? 'Hide armed' : 'Show armed (' + armed.length + ')') + '</button></div></div>' +
     '<p class="in-note">Armed failures stay hidden until tapped, so a pilot glancing at this page isn’t told what is coming.</p></div>';
   h += panel('failures', f);
 
-  /* ANALYSIS: the last landing large, the rest below */
-  const L = (b.landings || []).slice().reverse(), l0 = L[0];
+  /* ANALYSIS, to Nic's mockup (slide 6) and F1: the last landing (or the one tapped below) with its figures and four
+     charts: IAS and TAS, height above ground, vertical speed, pitch and bank. The bridge sends a landing's
+     samples only when it is opened. The charts start at the Approach checklist's completion if that falls in the
+     15 minutes kept, otherwise 3 minutes before touchdown, and run through the rollout. */
+  const L = (b.landings || []).slice().sort((x, y) => y.at - x.at);
+  const sel = L.find(l => l.at === anSel) || L[0];
   const m = v => v == null ? '—' : esc(v) + ' m';
-  h += panel('analysis',
-    '<div class="in-card"><h3>Last landing<span class="in-val">' + (l0 ? hhmm(l0.at) : '') + '</span></h3>' + (l0 ?
-      '<div class="in-ro">' + [[num(l0.fpm), 'fpm'], [num(l0.g, 2), 'g'], [num(l0.iasKt), 'kt'], [num(l0.pitch, 1) + '°', 'pitch'], [num(l0.bank, 1) + '°', 'bank'],
-        [m(l0.pastMarkM), 'past mark'], [m(l0.rightM), 'right of line']].map(([v, k]) => '<div><b>' + v + '</b><span>' + k + '</span></div>').join('') + '</div>'
-      : '<p class="in-note" style="margin-top:0">None yet. Each touchdown is recorded on the sim PC.</p>') + '</div>' +
-    '<div class="in-card"><h3>Landings<span class="in-val">' + (L.length ? L.length : '') + '</span></h3>' + (L.length ? '<table><tr><th>Time</th><th>fpm</th><th>g</th><th>kt</th><th>Past mark</th><th>Right of line</th></tr>' +
-      L.slice(0, 6).map(l => '<tr><td>' + hhmm(l.at) + '</td><td>' + esc(l.fpm) + '</td><td>' + esc(l.g) + '</td><td>' + esc(l.iasKt) + '</td><td>' +
-        m(l.pastMarkM) + '</td><td>' + m(l.rightM) + '</td></tr>').join('') + '</table>' + (L.length > 6 ? '<p class="in-note">The latest six of ' + L.length + '.</p>' : '')
-      : '<p class="in-note" style="margin-top:0">None yet.</p>') +
+  const figs = l => '<div class="in-ro">' + [[num(l.fpm), 'fpm'], [num(l.g, 2), 'g'], [num(l.iasKt), 'kt'], [num(l.pitch, 1) + '°', 'pitch'], [num(l.bank, 1) + '°', 'bank'],
+    [m(l.pastMarkM), 'past mark'], [m(l.rightM), 'right of line']].map(([v, k]) => '<div><b>' + v + '</b><span>' + k + '</span></div>').join('') + '</div>';
+  let charts = '';
+  if (sel) {
+    const tr = traces[sel.at];
+    if (!has('trace') || !sel.trace) charts = '<p class="in-note">' + (has('trace') ? 'No charts for this landing: it was before the sim PC started recording them.' : 'Charts need a newer RigBridge on FS01.') + '</p>';
+    else if (!tr) { charts = '<p class="in-note">Fetching the approach from FS01…</p>'; if (shown() && tab === 'analysis') fetchTrace(sel.at); }
+    else if (tr.err) charts = '<p class="in-note">Charts not fetched: ' + esc(tr.err) + '</p>';
+    else charts = anCharts(tr, sel);
+  }
+  h += panel('analysis', '<div class="fs an">' +
+    lbl(sel && sel !== L[0] ? 'Landing <span>' + hhmm(sel.at) + '</span>' : 'Last landing' + (sel ? ' <span>' + hhmm(sel.at) + '</span>' : '')) +
+    (sel ? figs(sel) + charts : '<p class="in-note" style="margin-top:0">None yet. Each touchdown is recorded on the sim PC.</p>') +
+    lbl('Previous landings') + (L.length > 1 ? '<div class="an-list">' + L.slice(1).map(l => '<button type="button" class="ps-it' + (l === sel ? ' in-cur' : '') + '" data-anl="' + l.at + '">' +
+      '<b>' + hhmm(l.at) + '</b> · ' + esc(l.fpm) + ' fpm · ' + esc(l.g) + ' g · ' + esc(l.iasKt) + ' kt' + (l.pastMarkM != null ? ' · ' + m(l.pastMarkM) + ' past mark' : '') + '</button>').join('') +
+      (sel !== L[0] ? '<button type="button" class="ps-it" data-anl="' + L[0].at + '">Back to the last landing</button>' : '') + '</div>'
+      : '<p class="in-note" style="margin-top:0">None yet. The last five are kept.</p>') +
     '<p class="in-note">Distances are from the runway mark (where the takeoff roll passed 40 kt), not the threshold, and only when the landing is on that runway.</p></div>');
 
   /* The pushback dialog (Nic, 2026-11-28): a direction opens it; Start pushes, Stop stops and closes,
@@ -6601,6 +6645,44 @@ function draw(){
       '<button type="button" class="pb-x" data-posx="1">Cancel</button></div></div>';
   }
   pg.innerHTML = h + '</div>';
+}
+
+/* ANALYSIS: a landing's samples, asked for once when it is opened and kept for the session. */
+async function fetchTrace(at){
+  if (traces[at] || traceBusy[at]) return;
+  traceBusy[at] = 1;
+  let r; try { r = await S.call('landing', {at}); } catch(e){ r = {ok: false, error: String(e)}; }
+  delete traceBusy[at];
+  traces[at] = r && r.ok && r.result && Array.isArray(r.result.samples) ? {td: r.result.td, s: r.result.samples} : {err: (r && r.error) || 'no answer'};
+  paint();
+}
+/* Four stacked charts sharing one time axis (minutes to touchdown). Each series is [label, colour, index, scale]. */
+function anCharts(tr, l){
+  const td = tr.td, all = tr.s.filter(r => Array.isArray(r) && r.length >= 7);
+  const appr = +get('c700-appr-at') / 1000, from = appr && appr >= td - 900 && appr <= td ? appr : td - 180;
+  const s = all.filter(r => r[0] >= from);
+  if (s.length < 5) return '<p class="in-note">Too few samples to chart.</p>';
+  const t0 = s[0][0], t1 = s[s.length - 1][0], W = 700, H = 120, X0 = 46, X1 = W - 8;
+  const x = t => X0 + (X1 - X0) * (t - t0) / Math.max(1, t1 - t0);
+  const chart = (title, series, zero) => {
+    const vals = []; series.forEach(([, , i, k]) => s.forEach(r => vals.push(r[i] * k)));
+    let lo = Math.min(...vals), hi = Math.max(...vals); if (zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+    if (hi - lo < 1) { hi += 1; lo -= 1; } const pad = (hi - lo) * .08; lo -= pad; hi += pad;
+    const y = v => 8 + (H - 22) * (hi - v) / (hi - lo);
+    const ticks = [lo + pad, (lo + hi) / 2, hi - pad];
+    let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="an-ch" role="img" aria-label="' + esc(title) + '">';
+    ticks.forEach(v => { g += '<line x1="' + X0 + '" x2="' + X1 + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" class="an-g"/><text x="' + (X0 - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" class="an-y">' + Math.round(v) + '</text>'; });
+    if (zero && lo < 0 && hi > 0) g += '<line x1="' + X0 + '" x2="' + X1 + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '" class="an-z"/>';
+    if (td >= t0 && td <= t1) g += '<line x1="' + x(td).toFixed(1) + '" x2="' + x(td).toFixed(1) + '" y1="4" y2="' + (H - 14) + '" class="an-td"/>';
+    series.forEach(([, c, i, k]) => { g += '<polyline fill="none" stroke="' + c + '" stroke-width="2" points="' + s.map(r => x(r[0]).toFixed(1) + ',' + y(r[i] * k).toFixed(1)).join(' ') + '"/>'; });
+    for (let mm = Math.ceil((t0 - td) / 60); mm <= Math.floor((t1 - td) / 60); mm++) g += '<text x="' + x(td + mm * 60).toFixed(1) + '" y="' + (H - 2) + '" class="an-x">' + (mm === 0 ? 'TD' : mm) + '</text>';
+    return '<div class="an-c"><div class="an-h">' + esc(title) + ' ' + series.map(([n, c]) => '<span style="color:' + c + '">● ' + n + '</span>').join(' ') + '</div>' + g + '</svg></div>';
+  };
+  return chart('Speed, kt', [['IAS', '#5ad2f4', 1, 1], ['TAS', '#f2b705', 2, 1]]) +
+    chart('Height above ground, ft', [['AGL', '#4fd18b', 3, 1]], true) +
+    chart('Vertical speed, fpm', [['VS', '#c07cf0', 4, 1]], true) +
+    chart('Attitude, °', [['Pitch', '#5ad2f4', 5, .1], ['Bank', '#ef8f2a', 6, .1]], true) +
+    '<p class="in-note">From ' + (from === appr ? 'the Approach checklist' : '3 minutes before touchdown') + ' to the end of the rollout. Minutes to touchdown (TD) along the bottom.</p>';
 }
 
 /* FIND: the METAR from VATSIM's feed, read by this tablet (as CLR and ARR do), and the airport from MSFS's own
@@ -6695,6 +6777,7 @@ pg.addEventListener('click', e => {
   if (t.dataset.armk) { armK = t.dataset.armk; paint(); return; }
   if (t.dataset.tab) { tab = t.dataset.tab; put('c700-instr-tab', tab); paint(); return; }
   if (t.dataset.fuelkg) { send('fuel', {kg: +t.dataset.fuelkg}); return; }
+  if (t.dataset.anl) { anSel = +t.dataset.anl; paint(); return; }
   if (t.dataset.posfind) { const i = pg.querySelector('input[data-in="icao"]'); posFind(i && i.value); return; }
   if (t.dataset.posrwy) { pos.rwy = pos.rwy === t.dataset.posrwy ? '' : t.dataset.posrwy; paint(); return; }
   if (t.dataset.pospark) { pos.park = pos.park === t.dataset.pospark ? '' : t.dataset.pospark; paint(); return; }
