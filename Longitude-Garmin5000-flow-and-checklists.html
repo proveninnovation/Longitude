@@ -1037,7 +1037,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v70</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v71</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
@@ -2006,6 +2006,25 @@ const PHASES = [
 +'<tr><td class="q"><b>PF</b> <span class="say">Set Flight-Level-Change</span> &nbsp;&ndash;&nbsp; <b>PM</b> selects and confirms &lsquo;FLC&rsquo;</td><td>FMA: green CLIMB</td></tr>'
 +'<tr><td class="q"><b>PF</b> <span class="say">Set NAV</span> &nbsp;&ndash;&nbsp; <b>PM</b> selects and confirms &lsquo;NAV&rsquo;</td><td>FMA: green NAV</td></tr>'
 +'</table></div>'},
+{kind:'ref', c:'medium', ev:'ADDED at NIC’S REQUEST 2026-11-30, from his pasted text “Garmin G5000 FMA”, shortened at his request. The pasted text cited a YouTube video and an MSFS forum thread, neither checked here. Generic G5000 description, not Model 700 documentation. Checked against the source extractions on 2026-11-30: the 560XL Garmin CRG names FLC and PIT, and calls the VNAV path mode PATH where this text says VPTH; RETARD and FLC appear in the Operators Guide. Nic’s takeoff-modes card shows armed modes in white and active in green, which agrees. Reference card: no step number, nothing renumbers.', short:'FMA', title:'Garmin G5000 FMA',
+ when:'Reading the mode annunciator &middot; three columns, three colours',
+ html:
+ '<div class="rsec"><h4>Three columns</h4>'
++'<table class="rtab">'
++'<tr><td class="q"><b>Left</b> &mdash; autothrottle</td><td>TO, CLB, CRZ, SPD, RETARD (flare)</td></tr>'
++'<tr><td class="q"><b>Centre</b> &mdash; lateral</td><td>ROLL, HDG, FMS / NAV, LOC</td></tr>'
++'<tr><td class="q"><b>Right</b> &mdash; vertical</td><td>PIT, ALT, VS, FLC, VPTH, GS</td></tr>'
++'</table></div>'
+
++'<div class="rsec"><h4>Colours</h4>'
++'<table class="rtab">'
++'<tr><td class="q"><b>Green</b></td><td>Active: flying the aircraft now</td></tr>'
++'<tr><td class="q"><b>White</b></td><td>Armed: takes over when its condition is met (white VPTH at top of descent, white GS at intercept)</td></tr>'
++'<tr><td class="q"><b>Amber</b></td><td>Caution: degraded or overridden (e.g. an autothrottle fault)</td></tr>'
++'</table></div>'
+
++'<div class="rsec"><h4>Source</h4>'
++'<p>Nic&rsquo;s pasted summary, shortened. Generic G5000, not Model 700 documentation. The Garmin guide calls VPTH <b>PATH</b>.</p></div>'},
 {kind:'ref', qr:1, c:'high', ev:'ADDED at NIC’S REQUEST 2026-10-10 (issue #26), from his Word document “C700 Cessna Citation Longitude — Quick Reference Limitations &amp; Performance”, reproduced as given and only condensed: every figure is his. The LIMITATIONS half was cross-checked against Operators Guide Section I (via Limitations-and-Speeds.md) and agrees within lb-to-kg rounding. The PERFORMANCE half is in none of our sources and is not verified here. Points put back to Nic on #26 are listed there; nothing is changed without his say-so. FOLLOW-UP at NIC’S REQUEST 2026-10-10 (#26, his reply on v34): long-range cruise KTAS set to 470 to match his M0.82 (ISA above the tropopause, the basis of his M0.84 = 483); first-hour and cruise fuel burn swapped; “prohibited” added to the 45–55% N1 line; the Engine operating limits table added from Operators Guide Section I, verbatim.', short:'Limits', title:'C700 Limitations &amp; Performance',
  when:'Quick reference · sim use only',
  html:
@@ -3227,7 +3246,7 @@ const menu = document.createElement('div');
 menu.className = 'sh-menu'; menu.hidden = true;
 /* The reference cards' order (Nic, 2026-11-28), by the start of each card's name; anything not named keeps its place after these.
    The Reference page is put in this order, and the cog menu below follows the page. Ref cards carry no number, so no index moves. */
-const MENU_ORDER = ['before you sit down', 'who owns what', 'takeoff', 'rejected takeoff', 'radio', 'monitoring', 'approach type', 'stabilised approach', 'crossing the ocean'];
+const MENU_ORDER = ['before you sit down', 'who owns what', 'takeoff', 'rejected takeoff', 'radio', 'monitoring', 'approach type', 'stabilised approach', 'crossing the ocean', 'garmin g5000 fma'];
 (function(){
   const rk = c => { const n = c.querySelector('.head .name').textContent.trim().toLowerCase(); const k = MENU_ORDER.findIndex(p => n.startsWith(p)); return k < 0 ? 99 : k; };
   Array.from(ref.querySelectorAll(':scope > section.card')).map((c, j) => [c, j]).sort((p, q) => rk(p[0]) - rk(q[0]) || p[1] - q[1]).forEach(p => ref.appendChild(p[0]));
