@@ -1037,7 +1037,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v80</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v81</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
@@ -6261,7 +6261,7 @@ let anSel = 0; const traces = {}, traceBusy = {};
     if (no < 0 || !row.classList.contains('item') || !row.classList.contains('done') || +String(row.dataset.ref).split('.')[0] !== no) return;
     const it = card.querySelectorAll('.item'); if (it.length && Array.from(it).every(e => e.classList.contains('done'))) put('c700-appr-at', String(Date.now()));
   } catch(e){} }; })();
-let pos = {icao: get('c700-pos-icao') || '', ap: null, rwy: '', park: '', metar: '', mErr: '', wind: null}, posAsk = null;
+let pos = {icao: get('c700-pos-icao') || '', ap: null, rwy: '', park: '', metar: '', mErr: '', wind: null}, posAsk = null, posEng = '';
 /* A saved airport is looked up again when the page opens, so its name and METAR show without Find (Nic, 2026-12-01). */
 if (pos.icao) setTimeout(() => posFind(pos.icao), 0);
 let pbDir = '', pbGo = false;   // the pushback dialog: open direction, and whether Start was pressed
@@ -6341,7 +6341,7 @@ css.textContent = `
   .ins .ps-box button.ps-it small{display:block;font-size:12px;color:var(--ink-dim);font-weight:500} .ins .ps-box button.ps-it small b{color:var(--warn)}
   .ins .ps-box button.ps-it.in-cur{background:#1f7fae}
   .ins .ps-box button.ps-it{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ins .ps-box .ps-h{font-size:12px;font-weight:500;color:var(--ink-dim);margin:0 6px 0 2px} .ins .ps-box .ps-w{font-size:12px;font-weight:400;color:var(--ink-dim)} .ins .ps-box .ps-w b{color:var(--warn);font-weight:500}   /* quieter (Nic, 2026-12-01) */
+  .ins .ps-box .ps-h{font-size:12px;font-weight:500;color:var(--ink-dim);margin:0 6px 0 2px} .ins .ps-box .ps-w{font-size:12px;font-weight:400;color:var(--ink-dim)} .ins .ps-box .ps-w b{color:inherit;font-weight:inherit}   /* quieter, tailwind not coloured (Nic, 2026-12-01) */
   .ins .ps-box button.ps-it.in-cur .ps-h, .ins .ps-box button.ps-it.in-cur .ps-w{color:#d8eaf5}
   .ins .ps-e{margin:10px;color:var(--ink-dim);font-size:14px;line-height:1.4} .ins .ps-e b{color:var(--ink);font-size:20px}
   .ins .ps-box button.ps-mk{margin:4px 10px;min-height:40px;font-size:12px;background:#2a3038}
@@ -6706,6 +6706,12 @@ function draw(){
       '<div class="fs"><div class="fs-r">' + btn('Set', 'move', posAsk.args, {attrs: 'data-posgo="1"', cls: 'fs-go'}) + '</div></div>' +
       '<button type="button" class="pb-x" data-posx="1">Cancel</button></div></div>';
   }
+  if (posEng && tab === 'position') {
+    h += '<div class="pb-scrim"><div class="pb-dlg" role="alertdialog" aria-label="Engines not running">' +
+      '<p class="pb-dir">Engines not running</p>' +
+      '<p class="pb-warn" style="font-size:22px">' + esc(posEng) + ' Start both engines before moving the aircraft into the air.</p>' +
+      '<button type="button" class="pb-x" data-posengx="1">OK</button></div></div>';
+  }
   pg.innerHTML = h + '</div>';
 }
 
@@ -6848,8 +6854,21 @@ pg.addEventListener('click', e => {
   if (t.dataset.posrwy) { pos.rwy = pos.rwy === t.dataset.posrwy ? '' : t.dataset.posrwy; paint(); return; }
   if (t.dataset.pospark) { pos.park = pos.park === t.dataset.pospark ? '' : t.dataset.pospark; paint(); return; }
   if (t.dataset.pos) { let a = {}; try { a = JSON.parse(t.dataset.pos); } catch(_){ return; }
-    if (t.dataset.posask) { posAsk = {label: t.dataset.posl || 'Set position', args: a}; paint(); return; }
-    send('move', a); return; }
+    /* Airborne positions only with both engines running (Nic, 2026-12-01), read from the bridge's 'cockpit'. */
+    (async () => {
+      /* The board's own "engines" when the bridge sends it (works relayed); else 'cockpit', which only the sim-key tablet may call. */
+      let eng = board && Array.isArray(board.engines) ? board.engines : null;
+      if (!eng) { let r; try { r = await S.call('cockpit', {}); } catch(e){ r = null; }
+        eng = r && r.ok && r.result && Array.isArray(r.result.engines) ? r.result.engines : null; }
+      if (!eng || !eng.length || !eng.every(Boolean)) {
+        posEng = eng ? (eng.some(Boolean) ? 'Only one engine is running.' : 'The engines aren’t running.') : 'The sim PC couldn’t say whether the engines are running.';
+        paint(); return;
+      }
+      if (t.dataset.posask) { posAsk = {label: t.dataset.posl || 'Set position', args: a}; paint(); return; }
+      send('move', a);
+    })();
+    return; }
+  if (t.dataset.posengx) { posEng = ''; paint(); return; }
   if (t.dataset.posx) { posAsk = null; paint(); return; }
   if (t.dataset.posgo) posAsk = null;                                // and on to data-v, which sends it
   if (t.dataset.wxc) { wx.c = t.dataset.wxc; wxSave(); paint(); return; }
