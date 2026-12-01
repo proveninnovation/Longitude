@@ -1037,7 +1037,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v76</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v77</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
@@ -6262,6 +6262,8 @@ let anSel = 0; const traces = {}, traceBusy = {};
     const it = card.querySelectorAll('.item'); if (it.length && Array.from(it).every(e => e.classList.contains('done'))) put('c700-appr-at', String(Date.now()));
   } catch(e){} }; })();
 let pos = {icao: get('c700-pos-icao') || '', ap: null, rwy: '', park: '', metar: '', mErr: '', wind: null}, posAsk = null;
+/* A saved airport is looked up again when the page opens, so its name and METAR show without Find (Nic, 2026-12-01). */
+if (pos.icao) setTimeout(() => posFind(pos.icao), 0);
 let pbDir = '', pbGo = false;   // the pushback dialog: open direction, and whether Start was pressed
 
 const css = document.createElement('style');
