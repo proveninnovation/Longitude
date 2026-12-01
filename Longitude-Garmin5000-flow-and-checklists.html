@@ -1057,7 +1057,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v90</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v91</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6365,8 +6365,9 @@ css.textContent = `
   .ins .ps-box button.ps-it small{display:block;font-size:12px;color:var(--ink-dim);font-weight:500} .ins .ps-box button.ps-it small b{color:var(--warn)}
   .ins .ps-box button.ps-it.in-cur{background:#1f7fae}
   .ins .ps-box button.ps-it{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ins .ps-box .ps-h{font:400 12px system-ui,sans-serif;letter-spacing:0;color:var(--ink-dim);margin:0 8px 0 10px}   /* spaced from the runway, sized as the wind (Nic, 2026-12-01) */
-  .ins .ps-box .ps-w{font-family:system-ui,sans-serif;letter-spacing:0} .ins .ps-box .ps-w{font-size:12px;font-weight:400;color:var(--ink-dim)} .ins .ps-box .ps-w b{color:inherit;font-weight:inherit}   /* quieter, tailwind not coloured (Nic, 2026-12-01) */
+  .ins .ps-box .ps-h{font:400 10.5px system-ui,sans-serif;letter-spacing:0;color:var(--ink-dim);margin:0 8px 0 10px}   /* spaced from the runway, sized as the wind (Nic, 2026-12-01) */
+  .ins .ps-box .ps-w{font-family:system-ui,sans-serif;letter-spacing:0}
+  html body .ins .ps-box .ps-w{font-size:10.5px}   /* smaller again (Nic, 2026-12-01) */ .ins .ps-box .ps-w{font-size:12px;font-weight:400;color:var(--ink-dim)} .ins .ps-box .ps-w b{color:inherit;font-weight:inherit}   /* quieter, tailwind not coloured (Nic, 2026-12-01) */
   .ins .ps-box button.ps-it.in-cur .ps-h, .ins .ps-box button.ps-it.in-cur .ps-w{color:#d8eaf5}
   .ins .ps-e{margin:10px;color:var(--ink-dim);font-size:14px;line-height:1.4} .ins .ps-e b{color:var(--ink);font-size:20px}
   .ins .ps-box button.ps-mk{margin:4px 10px;min-height:40px;font-size:12px;background:#2a3038}
