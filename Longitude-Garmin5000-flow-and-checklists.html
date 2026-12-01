@@ -1057,7 +1057,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v93</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v94</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6579,8 +6579,8 @@ function draw(){
   }).join('');
   h += panel('enviro', '<div class="fs ev">' +
     lbl('Time of day' + (nowHM ? ' <span>' + esc(nowHM) + ' local</span>' : '')) + '<div class="fs-r fs-8">' +
-      /* Now: the tablet's own clock at the press (Nic, 2026-12-01). */
-      '<button type="button" class="fs-ctl ev-t" data-timenow="1"' + (off() ? ' disabled' : '') + '>Now</button>' +
+      /* Now: the real time of day where the aircraft is, worked out by the bridge (Nic, 2026-12-01; RigBridge 0.19). */
+      fx('timenow', 'Now', 'simctl', {op: 'time', now: true}, 'fs-ctl ev-t') +
       TIMES.map(([l, hh, mm, c]) => btn(l, 'simctl', {op: 'time', h: hh, m: mm}, {cls: 'ev-t ' + c + ' ' + cur(nowHM === two(hh) + ':' + two(mm))})).join('') + '</div>' +
     /* Apply above the weather picks, and it stays in view while they scroll under it (Nic, 2026-12-01). */
     '<div class="fs-r ev-apply">' + fx('weather', 'Apply weather', 'weather', wx, 'fs-go') + '</div>' +
@@ -6918,9 +6918,7 @@ pg.addEventListener('click', e => {
       send('move', a);
     })();
     return; }
-  if (t.dataset.posengx) { posEng = ''; paint(); return; }
-  if (t.dataset.timenow) { const d = new Date(); send('simctl', {op: 'time', h: d.getHours(), m: d.getMinutes()}); return; }
-  if (t.dataset.posx) { posAsk = null; paint(); return; }
+  if (t.dataset.posengx) { posEng = ''; paint(); return; }  if (t.dataset.posx) { posAsk = null; paint(); return; }
   if (t.dataset.posgo) posAsk = null;                                // and on to data-v, which sends it
   if (t.dataset.wxc) { wx.c = t.dataset.wxc; wxSave(); paint(); return; }
   if (t.dataset.wxw) { const k = t.dataset.wxw, i = wx.w.indexOf(k); i >= 0 ? wx.w.splice(i, 1) : wx.w.push(k); wxSave(); paint(); return; }
