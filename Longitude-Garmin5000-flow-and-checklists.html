@@ -1057,7 +1057,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v94</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v95</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6256,7 +6256,8 @@ const FAILS = [['eng1', 'Engine failure — left'], ['eng2', 'Engine failure —
   ['leak1', 'Fuel leak — left tank'], ['leak2', 'Fuel leak — right tank'],
   ['asi', 'Airspeed indicator'], ['alt', 'Altimeter'], ['att', 'Attitude indicator'], ['hdg', 'Heading indicator']];
 /* Fixed times of day, each its own colour (Nic, C1 and the ENVIRO mockup, 2026-11-29). Replaces the sun-based presets. */
-const TIMES = [['6 AM', 6, 0, 'ev-6a'], ['9 AM', 9, 0, 'ev-9a'], ['Midday', 12, 0, 'ev-12'], ['3 PM', 15, 0, 'ev-3p'], ['6 PM', 18, 0, 'ev-6p'], ['9 PM', 21, 0, 'ev-9p'], ['Midnight', 0, 0, 'ev-0']];
+/* 24-hour labels (Nic, 2026-12-01). */
+const TIMES = [['06:00', 6, 0, 'ev-6a'], ['09:00', 9, 0, 'ev-9a'], ['12:00', 12, 0, 'ev-12'], ['15:00', 15, 0, 'ev-3p'], ['18:00', 18, 0, 'ev-6p'], ['21:00', 21, 0, 'ev-9p'], ['00:00', 0, 0, 'ev-0']];
 
 let board = null, boardAt = 0, last = null, busy = '', armFor = '', showArmed = false, pollT = 0, menuAsk = 0;
 
@@ -6568,10 +6569,11 @@ function draw(){
   const two = n => String(n).padStart(2, '0');
   const nowHM = b.local && /^\d\d:\d\d$/.test(b.local) ? b.local : '';
   const wsel = (attr, v, label, cls, on) => '<button type="button" ' + attr + '="' + v + '" class="' + cls + ' ' + cur(on) + '">' + label + '</button>';   // a choice on this tablet: never disabled
-  const WC = [['clear', 'Clear skies'], ['few', 'Few clouds'], ['scattered', 'Clouds scattered'], ['broken', 'Clouds broken'], ['high', 'Clouds high-level'], ['overcast', 'Overcast']];
+  /* Without the word "clouds"; clear skies reads None (Nic, 2026-12-01). The keys are unchanged. */
+  const WC = [['clear', 'None'], ['few', 'Few'], ['scattered', 'Scattered'], ['broken', 'Broken'], ['high', 'High-level'], ['overcast', 'Overcast']];
   const WW = [['rain', 'Rain'], ['snow', 'Snow'], ['storms', 'Storms']];
   const WV = [['clear', 'Clear'], ['10km', '10 km'], ['5km', '5 km'], ['2km', '2 km'], ['1km', '1 km'], ['cat1', 'CAT I<small>600 m</small>'], ['cat2', 'CAT II<small>350 m</small>'], ['cat3', 'CAT III<small>300 m</small>'], ['0m', '0 m']];
-  const wxLine = (WC.find(x => x[0] === wx.c) || ['', ''])[1] + (wx.w.length ? ' · ' + wx.w.map(w => (WW.find(x => x[0] === w) || ['', w])[1]).join(', ') : '') +
+  const wxLine = 'Clouds ' + String((WC.find(x => x[0] === wx.c) || ['', ''])[1]).toLowerCase() + (wx.w.length ? ' · ' + wx.w.map(w => (WW.find(x => x[0] === w) || ['', w])[1]).join(', ') : '') +
     ' · ' + (WV.find(x => x[0] === wx.v) || ['', ''])[1].replace(/<small>.*<\/small>/, '') + ' · ' + (wx.kt ? String(wx.from).padStart(3, '0') + '° / ' + wx.kt + ' kt' : 'calm');
   const ring = Array.from({length: 24}, (_, i) => i * 15).map(d => {
     const r = d * Math.PI / 180, x = 50 + 44 * Math.sin(r), y = 50 - 41 * Math.cos(r);
