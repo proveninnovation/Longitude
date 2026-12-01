@@ -1057,7 +1057,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v95</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v96</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6396,6 +6396,9 @@ css.textContent = `
   .ins .fs-pair{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
   .ins .fs-6{grid-template-columns:repeat(6,1fr)} .ins .fs-7{grid-template-columns:repeat(7,1fr)} .ins .fs-8{grid-template-columns:repeat(8,1fr)}
   .ins .ev-apply{position:sticky;top:calc(var(--hdr) - 10px);z-index:5;margin:22px -8px 0;padding:8px;background:var(--bg);box-shadow:0 6px 8px -6px rgba(0,0,0,.6)}
+  /* A line between the time row and Apply, Apply a little lower, Clouds a little closer under it (Nic, 2026-12-01). */
+  html body .ins .ev-apply{margin-top:26px;padding-top:16px;border-top:1px solid var(--line)}
+  html body .ins .ev-apply + .fs-l{margin-top:12px}
   .ins .ev button{font-size:12.5px;line-height:1.15} .ins .ev button small{display:block;font-size:11px;font-weight:600;color:inherit;opacity:.85}
   .ins .fs button.ev-6a{background:#f2b705;color:#1b1b1b} .ins .fs button.ev-9a{background:#a9cbeb;color:#1b1b1b} .ins .fs button.ev-12{background:#0a9cc6}
   .ins .fs button.ev-3p{background:#4d8fd6} .ins .fs button.ev-6p{background:#24589a} .ins .fs button.ev-9p{background:#c4531f} .ins .fs button.ev-0{background:#000;border:1px solid var(--line)}
