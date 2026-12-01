@@ -1037,7 +1037,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v73</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v74</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
@@ -6583,7 +6583,8 @@ function draw(){
   h += panel('position', '<div class="fs ps">' +
     lbl('Reference airport') + '<div class="ps-hd"><input data-in="icao" maxlength="4" autocapitalize="characters" placeholder="ICAO" value="' + esc(pos.icao) + '">' +
       '<button type="button" class="fs-gry" data-posfind="1">Find</button>' +
-      '<div class="ps-id"><b>' + esc(ap ? ap.icao : pos.icao || '') + '</b> ' + esc(ap ? ap.name || '' : '') + '</div></div>' +
+      /* The name only, not the ICAO again (Nic, 2026-12-01): the bridge's database, else VATSIM's AIP. */
+      '<div class="ps-id"><b>' + esc((ap && ap.name) || pos.apName || '') + '</b></div></div>' +
       (pos.metar ? '<p class="ps-metar">' + esc(pos.metar) + '</p>' : pos.icao ? '<p class="ps-metar">' + esc(pos.mErr || 'No METAR yet.') + '</p>' : '') +
     '<div class="fs-pair">' +
       '<div>' + lbl('Select runway') + '<div class="ps-box">' + rwyList + '</div></div>' +
@@ -6745,7 +6746,10 @@ async function posFind(icao){
   icao = String(icao || '').trim().toUpperCase();
   if (!/^[A-Z0-9]{3,4}$/.test(icao)) { last = {ok: false, at: Date.now(), line: 'Not done: an airport is 3 or 4 letters'}; paint(); return; }
   put('c700-pos-icao', icao);
-  pos = Object.assign(pos, {icao, ap: null, rwy: '', park: '', metar: '', mErr: 'Fetching the METAR…', wind: null}); paint();
+  pos = Object.assign(pos, {icao, ap: null, apName: '', rwy: '', park: '', metar: '', mErr: 'Fetching the METAR…', wind: null}); paint();
+  /* The airport's name from VATSIM's AIP (CORS open, the ICAO is all it is sent); quietly blank if it fails. */
+  fetch('https://my.vatsim.net/api/v2/aip/airports/' + icao, {cache: 'no-store'}).then(r => r.ok ? r.json() : null)
+    .then(j => { if (j && j.data && j.data.name && pos.icao === icao) { pos.apName = j.data.name; paint(); } }).catch(() => {});
   try {
     const raw = (await (await fetch('https://metar.vatsim.net/' + icao, {cache: 'no-store'})).text()).trim().split('\n')[0];
     if (/^[A-Z0-9]{4}\s\d{6}Z/.test(raw)) {
