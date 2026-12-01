@@ -1037,7 +1037,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v74</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v75</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
@@ -6329,10 +6329,11 @@ css.textContent = `
   .ins .fl-sh{margin-top:16px;text-align:right} .ins .fl-dlg{text-align:left} .ins .fl-dlg .pb-dir,.ins .fl-dlg .pb-x{text-align:center} .ins .fl-dlg .pb-x{display:block;margin:12px auto 0}
   .ins .fs button.fs-red{background:#d42020} .ins .fs button.fs-arm{background:#ef8f2a}
   .ins .fs-4e{grid-template-columns:repeat(4,1fr)} .ins .fs-l .fs-bad{color:#ff5b5b}
-  .ins .ps-hd{display:grid;grid-template-columns:150px 120px 1fr;gap:8px;align-items:center}
-  .ins .ps-hd input{min-height:52px;font:700 22px ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.1em;text-align:center;width:100%;box-sizing:border-box}
-  .ins .ps-id{padding-left:10px;color:var(--comm);font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .ins .ps-id b{letter-spacing:.06em}
-  .ins .ps-metar{margin:8px 2px 0;font:13px ui-monospace,Consolas,monospace;color:var(--comm)}
+  .ins .ps-hd{display:grid;grid-template-columns:120px 96px 1fr;gap:8px;align-items:center}
+  .ins .ps-hd > button{min-height:38px;height:38px;padding:0 8px;font-size:13px}
+  .ins .ps-hd input{min-height:38px;height:38px;padding:0 6px;font:700 18px ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.1em;text-align:center;width:100%;box-sizing:border-box}
+  .ins .ps-id{padding-left:10px;color:var(--comm);font-size:17px;min-width:0} .ins .ps-id b{letter-spacing:.06em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ins .ps-metar{margin:4px 0 0;font:12px ui-monospace,Consolas,monospace;color:var(--comm)}
   .ins .ps-box{height:200px;overflow:auto;background:#05070a;border:1px solid var(--line);border-radius:8px;padding:6px}
   .ins .ps-box button.ps-it{display:block;width:100%;min-height:42px;margin:0 0 4px;text-align:left;padding:4px 10px;background:#1b2129;border:0;color:var(--ink);font:600 15px system-ui,sans-serif;text-transform:none;letter-spacing:0}
   .ins .ps-box button.ps-it small{display:block;font-size:12px;color:var(--ink-dim);font-weight:500} .ins .ps-box button.ps-it small b{color:var(--warn)}
@@ -6584,8 +6585,9 @@ function draw(){
     lbl('Reference airport') + '<div class="ps-hd"><input data-in="icao" maxlength="4" autocapitalize="characters" placeholder="ICAO" value="' + esc(pos.icao) + '">' +
       '<button type="button" class="fs-gry" data-posfind="1">Find</button>' +
       /* The name only, not the ICAO again (Nic, 2026-12-01): the bridge's database, else VATSIM's AIP. */
-      '<div class="ps-id"><b>' + esc((ap && ap.name) || pos.apName || '') + '</b></div></div>' +
-      (pos.metar ? '<p class="ps-metar">' + esc(pos.metar) + '</p>' : pos.icao ? '<p class="ps-metar">' + esc(pos.mErr || 'No METAR yet.') + '</p>' : '') +
+      /* The METAR sits right under the name (Nic, 2026-12-01). */
+      '<div class="ps-id"><b>' + esc((ap && ap.name) || pos.apName || '') + '</b>' +
+      (pos.metar ? '<p class="ps-metar">' + esc(pos.metar) + '</p>' : pos.icao ? '<p class="ps-metar">' + esc(pos.mErr || 'No METAR yet.') + '</p>' : '') + '</div></div>' +
     '<div class="fs-pair">' +
       '<div>' + lbl('Select runway') + '<div class="ps-box">' + rwyList + '</div></div>' +
       '<div>' + lbl('Select parking') + '<div class="ps-box">' + parkList + '</div><div class="fs-r ps-set">' + parkSet + '</div></div></div>' +
