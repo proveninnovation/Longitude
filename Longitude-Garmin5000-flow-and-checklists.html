@@ -1037,7 +1037,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v77</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v78</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
@@ -6565,10 +6565,10 @@ function draw(){
   const useDb = has('airport') && !!rw, geo = has('approach');
   const rwyArg = useDb ? {icao: ap.icao, rwy: rw.id} : {};
   const legBtn = (leg, nm, label) => {
-    const p = APPR[leg === 'lvec' || leg === 'rvec' ? 'vec' : nm], args = Object.assign({to: 'approach', leg, nm, ft: p[0], kt: p[1]}, rwyArg);
-    const legacy = leg === 'final' && nm >= 2 && !geo && !useDb ? {to: 'final', nm, ft: p[0], kt: p[1]} : null;
-    const ok = geo || legacy, a = legacy || args, ask = leg !== 'lvec' && leg !== 'rvec' && nm <= 10;
-    return '<button type="button" class="fs-ctl"' + (ok && !off() ? '' : ' disabled') + (ok ? '' : ' title="Needs a newer RigBridge on FS01"') +
+    /* Runway-list positions only (Nic, 2026-12-01: the marked-runway stand-in is gone). */
+    const p = APPR[leg === 'lvec' || leg === 'rvec' ? 'vec' : nm], a = Object.assign({to: 'approach', leg, nm, ft: p[0], kt: p[1]}, rwyArg);
+    const ok = useDb && geo, ask = leg !== 'lvec' && leg !== 'rvec' && nm <= 10;
+    return '<button type="button" class="fs-ctl"' + (ok && !off() ? '' : ' disabled') + (ok ? '' : ' title="' + (has('airport') ? 'Pick a runway first' : 'Needs RigBridge 0.18 on FS01') + '"') +
       ' data-pos="' + esc(JSON.stringify(a)) + '"' + (ask ? ' data-posask="1"' : '') + ' data-posl="' + esc(label) + '">' + nm + ' nm</button>';
   };
   const wnd = pos.wind;
@@ -6576,14 +6576,11 @@ function draw(){
     return '<small>' + (hw >= 0 ? 'head ' + hw : '<b>tail ' + (-hw) + '</b>') + ' · cross ' + Math.abs(xw) + (xw ? (xw > 0 ? ' R' : ' L') : '') + '</small>'; };
   const rwyList = has('airport') && ap ? (ap.runways || []).map(r => '<button type="button" class="ps-it' + (pos.rwy === r.id ? ' in-cur' : '') + '" data-posrwy="' + esc(r.id) + '"><b>' + esc(r.id) + '</b> ' +
       String(Math.round(r.hdg)).padStart(3, '0') + '°' + comp(r) + '</button>').join('') || '<p class="ps-e">No runways found.</p>'
-    : '<p class="ps-e">' + (marks.runway ? 'Marked runway<br><b>' + String(marks.runway.hdg).padStart(3, '0') + '°</b><br><small>marked ' + hhmm(marks.runway.at) + '</small>' : 'No runway marked yet: it is marked on each takeoff roll at 40 kt.') + '</p>' +
-      btn('Mark runway here', 'move', {to: 'mark', as: 'runway'}, {cls: 'ps-mk'});
-  const parkList = has('airport') && ap ? (ap.parking || []).map(p => '<button type="button" class="ps-it' + (pos.park === p.id ? ' in-cur' : '') + '" data-pospark="' + esc(p.id) + '">' + esc(p.name || p.id) + '</button>').join('') || '<p class="ps-e">No parking found.</p>'
-    : '<p class="ps-e">' + (marks.gate ? 'Gate<br><small>marked ' + hhmm(marks.gate.at) + '</small>' : 'No gate marked yet: it is where the aircraft last sat still, engines off.') + '</p>' +
-      btn('Mark gate here', 'move', {to: 'mark', as: 'gate'}, {cls: 'ps-mk'});
-  const parkSet = has('airport') && ap ? (pos.park ? btn('Set', 'move', {to: 'parking', icao: ap.icao, park: pos.park}, {cls: 'fs-ctl'}) : '<button type="button" class="fs-ctl" disabled>Set</button>')
-    : btn('Set', 'move', {to: 'gate'}, {cls: 'fs-ctl'});
-  const lineup = useDb ? btn('Lined-up', 'move', Object.assign({to: 'approach', leg: 'lineup'}, rwyArg), {cls: 'fs-ctl'}) : btn('Lined-up', 'move', {to: 'lineup'}, {cls: 'fs-ctl'});
+    : '<p class="ps-e">' + (has('airport') ? 'Find an airport to list its runways.' : 'The runway list needs RigBridge 0.18 on FS01.') + '</p>';
+  const parkList = has('airport') && ap && (ap.parking || []).length ? ap.parking.map(p => '<button type="button" class="ps-it' + (pos.park === p.id ? ' in-cur' : '') + '" data-pospark="' + esc(p.id) + '">' + esc(p.name || p.id) + '</button>').join('')
+    : '<p class="ps-e">Gates need MSFS&rsquo;s own airport data (SimConnect): coming in a later RigBridge.</p>';
+  const parkSet = has('airport') && ap && pos.park ? btn('Set', 'move', {to: 'parking', icao: ap.icao, park: pos.park}, {cls: 'fs-ctl'}) : '<button type="button" class="fs-ctl" disabled>Set</button>';
+  const lineup = useDb ? btn('Lined-up', 'move', Object.assign({to: 'approach', leg: 'lineup'}, rwyArg), {cls: 'fs-ctl'}) : '<button type="button" class="fs-ctl" disabled>Lined-up</button>';
   const nudge = (d, label, cls) => fx('nudge', label, 'simctl', {op: 'nudge', d}, cls);
   h += panel('position', '<div class="fs ps">' +
     lbl('Reference airport') + '<div class="ps-hd"><input data-in="icao" maxlength="4" autocapitalize="characters" placeholder="ICAO" value="' + esc(pos.icao) + '">' +
@@ -6595,7 +6592,7 @@ function draw(){
     '<div class="fs-pair">' +
       '<div>' + lbl('Select runway') + '<div class="ps-box ps-tall">' + rwyList + '</div></div>' +
       '<div>' + lbl('Select parking') + '<div class="ps-box">' + parkList + '</div><div class="fs-r ps-set">' + parkSet + '</div></div></div>' +
-    lbl('Set runway position' + (useDb ? ' <span>' + esc(ap.icao + ' ' + rw.id) + '</span>' : board && marks.runway ? ' <span>marked runway ' + String(marks.runway.hdg).padStart(3, '0') + '°</span>' : '')) +
+    lbl('Set runway position' + (useDb ? ' <span>' + esc(ap.icao + ' ' + rw.id) + '</span>' : '')) +
     '<div class="ps-ap">' +
       /* Lined-up beside a runway drawn as on the slide: approach end at the bottom, landing up the page (Nic, 2026-11-29). */
       '<div class="ps-c ps-lu">' + lineup + '</div>' +
