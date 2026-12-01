@@ -1037,7 +1037,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v81</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v82</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
@@ -5851,10 +5851,11 @@ try {
 const L = window.efbLink, LS = window.efbLoads;
 if (!L || !L.relay || !LS || !window.crypto || !crypto.subtle) return;
 const KEYK = 'c700-simkey', RELAYABLE = ['load', 'ping'], STALE = 14 * 3600 * 1000;
-const INSTR = ['instructor', 'fail', 'simctl', 'move', 'ground', 'fuel'];      // relayed WITH their args
+/* 'landing' (ANALYSIS charts) and 'airport' (POSITION runways) joined 2026-12-01: reads, relayed so either tablet has them. */
+const INSTR = ['instructor', 'fail', 'simctl', 'move', 'ground', 'fuel', 'landing', 'airport'];      // relayed WITH their args
 const AUDIO = ['audio', 'audio-set'];                                            // so is the crew audio (#10)
 const FLOG = ['flight', 'mark', 'talk'];                                         // the flight log (V13), talk to camera (V40): rebuilt by fill()
-const WITHARGS = INSTR.concat(AUDIO, FLOG), READS = ['instructor', 'audio'];
+const WITHARGS = INSTR.concat(AUDIO, FLOG), READS = ['instructor', 'audio', 'landing', 'airport'];
 /* Which bridge answers a verb: the one whose hello names it, else one that names nothing
    (a bridge before 0.6.0: FS01), else none. */
 const bridgeFor = v => bridges.find(b => Array.isArray(b.verbs) && b.verbs.includes(v)) || bridges.find(b => !Array.isArray(b.verbs)) || null;
@@ -6759,7 +6760,7 @@ async function posFind(icao){
   icao = String(icao || '').trim().toUpperCase();
   if (!/^[A-Z0-9]{3,4}$/.test(icao)) { last = {ok: false, at: Date.now(), line: 'Not done: an airport is 3 or 4 letters'}; paint(); return; }
   put('c700-pos-icao', icao);
-  pos = Object.assign(pos, {icao, ap: null, apName: '', rwy: '', park: '', metar: '', mErr: 'Fetching the METAR…', wind: null}); paint();
+  pos = Object.assign(pos, {icao, ap: null, apFor: '', apName: '', rwy: '', park: '', metar: '', mErr: 'Fetching the METAR…', wind: null}); paint();
   /* The airport's name from VATSIM's AIP (CORS open, the ICAO is all it is sent); quietly blank if it fails. */
   fetch('https://my.vatsim.net/api/v2/aip/airports/' + icao, {cache: 'no-store'}).then(r => r.ok ? r.json() : null)
     .then(j => { if (j && j.data && j.data.name && pos.icao === icao) { pos.apName = j.data.name; paint(); } }).catch(() => {});
@@ -6771,14 +6772,27 @@ async function posFind(icao){
       pos.wind = m ? {dir: m[1] === 'VRB' ? null : +m[1], kt: +m[2]} : null;
     } else pos.mErr = 'No METAR for ' + icao + '.';
   } catch(e){ pos.mErr = 'The METAR couldn’t be fetched.'; }
-  const board0 = board || {};
-  if (Array.isArray(board0.caps) && board0.caps.indexOf('airport') >= 0 && can()) {
-    let r; try { r = await S.call('airport', {icao}); } catch(e){ r = {ok: false, error: String(e)}; }
-    if (r && r.ok && r.result && r.result.airport) pos.ap = r.result.airport;
-    else last = {ok: false, at: Date.now(), line: 'Not found: ' + ((r && r.error) || icao)};
-  }
+  await posAirport(icao);
   paint();
 }
+/* The runways from the bridge, once per airport. Retried when the first board arrives, because a saved airport
+   is looked up as the page opens, before any board says the bridge offers "airport" (Nic's tablet, 2026-12-01). */
+async function posAirport(icao){
+  const board0 = board || {};
+  if (!Array.isArray(board0.caps) || board0.caps.indexOf('airport') < 0 || !can() || pos.apFor === icao) return;
+  pos.apFor = icao;
+  let r; try { r = await S.call('airport', {icao}); } catch(e){ r = {ok: false, error: String(e)}; }
+  if (pos.icao !== icao) return;
+  if (r && r.ok && r.result && r.result.airport) pos.ap = r.result.airport;
+  else { pos.apFor = ''; last = {ok: false, at: Date.now(), line: 'Not found: ' + ((r && r.error) || icao)}; }
+  paint();
+}
+function posRetry(){ if (pos.icao && !pos.ap && pos.apFor !== pos.icao) posAirport(pos.icao); }
+/* Enter (Go on a tablet keyboard) in the ICAO box is Find. */
+pg.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !e.target.matches || !e.target.matches('input[data-in="icao"]')) return;
+  e.preventDefault(); const v = e.target.value; e.target.blur(); posFind(v);
+});
 
 function btnArm(f, k, label){
   return '<button type="button" data-armgo="' + f + '" data-k="' + k + '"' + (!can() || busy ? ' disabled' : '') + '>' + label + '</button>';
@@ -6797,7 +6811,7 @@ function clean(x){
 }
 function took(r, verb){
   const nb = r && r.ok ? clean(r.result) : null;
-  if (nb) { board = nb; boardAt = Date.now(); }
+  if (nb) { board = nb; boardAt = Date.now(); posRetry(); }
   if (verb !== 'instructor') last = {ok: !!(r && r.ok), at: Date.now(), line: r && r.ok ? (r.result && r.result.did ? cap(r.result.did) : 'Done.') : 'Not done: ' + ((r && r.error) || 'no answer')};
 }
 const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1) + '.';
@@ -6850,7 +6864,8 @@ pg.addEventListener('click', e => {
   if (t.dataset.fuelkg) { send('fuel', {kg: +t.dataset.fuelkg}); return; }
   if (t.dataset.armx) { armFor = ''; showArmed = false; paint(); return; }
   if (t.dataset.anl) { anSel = +t.dataset.anl; paint(); return; }
-  if (t.dataset.posfind) { const i = pg.querySelector('input[data-in="icao"]'); posFind(i && i.value); return; }
+  /* The box gives up the keyboard, or the page holds every repaint while it has focus (Nic's tablet, 2026-12-01). */
+  if (t.dataset.posfind) { const i = pg.querySelector('input[data-in="icao"]'); const v = i && i.value; if (i) i.blur(); posFind(v); return; }
   if (t.dataset.posrwy) { pos.rwy = pos.rwy === t.dataset.posrwy ? '' : t.dataset.posrwy; paint(); return; }
   if (t.dataset.pospark) { pos.park = pos.park === t.dataset.pospark ? '' : t.dataset.pospark; paint(); return; }
   if (t.dataset.pos) { let a = {}; try { a = JSON.parse(t.dataset.pos); } catch(_){ return; }
@@ -6903,7 +6918,7 @@ pg.addEventListener('click', e => {
 window.addEventListener('efb-instructor', e => {
   const v = e.detail || {};
   const nb = v.ok ? clean(v.board) : null;
-  if (nb) { board = nb; boardAt = Date.now(); }
+  if (nb) { board = nb; boardAt = Date.now(); posRetry(); }
   if (v.verb && v.verb !== 'instructor') last = {ok: !!v.ok, at: v.at || Date.now(),
     line: (v.ok ? (v.board && v.board.did ? cap(v.board.did) : 'Done.') : 'Not done: ' + (v.error || 'refused'))};
   if (!busy) paint();
