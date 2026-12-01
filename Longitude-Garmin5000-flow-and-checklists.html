@@ -652,6 +652,9 @@
   #pos .pwhat{text-transform:uppercase;letter-spacing:.4px;color:var(--ink);
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #pos .pgo{margin-left:auto;color:var(--ink-faint);font-size:11.5px;flex:0 0 auto}
+  /* Quieter (Nic, 2026-12-01): no box, smaller and dimmer, half the height. */
+  #pos{background:transparent;border:0;min-height:0;padding:2px 4px;margin:0 0 4px;font-size:11.5px;opacity:.75}
+  #pos .pwho{font-weight:600} #pos .pwhat{color:var(--ink-dim)}
   /* An ID selector out-specifies the UA's [hidden]{display:none}, so without this
      the pill is permanently visible as an empty teal bar — on every load, linked
      or not. The .hidden property is set, it just stops meaning anything. */
@@ -1037,7 +1040,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v83</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v84</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
