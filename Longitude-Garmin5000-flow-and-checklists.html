@@ -1057,7 +1057,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v92</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v93</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6393,7 +6393,8 @@ css.textContent = `
   .ins .ps-pl{font-size:44px;color:var(--ink-dim);display:flex;align-items:center;justify-content:center;transform:rotate(-90deg)}
   .ins .fs > .fs-l:first-child{margin-top:0}
   .ins .fs-pair{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
-  .ins .fs-6{grid-template-columns:repeat(6,1fr)} .ins .fs-7{grid-template-columns:repeat(7,1fr)}
+  .ins .fs-6{grid-template-columns:repeat(6,1fr)} .ins .fs-7{grid-template-columns:repeat(7,1fr)} .ins .fs-8{grid-template-columns:repeat(8,1fr)}
+  .ins .ev-apply{position:sticky;top:calc(var(--hdr) - 10px);z-index:5;margin:22px -8px 0;padding:8px;background:var(--bg);box-shadow:0 6px 8px -6px rgba(0,0,0,.6)}
   .ins .ev button{font-size:12.5px;line-height:1.15} .ins .ev button small{display:block;font-size:11px;font-weight:600;color:inherit;opacity:.85}
   .ins .fs button.ev-6a{background:#f2b705;color:#1b1b1b} .ins .fs button.ev-9a{background:#a9cbeb;color:#1b1b1b} .ins .fs button.ev-12{background:#0a9cc6}
   .ins .fs button.ev-3p{background:#4d8fd6} .ins .fs button.ev-6p{background:#24589a} .ins .fs button.ev-9p{background:#c4531f} .ins .fs button.ev-0{background:#000;border:1px solid var(--line)}
@@ -6577,8 +6578,12 @@ function draw(){
     return '<button type="button" class="ev-d' + (wx.from === d ? ' in-cur' : '') + '" data-wxf="' + d + '" style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%">' + d + '</button>';
   }).join('');
   h += panel('enviro', '<div class="fs ev">' +
-    lbl('Time of day' + (nowHM ? ' <span>' + esc(nowHM) + ' local</span>' : '')) + '<div class="fs-r fs-7">' +
+    lbl('Time of day' + (nowHM ? ' <span>' + esc(nowHM) + ' local</span>' : '')) + '<div class="fs-r fs-8">' +
+      /* Now: the tablet's own clock at the press (Nic, 2026-12-01). */
+      '<button type="button" class="fs-ctl ev-t" data-timenow="1"' + (off() ? ' disabled' : '') + '>Now</button>' +
       TIMES.map(([l, hh, mm, c]) => btn(l, 'simctl', {op: 'time', h: hh, m: mm}, {cls: 'ev-t ' + c + ' ' + cur(nowHM === two(hh) + ':' + two(mm))})).join('') + '</div>' +
+    /* Apply above the weather picks, and it stays in view while they scroll under it (Nic, 2026-12-01). */
+    '<div class="fs-r ev-apply">' + fx('weather', 'Apply weather', 'weather', wx, 'fs-go') + '</div>' +
     lbl('Clouds <span>select one</span>') + '<div class="fs-r fs-6">' + WC.map(([k, l]) => wsel('data-wxc', k, l, 'fs-ctl', wx.c === k)).join('') + '</div>' +
     lbl('Conditions <span>select any</span>') + '<div class="fs-r fs-3">' + WW.map(([k, l]) => wsel('data-wxw', k, l, wx.w.indexOf(k) >= 0 ? 'fs-tl' : 'fs-gry', wx.w.indexOf(k) >= 0)).join('') + '</div>' +
     lbl('Surface visibility') + '<div class="fs-r fs-5">' + WV.slice(0, 5).map(([k, l]) => wsel('data-wxv', k, l, 'fs-ctl', wx.v === k)).join('') + '</div>' +
@@ -6586,7 +6591,6 @@ function draw(){
     lbl('Surface wind <span>knots, to 2,000 ft AGL</span>') + '<div class="fs-r fs-7">' + [0, 5, 10, 15, 20, 30, 40].map(k => wsel('data-wxk', k, String(k), 'fs-ctl', wx.kt === k)).join('') + '</div>' +
     lbl('Surface wind from <span>degrees</span>') + '<div class="ev-ring' + (wx.kt ? '' : ' ev-calm') + '">' + ring +
       '<div class="ev-rose" aria-hidden="true"><svg viewBox="-50 -50 100 100"><path d="M0-46 9-9 46 0 9 9 0 46-9 9-46 0-9-9Z" fill="currentColor" opacity=".55"/><circle r="8" fill="var(--bg)"/></svg></div></div>' +
-    '<div class="fs-r" style="margin-top:12px">' + fx('weather', 'Apply weather', 'weather', wx, 'fs-go') + '</div>' +
     '<p class="in-note">Will set: ' + esc(wxLine) + '.' + (has('weather') ? '' : ' Weather is greyed until FS01’s RigBridge can set it: MSFS 2024’s weather control needs a test there first.') +
       ' Time of day sets the local time, keeping today’s date.</p></div>');
 
@@ -6915,6 +6919,7 @@ pg.addEventListener('click', e => {
     })();
     return; }
   if (t.dataset.posengx) { posEng = ''; paint(); return; }
+  if (t.dataset.timenow) { const d = new Date(); send('simctl', {op: 'time', h: d.getHours(), m: d.getMinutes()}); return; }
   if (t.dataset.posx) { posAsk = null; paint(); return; }
   if (t.dataset.posgo) posAsk = null;                                // and on to data-v, which sends it
   if (t.dataset.wxc) { wx.c = t.dataset.wxc; wxSave(); paint(); return; }
