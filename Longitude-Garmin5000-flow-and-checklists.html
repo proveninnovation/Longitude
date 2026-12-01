@@ -1037,7 +1037,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v82</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v83</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
@@ -2993,7 +2993,8 @@ const GEAR = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"
 /* VIDEO (SimVideo V40, 2026-11-03): ARM, START, STOP/PRODUCE and talk to camera, filled by the
    videoDeck IIFE. Its tab shows only while the sim link is up (body.efb-vid), so with no relay the
    row is exactly as before. */
-const PGS = [['DISPATCH', 'Dispatch'], ['FLIGHT-PLAN', 'Flight-plan'], ['CHECKLISTS', 'Checklists'], ['ATC', 'ATC'], ['VIDEO', 'Video'], ['SIM', 'SIM'], ['MORE', GEAR]];
+/* VIDEO last before the cog, and FLIGHT-PLAN reads "Plan" (Nic, 2026-12-01); the key stays FLIGHT-PLAN. */
+const PGS = [['DISPATCH', 'Dispatch'], ['FLIGHT-PLAN', 'Plan'], ['CHECKLISTS', 'Checklists'], ['ATC', 'ATC'], ['SIM', 'SIM'], ['VIDEO', 'Video'], ['MORE', GEAR]];
 const LAYER = {'DISPATCH': 'PLAN', 'FLIGHT-PLAN': 'OFP'};
 /* ATC's strip. Controllers is the chart layer's VATSIM page; the rest are the pads, CLR and ARR
    each cut in three. The entryPads VIEWS carry the same keys. sub: under the strip's Other menu
