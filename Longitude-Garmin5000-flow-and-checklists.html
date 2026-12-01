@@ -1037,7 +1037,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v78</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v79</span>
       <div class="hclock" id="hclock" aria-label="Zulu and sim local time"><span id="hcZ">--:--</span><span class="u">z</span><span class="sep">|</span><span id="hcL">--:--</span><span class="u">local</span></div>
       <div class="bar">
         <button id="jump" aria-expanded="false" aria-haspopup="true">
@@ -6340,6 +6340,9 @@ css.textContent = `
   .ins .ps-box button.ps-it{display:block;width:100%;min-height:42px;margin:0 0 4px;text-align:left;padding:4px 10px;background:#1b2129;border:0;color:var(--ink);font:600 15px system-ui,sans-serif;text-transform:none;letter-spacing:0}
   .ins .ps-box button.ps-it small{display:block;font-size:12px;color:var(--ink-dim);font-weight:500} .ins .ps-box button.ps-it small b{color:var(--warn)}
   .ins .ps-box button.ps-it.in-cur{background:#1f7fae}
+  .ins .ps-box button.ps-it{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ins .ps-box .ps-h{font-size:12px;font-weight:500;color:var(--ink-dim);margin:0 6px 0 2px} .ins .ps-box .ps-w{font-size:13px;font-weight:500} .ins .ps-box .ps-w b{color:var(--warn)}
+  .ins .ps-box button.ps-it.in-cur .ps-h{color:#d8eaf5}
   .ins .ps-e{margin:10px;color:var(--ink-dim);font-size:14px;line-height:1.4} .ins .ps-e b{color:var(--ink);font-size:20px}
   .ins .ps-box button.ps-mk{margin:4px 10px;min-height:40px;font-size:12px;background:#2a3038}
   .ins .ps-ap{display:grid;grid-template-columns:repeat(3,92px);justify-content:center;gap:8px 110px;align-items:end}
@@ -6573,9 +6576,10 @@ function draw(){
   };
   const wnd = pos.wind;
   const comp = r => { if (!wnd || !wnd.kt || wnd.dir == null) return ''; const a = (wnd.dir - r.hdg) * Math.PI / 180, hw = Math.round(wnd.kt * Math.cos(a)), xw = Math.round(wnd.kt * Math.sin(a));
-    return '<small>' + (hw >= 0 ? 'head ' + hw : '<b>tail ' + (-hw) + '</b>') + ' · cross ' + Math.abs(xw) + (xw ? (xw > 0 ? ' R' : ' L') : '') + '</small>'; };
+    /* One line, words in full, the heading dimmed (Nic, 2026-12-01). */
+    return ' <span class="ps-w">' + (hw >= 0 ? 'headwind ' + hw : '<b>tailwind ' + (-hw) + '</b>') + ' · Xwind ' + Math.abs(xw) + (xw ? (xw > 0 ? ' R' : ' L') : '') + '</span>'; };
   const rwyList = has('airport') && ap ? (ap.runways || []).map(r => '<button type="button" class="ps-it' + (pos.rwy === r.id ? ' in-cur' : '') + '" data-posrwy="' + esc(r.id) + '"><b>' + esc(r.id) + '</b> ' +
-      String(Math.round(r.hdg)).padStart(3, '0') + '°' + comp(r) + '</button>').join('') || '<p class="ps-e">No runways found.</p>'
+      '<span class="ps-h">' + String(Math.round(r.hdg)).padStart(3, '0') + '°</span>' + comp(r) + '</button>').join('') || '<p class="ps-e">No runways found.</p>'
     : '<p class="ps-e">' + (has('airport') ? 'Find an airport to list its runways.' : 'The runway list needs RigBridge 0.18 on FS01.') + '</p>';
   const parkList = has('airport') && ap && (ap.parking || []).length ? ap.parking.map(p => '<button type="button" class="ps-it' + (pos.park === p.id ? ' in-cur' : '') + '" data-pospark="' + esc(p.id) + '">' + esc(p.name || p.id) + '</button>').join('')
     : '<p class="ps-e">Gates need MSFS&rsquo;s own airport data (SimConnect): coming in a later RigBridge.</p>';
