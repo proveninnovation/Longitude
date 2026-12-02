@@ -1066,7 +1066,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v97</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v98</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6823,7 +6823,8 @@ function draw(){
       '<span class="ps-h">' + String(Math.round(r.hdg)).padStart(3, '0') + '°</span>' + comp(r) + '</button>').join('') || '<p class="ps-e">No runways found.</p>'
     : '<p class="ps-e">' + (has('airport') ? 'Find an airport to list its runways.' : 'The runway list needs RigBridge 0.18 on FS01.') + '</p>';
   const parkList = has('airport') && ap && (ap.parking || []).length ? ap.parking.map(p => '<button type="button" class="ps-it' + (pos.park === p.id ? ' in-cur' : '') + '" data-pospark="' + esc(p.id) + '">' + esc(p.name || p.id) + '</button>').join('')
-    : '<p class="ps-e">Gates need MSFS&rsquo;s own airport data (SimConnect): coming in a later RigBridge.</p>';
+    /* MSFS's own stands through SimConnect (RigBridge 0.20, Nic 2026-12-02): the bridge says why when it has none. */
+    : '<p class="ps-e">' + (!has('airport') || (ap && !ap.parkingErr) ? 'The parking list needs RigBridge 0.20 on FS01.' : !ap ? 'Find an airport to list its stands.' : esc(ap.parkingErr)) + '</p>';
   const parkSet = has('airport') && ap && pos.park ? btn('Set', 'move', {to: 'parking', icao: ap.icao, park: pos.park}, {cls: 'fs-ctl'}) : '<button type="button" class="fs-ctl" disabled>Set</button>';
   const lineup = useDb ? btn('Lined-up', 'move', Object.assign({to: 'approach', leg: 'lineup'}, rwyArg), {cls: 'fs-ctl'}) : '<button type="button" class="fs-ctl" disabled>Lined-up</button>';
   const nudge = (d, label, cls) => fx('nudge', label, 'simctl', {op: 'nudge', d}, cls);
