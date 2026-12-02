@@ -846,6 +846,15 @@
   .st-seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex:0 0 auto}
   .st-seg button{border:0;border-radius:0;background:transparent;color:var(--ink-faint);font-weight:600;min-height:40px;padding:7px 14px}
   .st-seg button[aria-pressed="true"]{background:var(--panel-2);color:var(--ink);box-shadow:inset 0 -2px 0 var(--both)}
+  /* The video watcher's "Checklist only" (?watch=1, VIDEO's setting; SimRig #38): the checklist card exactly as the
+     pilots see it, and nothing else. "Full EFB" adds no style at all. */
+  body.efb-watch.wt-list header, body.efb-watch.wt-list .tail, body.efb-watch.wt-list > footer,
+  body.efb-watch.wt-list #main > :not(section.tp), body.efb-watch.wt-list #main > section.tp > :not(section.card){display:none !important}
+  body.efb-watch.wt-list #main{padding-top:8px;padding-bottom:8px}
+  /* The list's name stays in the picture while it scrolls; and no scrollbar on video. */
+  body.efb-watch.wt-list section.card > .head{position:sticky;top:0;z-index:2;background:inherit;border-radius:inherit}
+  html:has(body.efb-watch){scrollbar-width:none}
+  .vd-ckv{margin-top:12px}
   .st-warn{color:var(--warn)}
   .st-stale{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
   #stReset{border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
@@ -1057,7 +1066,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v96</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v97</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -1211,6 +1220,14 @@
    behaves exactly as it did before sync existed — which is the point: the
    EFB must never depend on a relay being reachable. */
 let onTick = () => {};
+
+/* The video watcher (Neil, 2026-12-02, SimRig #38): ?watch=1 makes this copy a silent follower of
+   the room, for an OBS browser source on the office PC. It ticks nothing, sends nothing but pings,
+   holds no sim key and saves no flight; the videoWatch IIFE after the crew layer does the following. */
+const WATCH = (() => { try { return new URLSearchParams(location.search).get('watch') === '1'; } catch(e){ return false; } })();
+/* A watcher never writes this browser's storage, so one opened in a tablet's own browser can't overwrite its
+   flight, pads, view or room. Every module already keeps its state in memory and treats storage as best effort. */
+if (WATCH) try { Storage.prototype.setItem = function(){}; Storage.prototype.removeItem = function(){}; Storage.prototype.clear = function(){}; } catch(e){}
 
 /* ---------------------------------------------------------------
    Data. Each entry is either a flow (kind:'flow') or a checklist
@@ -3414,6 +3431,7 @@ function refsDone(sel){
    screens (found in the live test of 2026-10-03). */
 let seen = null;
 function saveNow(){
+  if (WATCH) return;
   try {
     localStorage.setItem(KEY, JSON.stringify(
       {v:1, at:Date.now(), done:refsDone('.row.done, .item.done'), seen}));
@@ -3430,7 +3448,7 @@ function mark(ref, on, sel){
   return el;
 }
 
-try {
+if (!WATCH) try {          // a watcher takes the room's ticks, never a saved flight
   const s = JSON.parse(localStorage.getItem(KEY) || 'null');
   if (s && Array.isArray(s.done)) {
     if (Date.now() - (s.at || 0) > STALE) localStorage.removeItem(KEY);
@@ -3507,15 +3525,18 @@ const seat = () => document.body.dataset.role || 'BOTH';
 
 /* This tablet, as the relay knows it: replaces only its own old socket on a
    reconnect. Kept indefinitely; two windows on one device share it. */
-let tabId = get('c700-tab');
+/* A watcher gets an id of its own for this load: sharing the device's would evict a real tablet
+   linked in another window of the same browser. */
+let tabId = WATCH ? '' : get('c700-tab');
 if (!/^[a-z0-9]{6,16}$/.test(tabId)) {
   tabId = '';
   try { const a = new Uint8Array(10); crypto.getRandomValues(a); a.forEach(b => tabId += (b % 36).toString(36)); }
   catch(e){ tabId = Math.random().toString(36).slice(2, 12); }
-  put('c700-tab', tabId);
+  if (!WATCH) put('c700-tab', tabId);
 }
 
 function tx(m){
+  if (WATCH && m.t !== 'ping') return;       // the relay drops it anyway; this is the page's half
   if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(m)); } catch(e){} }
 }
 
@@ -3570,7 +3591,7 @@ function connect(){
   want = true;
   setStatus('linking');
   try {
-    ws = new WebSocket(relayBase() + '/r/' + encodeURIComponent(room) + '?seat=' + seat() + '&tab=' + tabId);
+    ws = new WebSocket(relayBase() + '/r/' + encodeURIComponent(room) + '?seat=' + seat() + '&tab=' + tabId + (WATCH ? '&watch=1' : ''));
   } catch(e){ ws = null; setStatus('off', '<i>That relay address is not a valid wss:// URL.</i>'); return; }
 
   ws.onopen = () => {
@@ -3777,10 +3798,121 @@ fRoom.addEventListener('keydown', e => {
    rejoin what we were in, which is the case that matters: a tablet reloading
    mid-flight must come back to the shared state, not a blank one. */
 const fromUrl = roomFromUrl();
-const saved = fromUrl || get('c700-room');
-if (saved) { room = saved; if (fromUrl) put('c700-room', room); connect(); }
+const saved = fromUrl || (WATCH ? '' : get('c700-room'));
+if (saved) { room = saved; if (fromUrl && !WATCH) put('c700-room', room); connect(); }
 else setStatus('off');
 
+})();
+/* ================================================================
+   THE VIDEO WATCHER — Neil, 2026-12-02 (SimRig #38)
+
+   A copy of this page on the office PC, loaded as an OBS browser source with
+   ?room=<CODE>&watch=1, follows the crew's checklist for the video:
+
+     - whichever pilot acted last wins: a tick, or a checklist opened;
+     - it goes to that checklist's tab and keeps the last ticked item in the
+       middle of the picture while the list overflows;
+     - VIDEO's "Checklist on video" setting (the ~ckview pad key, kept across
+       a Reset) picks the full EFB, as the pilots see it, or the checklist alone.
+
+   A watcher is not crew: the relay keeps it outside the cap of four and the
+   tablets' count, and drops all it sends but a ping. The page does the same
+   (tx in the crew layer), takes no input here, and holds no sim key (simLink).
+
+   Opening a checklist isn't shared with the other tablet: that stays the
+   tick's job (the phase pill, 2026-10-03). So a tablet sends it as the pad
+   key VW|sel, which the pads ignore, once it has stayed on a checklist for
+   1.5 s, so a pilot flicking through tabs doesn't drag the video about.
+================================================================*/
+(function videoWatch(){
+'use strict';
+try {
+const L = window.efbLink, SH = window.efbShell;
+if (!L || !SH || !SH.show) return;
+const tabOf = el => { const p = el && el.closest('section.tp'); return p ? p.dataset.tab : null; };
+const listOf = label => { const l = links.find(x => x.label === label); return l ? l.listCard : null; };
+
+/* ---- a tablet: say which checklist this pilot has open ---- */
+if (!WATCH) {
+  let t = null;
+  window.addEventListener('efb-view', e => {
+    clearTimeout(t);
+    /* A tab can hold two phases (L6: the Takeoff flow and After T/O): the open one is its first checklist
+       not yet complete, else its last. A tab with no checklist says nothing. */
+    const k = e.detail, ls = links.filter(x => x.listCard && tabOf(x.listCard) === k && x.listCard.querySelector('.item'));
+    const l = ls.find(x => x.listCard.querySelector('.item:not(.done)')) || ls[ls.length - 1];
+    if (!l) return;
+    t = setTimeout(() => {
+      if (SH.cur() !== k) return;
+      if (L.room && L.room()) L.send({t: 'pad', k: {'VW|sel': {p: l.label, at: Date.now()}}});
+      /* V22: the same moment, for the flight log (flightTicks sends it as efb_view) */
+      try { window.dispatchEvent(new CustomEvent('efb-checklist-view', {detail: l.listCard})); } catch(_){}
+    }, 1500);
+  });
+  return;
+}
+
+/* ---- the watcher ---- */
+document.body.classList.add('efb-watch');
+/* An OBS source has no hands, but a watcher opened in a browser must not tick or press anything either. */
+['click', 'pointerdown', 'pointerup', 'touchstart', 'keydown', 'input', 'change', 'submit'].forEach(ty =>
+  document.addEventListener(ty, e => { e.stopImmediatePropagation(); e.preventDefault(); }, {capture: true, passive: false}));
+
+/* A run being ticked holds the picture: an open on the other tablet (say the PF looking ahead) doesn't pull it
+   away until no tick has come for HOLD ms. Ticks always win. */
+const HOLD = (() => { const h = +new URLSearchParams(location.search).get('hold'); return h > 0 ? h : 20000; })();   // ?hold= for the link test
+let mode = 'full', last = null, card = null, sel = 0, tickAt = 0, pend = null, pendT = null;
+/* An open (or the phase) that a run held back still wins once the run goes quiet. */
+function offer(c){
+  if (!c || c === card) { pend = null; return; }
+  const wait = HOLD - (Date.now() - tickAt);
+  if (wait <= 0) { pend = null; follow(c); return; }
+  pend = c; clearTimeout(pendT);
+  pendT = setTimeout(() => { if (pend && Date.now() - tickAt >= HOLD) { const p = pend; pend = null; if (p !== card) follow(p); } }, wait + 50);
+}
+const lastDone = c => { const d = c ? c.querySelectorAll('.item.done') : []; return d.length ? d[d.length - 1] : null; };
+function centre(){
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const el = (last && last.isConnected && !last.closest('[hidden]')) ? last : null;
+    if (el) el.scrollIntoView({block: 'center'}); else window.scrollTo(0, 0);
+  }));
+}
+function follow(c, el){
+  if (!c) return;
+  card = c; last = el || lastDone(c);
+  const k = tabOf(c);
+  if (k && SH.cur() !== k) SH.show(k);
+  centre();
+}
+function setMode(v){
+  mode = v === 'full' ? 'full' : 'list';          // Checklist only unless VIDEO says Full EFB (Neil, 2026-12-02)
+  document.body.classList.toggle('wt-list', mode === 'list');
+  centre();
+}
+
+L.on(m => {
+  if (m.t === 'tick' && m.v === true && typeof m.ref === 'string') {
+    const el = document.querySelector('.item[data-ref="' + CSS.escape(m.ref) + '"]');
+    if (el) { tickAt = Date.now(); pend = null; follow(el.closest('section.card'), el); }
+    return;
+  }
+  if (m.t === 'phase' && m.v) { offer(listOf(m.v)); return; }
+  if (m.t === 'snap') { follow(listOf(m.phase) || (links[0] && links[0].listCard)); return; }
+  if (m.t === 'pad' && m.k && typeof m.k === 'object') {
+    if ('~ckview' in m.k) setMode(m.k['~ckview']);
+    const v = m.k['VW|sel'];
+    if (v && typeof v === 'object' && typeof v.p === 'string' && +v.at > sel) { sel = +v.at; offer(listOf(v.p)); }
+    return;
+  }
+  if (m.t === 'reset') { last = null; centre(); }
+});
+/* The room's ticks land after this listener runs, so look again once they have. */
+try { new MutationObserver(() => { if (card && (!last || !last.isConnected)) { last = lastDone(card); if (last) centre(); } })
+  .observe(document.getElementById('main'), {subtree: true, attributes: true, attributeFilter: ['class']}); } catch(e){}
+window.addEventListener('resize', centre);
+setMode('list');
+if (links[0]) follow(links[0].listCard);
+} catch(e){ try { console.warn('video watcher disabled:', e); } catch(_){} }
 })();
 /* ================================================================
    ENTRY PADS — added 2026-10-02; rebuilt for the tabs on 2026-10-08
@@ -5873,6 +6005,7 @@ window.efbLoads = { el, sim, args };
 try {
 const L = window.efbLink, LS = window.efbLoads;
 if (!L || !L.relay || !LS || !window.crypto || !crypto.subtle) return;
+if (WATCH) return;                 // the video watcher operates nothing
 const KEYK = 'c700-simkey', RELAYABLE = ['load', 'ping'], STALE = 14 * 3600 * 1000;
 /* 'landing' (ANALYSIS charts) and 'airport' (POSITION runways) joined 2026-12-01: reads, relayed so either tablet has them. */
 const INSTR = ['instructor', 'fail', 'simctl', 'move', 'ground', 'fuel', 'landing', 'airport'];      // relayed WITH their args
@@ -5914,7 +6047,55 @@ const rid = () => { const a = new Uint8Array(9); crypto.getRandomValues(a); retu
 const ICAO = /^[A-Z0-9]{3,4}$/, RWY = /^[0-9]{2}[LCR]?$/, CS = /^[A-Z0-9]{2,8}$/;
 const SEATS = ['PF', 'PM', 'L', 'R'], KINDS = ['replay', 'edit'], TAG = /^[a-z0-9_]{1,32}$/, MARKID = /^c[0-9]{4}$/;   /* the bridge's FlightContract */
 const secs = v => typeof v === 'number' && isFinite(v) && v >= 0 && v <= 600;
-function mark(a){
+/* V22 (SimVideo efb-tick-design): an EFB tick or checklist view. The operating tablet rebuilds the words
+   (list, text, who, version) from its OWN page, found by ref or phase: from the request it keeps only the
+   ref, on, sim, a checked utc and the sender's seat. The room can trigger a record but not steer it. */
+const EFBREF = /^[0-9]{1,2}\.([0-9]{1,2}|[a-z])$/, ISOZ = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?Z$/;
+const titles = (() => {
+  const t = {flow: {}, list: {}}; let n = 0;
+  const plain = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ' ').trim(); };
+  PHASES.forEach(p => { if (p.kind === 'flow') { n++; t.flow[n] = plain(p.title).slice(0, 48); } else if (p.kind === 'list') t.list[n] = plain(p.title).slice(0, 48); });
+  return t;
+})();
+const efbV = () => { const m = /\d+/.exec((document.getElementById('ver') || {}).textContent || ''); return m ? +m[0] : 0; };
+/* A line's text as SimVideo's snapshot pins it: an item's challenge; a step's own words (t), else its call (say),
+   never the 'to' or the note. Folded, cut to n. */
+const fold = (el, n) => {
+  if (!el) return '';
+  const c = el.cloneNode(true), sq = x => x.textContent.replace(/\s+/g, ' ').trim();
+  c.querySelectorAll('.note,.xc,.cf').forEach(x => x.remove());
+  const t = c.cloneNode(true); t.querySelectorAll('.say').forEach(x => x.remove());
+  return (sq(t) || sq(c)).slice(0, n);
+};
+const utcOk = u => typeof u === 'string' && ISOZ.test(u) && Date.parse(u) <= Date.now() + 10000 && Date.now() - Date.parse(u) <= STALE;
+function efbLine(a, by){
+  const v = efbV(), o = {type: a.type};
+  if (!v) return null;
+  if (a.type === 'efb_view') {
+    const n = +a.efb_phase;
+    if (!(n >= 1 && n <= 99) || !titles.list[n]) return null;
+    Object.assign(o, {list: titles.list[n], efb_phase: n, efb_v: v});
+  } else {
+    if (typeof a.ref !== 'string' || !EFBREF.test(a.ref) || typeof a.on !== 'boolean') return null;
+    const row = document.querySelector('.item[data-ref="' + a.ref + '"], .row[data-ref="' + a.ref + '"]');
+    if (!row) return null;
+    const n = +a.ref.split('.')[0], item = row.classList.contains('item');
+    const list = (item ? titles.list[n] : titles.flow[n]) || '';
+    if (!list) return null;
+    Object.assign(o, {ref: a.ref, on: a.on, list, efb_v: v});
+    const text = fold(row.querySelector(item ? '.chal' : '.txt'), 60);
+    if (text) o.text = text;
+    if (['PF', 'PM', 'BOTH'].includes(row.dataset.who)) o.who = row.dataset.who;
+    if (a.sim === true) o.sim = true;
+  }
+  if (by === 'PF' || by === 'PM') o.seat = by;
+  if (a.utc !== undefined) { if (!utcOk(a.utc)) return null; o.utc = a.utc; }
+  return o;
+}
+const quietMark = (verb, a) => verb === 'mark' && a && (a.type === 'efb_tick' || a.type === 'efb_view');
+let tickOff = '';              // the bridge can't log ticks (too old, or no flight log): stop for this session
+function mark(a, by){
+  if (a.type === 'efb_tick' || a.type === 'efb_view') return tickOff ? null : efbLine(a, by);
   if (a.type === 'slate') return a.which === 'start' || a.which === 'end' ? {type: 'slate', which: a.which} : null;
   if (a.type === 'crew_mark') {
     if (!SEATS.includes(a.seat) || !KINDS.includes(a.kind) || typeof a.tag !== 'string' || !TAG.test(a.tag)) return null;
@@ -5951,9 +6132,9 @@ function talk(a){
   if (a.op === 'begin' && SEATS.includes(a.seat)) return Object.assign({op: 'begin', seat: a.seat}, cam, a.intro === true ? {intro: true} : {}, {sender: 'efb'});
   return null;
 }
-function fill(verb, a){
+function fill(verb, a, by){
   a = a && typeof a === 'object' && !Array.isArray(a) ? a : {};
-  if (verb === 'mark') return mark(a);
+  if (verb === 'mark') return mark(a, by);
   if (verb === 'talk') return talk(a);
   if (verb !== 'flight') return a;
   if (a.op === 'status') return {op: 'status'};
@@ -5961,7 +6142,9 @@ function fill(verb, a){
   if (a.op === 'start' && ['prep', 'simbrief', 'button'].includes(a.trigger))
     return Object.assign({op: 'start', trigger: a.trigger}, route(), a.trigger === 'button' && a.anyway === true ? {anyway: true} : {});
   if (a.op === 'end' && ['shutdown', 'button'].includes(a.trigger)) return {op: 'end', trigger: a.trigger};
-  if (a.op === 'arm' || a.op === 'disarm') return {op: a.op};
+  /* V22: ARM names this room, so RigBridge points the office PC's checklist view (an OBS browser source) at it */
+  if (a.op === 'arm') return L.room && /^[A-Z0-9][A-Z0-9-]{1,23}$/.test(L.room() || '') ? {op: 'arm', room: L.room()} : {op: 'arm'};
+  if (a.op === 'disarm') return {op: a.op};
   if (a.op === 'produce') return typeof a.flight_id === 'string' && FID.test(a.flight_id) ? {op: 'produce', flight_id: a.flight_id} : {op: 'produce'};
   return null;
 }
@@ -6032,11 +6215,13 @@ function advertise(){
   if (!v && !adv) return;                       // never claimed it: nothing to withdraw
   adv = s; roomSend({'SIM|op': v ? Object.assign(v, {at: Date.now()}) : null});
 }
-function viaRoom(verb, args){
+function viaRoom(verb, args, quiet){
   if (!L.room()) return Promise.resolve({ok: false, error: 'Not linked. Link the tablets, or type the sim key on this one.'});
   const id = rid();
   if (WITHARGS.includes(verb)) roomSend({'SIM|ireq': {id, verb, a: args || {}, ts: Date.now(), by: seat()}});
   else roomSend({'SIM|req': {id, verb, ts: Date.now(), by: seat()}});
+  /* V22: a tick has no answer to wait for; the operating tablet owns it once it is in the room */
+  if (quiet) return Promise.resolve({ok: true, relayed: true});
   return new Promise(res => {
     const t = setTimeout(() => { delete waiting[id]; res({ok: false, error: 'No answer from the tablet that operates the sim.'}); }, 30000);
     waiting[id] = v => { clearTimeout(t); delete waiting[id]; res(v); };
@@ -6044,13 +6229,15 @@ function viaRoom(verb, args){
 }
 async function call(verb, args, o){
   o = o || {};
+  const quiet = quietMark(verb, args);
   if (key()) {
-    if (FLOG.includes(verb) && !(args = fill(verb, args))) return {ok: false, error: 'bad arguments'};
+    if (FLOG.includes(verb) && !(args = fill(verb, args, seat()))) return {ok: false, error: tickOff || 'bad arguments'};
     const r = await direct(verb, args, o);
+    if (quiet) { tickGone(r); return r; }
     if (WITHARGS.includes(verb) && !READS.includes(verb) && !((verb === 'flight' || verb === 'talk') && args.op === 'status')) instrShare(rid(), verb, r, seat());
     return r;
   }
-  if (RELAYABLE.includes(verb) || WITHARGS.includes(verb)) return viaRoom(verb, args);
+  if (RELAYABLE.includes(verb) || WITHARGS.includes(verb)) return viaRoom(verb, args, quiet);
   return {ok: false, error: '“' + verb + '” can only be pressed on the tablet that operates the sim.'};
 }
 
@@ -6105,11 +6292,24 @@ async function instrRelayed(v){
   if (!key() || !v || typeof v.id !== 'string' || seen[v.id]) return;
   seen[v.id] = 1;
   if (Math.abs(Date.now() - (+v.ts || 0)) > 120000) return;
+  /* V22: the other tablet's tick, rebuilt here and sent on; nothing comes back to the room */
+  if (quietMark(v.verb, v.a)) {
+    const a = fill('mark', v.a, v.by);
+    if (a) tickGone(await direct('mark', a, {via: 'room'}));
+    return;
+  }
   const a = FLOG.includes(v.verb) ? fill(v.verb, v.a) : v.a;
   const bad = !WITHARGS.includes(v.verb) ? '“' + v.verb + '” cannot be relayed.'
     : (!a || typeof a !== 'object' || Array.isArray(a) || JSON.stringify(a).length > 2000) ? 'bad arguments' : '';
   const r = bad ? {ok: false, error: bad} : await direct(v.verb, a, {via: 'room'});
   instrShare(v.id, v.verb, r, v.by);
+}
+/* A bridge that can't log ticks says so once; then this tablet stops sending them (one refused request, not 260). */
+function tickGone(r){
+  if (r && !r.ok && /unknown type|flight log is off/.test(String(r.error || '')) && !tickOff) {
+    tickOff = 'the bridge doesn\u2019t log EFB ticks (' + String(r.error).slice(0, 80) + ')';
+    console.warn('flight log: ' + tickOff);
+  }
 }
 function instrShare(id, verb, r, by){
   const v = {id, verb, by, at: Date.now(), ok: !!r.ok, error: r.ok ? '' : String(r.error || 'refused').slice(0, 300),
@@ -6206,7 +6406,7 @@ ki.addEventListener('change', () => {
   advertise(); paint();
 });
 
-window.efbSim = { call, load, holds: () => !!key(), bridges: () => bridges.slice(), bridgeFor,
+window.efbSim = { call, load, holds: () => !!key(), bridges: () => bridges.slice(), bridgeFor, tickOff: () => tickOff,
   op: () => fresh(opInfo) ? opInfo : null, linked: () => !!L.room(), debug: { hmac, channel, reqText, resText } };
 if (key()) connect();
 paint();
@@ -7679,7 +7879,7 @@ async function tick(){
         if (problem) { problem = ''; paintSetting(); }
         if (nextItem() === row && COND[row.dataset.sim](r.result)) {
           streak = {ref: row.dataset.ref, n: streak.ref === row.dataset.ref ? streak.n + 1 : 1};
-          if (streak.n >= 2) { streak = {ref: '', n: 0}; row.click(); row.classList.add('simauto'); wait = 250; }
+          if (streak.n >= 2) { streak = {ref: '', n: 0}; row.dataset.simclick = '1'; row.click(); delete row.dataset.simclick; row.classList.add('simauto'); wait = 250; }
           else wait = 600;
         } else streak = {ref: '', n: 0};
       } else {
@@ -7900,6 +8100,88 @@ setInterval(paint, 5000);
 paint();
 window.efbFlight = { state: () => rec && Object.assign({}, rec), start, end, poll, prep: PREP, shutdown: SHUT };
 } catch(e){ try { console.warn('flight boundaries disabled:', e); } catch(_){} }
+})();
+/* ================================================================
+   FLIGHT TICKS — SimVideo V22 (Neil, 2026-12-02). Design: the SimVideo
+   repo's contract/efb-tick-design.md.
+
+   Every tick and untick pressed on THIS tablet, flow steps and checklist
+   items, goes to the flight log as an efb_tick marker; a checklist opened
+   here and stayed on for 1.5 s goes as efb_view. The edit uses them to
+   place the checklist overlay (SimRig #38). Nothing visible changes.
+
+   - Only presses on this tablet: the other tablet logs its own, so nothing
+     is counted twice. The room's ticks (rx) never reach onTick.
+   - The operating tablet sends direct; the other through the room, and the
+     operating tablet rebuilds the line from its own page (simLink's fill).
+     Nothing comes back to the room.
+   - No route (no key, no operating tablet, the relay down): the press waits
+     in c700-ticklog (600 at most, 14 h) with this tablet's own time, and
+     goes later as clock: tablet. A refusal is dropped, never retried. A
+     bridge that doesn't know efb_tick stops the sending for the session.
+   - The sim's own ticks (simChecks) carry sim: true. A Reset sends nothing.
+================================================================ */
+(function flightTicks(){
+'use strict';
+try {
+if (WATCH) return;
+const S = window.efbSim;
+if (!S) return;
+const QK = 'c700-ticklog', MAX = 600, AGE = 14 * 3600 * 1000, FRESH = 3000;
+let q = [];
+try { const v = JSON.parse(localStorage.getItem(QK) || '[]'); if (Array.isArray(v)) q = v.filter(e => e && typeof e === 'object' && Date.now() - (+e.t || 0) < AGE).slice(-MAX); } catch(e){}
+const save = () => { try { localStorage.setItem(QK, JSON.stringify(q)); } catch(e){} };
+let sent = 0, dropped = 0, busy = false, timer = 0;
+const can = () => S.holds() || (S.linked() && !!S.op());
+
+function push(a){
+  if (S.tickOff && S.tickOff()) return;
+  const t = Date.now();
+  q.push(Object.assign(a, {t, utc: new Date(t).toISOString()}));
+  if (q.length > MAX) q.splice(0, q.length - MAX);
+  save(); flush();
+}
+async function flush(){
+  if (busy) return;
+  busy = true;
+  try {
+    while (q.length && can()) {
+      if (S.tickOff && S.tickOff()) { dropped += q.length; q = []; save(); break; }
+      const e = q[0];
+      if (Date.now() - (+e.t || 0) >= AGE) { q.shift(); dropped++; continue; }
+      const a = Object.assign({}, e); delete a.t;
+      if (Date.now() - e.t < FRESH) delete a.utc;          // live: the bridge stamps it on arrival
+      const r = await S.call('mark', a);
+      if (r && r.ok) { q.shift(); sent++; save(); continue; }
+      /* The bridge answered and refused (bad shape, before the flight, too old): drop it.
+         No answer, or no route: keep it, and try again later. */
+      if (r && r.host) { q.shift(); dropped++; save(); console.warn('flight log: tick dropped: ' + (r.error || 'refused')); continue; }
+      break;
+    }
+  } finally { busy = false; }
+}
+clearInterval(timer); timer = setInterval(flush, 10000);
+
+const prevTick = onTick;
+onTick = function(row, card){
+  prevTick(row, card);
+  try {
+    const ref = row && row.dataset && row.dataset.ref;
+    if (!ref || !(row.classList.contains('item') || row.classList.contains('row'))) return;
+    const a = {type: 'efb_tick', ref, on: row.classList.contains('done')};
+    if (row.dataset.simclick === '1') a.sim = true;
+    push(a);
+  } catch(e){}
+};
+window.addEventListener('efb-checklist-view', e => {
+  try {
+    const it = e.detail && e.detail.querySelector && e.detail.querySelector('.item[data-ref]');
+    const n = it ? +it.dataset.ref.split('.')[0] : 0;
+    if (n >= 1) push({type: 'efb_view', efb_phase: n});
+  } catch(_){}
+});
+window.efbTicks = { queue: () => q.slice(), flush, sent: () => sent, dropped: () => dropped };
+} catch(e){ try { console.warn('flight ticks disabled:', e); } catch(_){} }
 })();
 /* ================================================================
    VIDEO — added 2026-11-03 (SimVideo V40, part E5). Design: the SimVideo
@@ -8291,6 +8573,15 @@ function status(){
   const o = S.op();
   return 'Through the ' + (o && (o.seat === 'PF' || o.seat === 'PM') ? o.seat : 'other') + ' tablet, which operates the sim' + (o && o.host ? ' · <b>' + esc(o.host) + '</b> connected' : ' · sim PC not connected');
 }
+/* Checklist on video (Neil, 2026-12-02, #38): what the office PC's watcher shows. Shared through the
+   room as the pad key ~ckview, kept across a Reset; set it before ARM, though it applies at once. */
+let ckv = 'list';                                  // Checklist only unless set (Neil, 2026-12-02: V22 A1)
+if (L) L.on(m => { if (m.t === 'pad' && m.k && typeof m.k === 'object' && '~ckview' in m.k) { ckv = m.k['~ckview'] === 'full' ? 'full' : 'list'; if (can()) paint(); } });
+function ckvHtml(){
+  return '<div class="st-row vd-ckv"><span class="st-k">Checklist on video</span><div class="st-seg">' +
+    [['full', 'Full EFB'], ['list', 'Checklist only']].map(([k, l]) => '<button type="button" data-ckv="' + k + '" aria-pressed="' + (ckv === k) + '">' + l + '</button>').join('') +
+    '</div><span class="st-v">What the office PC&rsquo;s checklist view shows: the whole page as you see it, or only the checklist, kept on the last ticked item.</span></div>';
+}
 function paint(){
   const on = can();
   /* START's "starting" has done its job once the button is green (from this tablet's poll or the room's
@@ -8311,11 +8602,13 @@ function paint(){
     ' <small>' + esc(zt(new Date(line.at).toISOString())) + '</small></p>' : busy ? '<p class="vd-line">' + esc(busy) + '…</p>' : '';
   const ti = !!(talk && talk.live);
   pg.innerHTML = '<div class="tp-h"><h2>Video</h2></div><p class="vd-st">' + status() + '</p>' +
-    '<section class="vd-sec vd-run"><div class="vd-h">Recording<span class="sp"></span></div>' + lightsHtml() + runButtons() + ln + produceHtml() + '</section>' +
+    '<section class="vd-sec vd-run"><div class="vd-h">Recording<span class="sp"></span></div>' + lightsHtml() + runButtons() + ln + produceHtml() + ckvHtml() + '</section>' +
     '<section class="vd-sec vd-talk"><div class="vd-h">Talk to camera<span class="sp"></span><button type="button" class="vd-intro" aria-pressed="' + (intro || (ti && talk.intro)) + '"' +
       (ti ? ' disabled' : '') + '>INTRO</button></div>' + gridHtml() + talkNote() + '</section>';
 }
 pg.addEventListener('click', e => {
+  const cv = e.target.closest('[data-ckv]');
+  if (cv) { ckv = cv.dataset.ckv; if (L) L.send({t: 'pad', k: {'~ckview': ckv}}); paint(); return; }
   const b = e.target.closest('[data-vd]');
   if (b && !b.disabled) {
     const k = b.dataset.vd;
