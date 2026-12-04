@@ -1066,7 +1066,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v99</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v100</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6470,8 +6470,9 @@ let board = null, boardAt = 0, last = null, busy = '', armFor = '', showArmed = 
 const TABS = [['sim', 'FlightSim'], ['config', 'Aircraft'], ['enviro', 'Enviro'], ['position', 'Position'], ['failures', 'Failures'], ['analysis', 'Analysis']];
 let tab = get('c700-instr-tab'); if (!TABS.some(t => t[0] === tab)) tab = 'sim'; let armK = 'v1';
 /* ENVIRO's weather is chosen here and sent as one with Apply (Nic's mockup, 2026-11-29): a cloud preset, any
-   conditions, a surface visibility, and a surface wind (to 2,000 ft AGL) speed and direction. Kept per tablet. */
-const WX0 = {c: 'clear', w: [], v: 'clear', kt: 0, from: 270};
+   conditions, a surface visibility, and a surface wind (to 2,000 ft AGL) speed and direction. Kept per tablet.
+   RigBridge 0.23 sends it to ActiveSky FS on FS01 (Nic, 2026-12-04), which added turbulence (t) to 12,000 ft. */
+const WX0 = {c: 'clear', w: [], v: 'clear', kt: 0, from: 270, t: 'none'};
 let wx = (() => { try { const o = Object.assign({}, WX0, JSON.parse(get('c700-wx') || '{}')); if (!Array.isArray(o.w)) o.w = []; return o; } catch(_){ return Object.assign({}, WX0, {w: []}); } })();
 const wxSave = () => put('c700-wx', JSON.stringify(wx));
 /* POSITION (Nic's mockup and table, 2026-11-29): the airport found, the runway and parking chosen, the METAR the
@@ -6777,7 +6778,9 @@ function draw(){
   const WW = [['rain', 'Rain'], ['snow', 'Snow'], ['storms', 'Storms']];
   const WV = [['clear', 'Clear'], ['10km', '10 km'], ['5km', '5 km'], ['2km', '2 km'], ['1km', '1 km'], ['cat1', 'CAT I<small>600 m</small>'], ['cat2', 'CAT II<small>350 m</small>'], ['cat3', 'CAT III<small>300 m</small>'], ['0m', '0 m']];
   const wxLine = 'Clouds ' + String((WC.find(x => x[0] === wx.c) || ['', ''])[1]).toLowerCase() + (wx.w.length ? ' · ' + wx.w.map(w => (WW.find(x => x[0] === w) || ['', w])[1]).join(', ') : '') +
-    ' · ' + (WV.find(x => x[0] === wx.v) || ['', ''])[1].replace(/<small>.*<\/small>/, '') + ' · ' + (wx.kt ? String(wx.from).padStart(3, '0') + '° / ' + wx.kt + ' kt' : 'calm');
+    ' · ' + (WV.find(x => x[0] === wx.v) || ['', ''])[1].replace(/<small>.*<\/small>/, '') + ' · ' + (wx.kt ? String(wx.from).padStart(3, '0') + '° / ' + wx.kt + ' kt' : 'calm') +
+    (wx.t && wx.t !== 'none' ? ' · ' + wx.t + ' turbulence' : '');
+  const WT = [['none', 'None'], ['light', 'Light'], ['moderate', 'Moderate'], ['severe', 'Severe']];
   const ring = Array.from({length: 24}, (_, i) => i * 15).map(d => {
     const r = d * Math.PI / 180, x = 50 + 44 * Math.sin(r), y = 50 - 41 * Math.cos(r);
     return '<button type="button" class="ev-d' + (wx.from === d ? ' in-cur' : '') + '" data-wxf="' + d + '" style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%">' + d + '</button>';
@@ -6788,7 +6791,8 @@ function draw(){
       fx('timenow', 'Now', 'simctl', {op: 'time', now: true}, 'fs-ctl ev-t') +
       TIMES.map(([l, hh, mm, c]) => btn(l, 'simctl', {op: 'time', h: hh, m: mm}, {cls: 'ev-t ' + c + ' ' + cur(nowHM === two(hh) + ':' + two(mm))})).join('') + '</div>' +
     /* Apply above the weather picks, and it stays in view while they scroll under it (Nic, 2026-12-01). */
-    '<div class="fs-r ev-apply">' + fx('weather', 'Apply weather', 'weather', wx, 'fs-go') + '</div>' +
+    /* Live: back to real-world weather (ActiveSky's live mode, 2026-12-04). */
+    '<div class="fs-r fs-2 ev-apply">' + fx('weather', 'Apply weather', 'weather', wx, 'fs-go') + fx('weather', 'Live weather', 'weather', {op: 'live'}, 'fs-ctl') + '</div>' +
     lbl('Clouds <span>select one</span>') + '<div class="fs-r fs-6">' + WC.map(([k, l]) => wsel('data-wxc', k, l, 'fs-ctl', wx.c === k)).join('') + '</div>' +
     lbl('Conditions <span>select any</span>') + '<div class="fs-r fs-3">' + WW.map(([k, l]) => wsel('data-wxw', k, l, wx.w.indexOf(k) >= 0 ? 'fs-tl' : 'fs-gry', wx.w.indexOf(k) >= 0)).join('') + '</div>' +
     lbl('Surface visibility') + '<div class="fs-r fs-5">' + WV.slice(0, 5).map(([k, l]) => wsel('data-wxv', k, l, 'fs-ctl', wx.v === k)).join('') + '</div>' +
@@ -6796,7 +6800,12 @@ function draw(){
     lbl('Surface wind <span>knots, to 2,000 ft AGL</span>') + '<div class="fs-r fs-7">' + [0, 5, 10, 15, 20, 30, 40].map(k => wsel('data-wxk', k, String(k), 'fs-ctl', wx.kt === k)).join('') + '</div>' +
     lbl('Surface wind from <span>degrees</span>') + '<div class="ev-ring' + (wx.kt ? '' : ' ev-calm') + '">' + ring +
       '<div class="ev-rose" aria-hidden="true"><svg viewBox="-50 -50 100 100"><path d="M0-46 9-9 46 0 9 9 0 46-9 9-46 0-9-9Z" fill="currentColor" opacity=".55"/><circle r="8" fill="var(--bg)"/></svg></div></div>' +
-    '<p class="in-note">Will set: ' + esc(wxLine) + '.' + (has('weather') ? '' : ' Weather is greyed until FS01’s RigBridge can set it: MSFS 2024’s weather control needs a test there first.') +
+    lbl('Turbulence <span>to 12,000 ft, sent with Apply</span>') + '<div class="fs-r fs-4e">' + WT.map(([k, l]) => wsel('data-wxt', k, l, 'fs-ctl', (wx.t || 'none') === k)).join('') + '</div>' +
+    /* Hazards go in at once, just ahead of the aircraft (ActiveSky's injected effects); Clear takes them out. */
+    lbl('Hazards <span>now, just ahead</span>') + '<div class="fs-r fs-4e">' +
+      fx('weather', 'Windshear', 'weather', {op: 'effect', fx: 'windshear'}, 'fs-ctl') + fx('weather', 'Downdraft', 'weather', {op: 'effect', fx: 'downdraft'}, 'fs-ctl') +
+      fx('weather', 'Bumps', 'weather', {op: 'effect', fx: 'bumps'}, 'fs-ctl') + fx('weather', 'Clear hazards', 'weather', {op: 'clear'}, 'fs-cau') + '</div>' +
+    '<p class="in-note">Will set: ' + esc(wxLine) + '.' + (has('weather') ? ' Set through ActiveSky FS, around the nearest airport (100 nm).' : ' Weather is greyed until FS01’s RigBridge has ActiveSky FS and its weather switched on.') +
       ' Time of day sets the local time, keeping today’s date.</p></div>');
 
   /* POSITION, laid out to Nic's mockup (2026-11-29, slide 4). An airport is found in MSFS's own database
@@ -7131,6 +7140,7 @@ pg.addEventListener('click', e => {
   if (t.dataset.wxv) { wx.v = t.dataset.wxv; wxSave(); paint(); return; }
   if (t.dataset.wxk) { wx.kt = +t.dataset.wxk; wxSave(); paint(); return; }
   if (t.dataset.wxf) { wx.from = +t.dataset.wxf; wxSave(); paint(); return; }
+  if (t.dataset.wxt) { wx.t = t.dataset.wxt; wxSave(); paint(); return; }
   if (t.dataset.rig) { rigTap(t.dataset.rig); return; }
   /* A restart, an end or a shutdown on FLIGHTSIM: tap, then tap again within 5 s (as the rig shutdown). */
   if (t.dataset.cf) { clearTimeout(rigAskT);
