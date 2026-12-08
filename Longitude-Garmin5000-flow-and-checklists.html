@@ -1066,7 +1066,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v110</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v111</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6848,11 +6848,15 @@ function draw(){
     /* MSFS's own stands through SimConnect (RigBridge 0.21, Nic 2026-12-02): the bridge says why when it has none. */
     : '<p class="ps-e">' + (!has('airport') || (ap && !ap.parkingErr) ? 'The parking list needs RigBridge 0.21 on FS01.' : !ap ? 'Find an airport to list its stands.' : esc(ap.parkingErr)) + '</p>';
   const parkSet = has('airport') && ap && pos.park ? btn('Set', 'move', {to: 'parking', icao: ap.icao, park: pos.park}, {cls: 'fs-ctl'}) : '<button type="button" class="fs-ctl" disabled>Set</button>';
-  const lineup = useDb ? btn('Lined-up', 'move', Object.assign({to: 'approach', leg: 'lineup'}, rwyArg), {cls: 'fs-ctl'}) : '<button type="button" class="fs-ctl" disabled>Lined-up</button>';
+  /* Lined-up and Holding point only from the ground (Nic, 2026-12-08): the board's onGround must say so. Greyed in the
+     air, and before any board has arrived. The bridge itself doesn't check; this tablet rule is the gate. */
+  const ground = !!(board && b.onGround === true);
+  const lineup = useDb && ground ? btn('Lined-up', 'move', Object.assign({to: 'approach', leg: 'lineup'}, rwyArg), {cls: 'fs-ctl'})
+    : '<button type="button" class="fs-ctl" disabled' + (useDb ? ' title="Only from the ground"' : '') + '>Lined-up</button>';
   /* Holding point (RigBridge 0.24.0, Nic 2026-12-08): the hold-short point MSFS has by the runway's start, where there is one. */
-  const holdOk = useDb && has('hold') && !!rw.hold;
+  const holdOk = useDb && has('hold') && !!rw.hold && ground;
   const hold = holdOk ? btn('Holding point', 'move', Object.assign({to: 'approach', leg: 'hold'}, rwyArg), {cls: 'fs-ctl'})
-    : '<button type="button" class="fs-ctl" disabled title="' + (!has('hold') ? 'Needs RigBridge 0.24 on FS01' : !useDb ? 'Pick a runway first' : 'No taxiway meets the start of this runway in MSFS') + '">Holding point</button>';
+    : '<button type="button" class="fs-ctl" disabled title="' + (!has('hold') ? 'Needs RigBridge 0.24 on FS01' : !useDb ? 'Pick a runway first' : !rw.hold ? 'No taxiway meets the start of this runway in MSFS' : 'Only from the ground') + '">Holding point</button>';
   const nudge = (d, label, cls) => fx('nudge', label, 'simctl', {op: 'nudge', d}, cls);
   h += panel('position', '<div class="fs ps">' +
     lbl('Reference airport') + '<div class="ps-hd"><input data-in="icao" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ICAO" value="' + esc(pos.icao) + '">' +
