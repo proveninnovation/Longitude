@@ -1066,7 +1066,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v100</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v101</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -4483,9 +4483,9 @@ planHost.insertAdjacentHTML('beforeend',
   '<div class="st-row"><span class="st-k">Plan</span><span class="st-v" id="epSt"></span>' +
     '<button type="button" id="epSbGo">Load from SimBrief</button></div>' +
   '<div class="st-row"><span class="st-k">Or type</span>' +
-    '<input id="epDep" class="ap" placeholder="DEP" maxlength="4" autocorrect="off" spellcheck="false"><span>→</span>' +
-    '<input id="epArr" class="ap" placeholder="ARR" maxlength="4" autocorrect="off" spellcheck="false"><span>alt</span>' +
-    '<input id="epAlt" class="ap" placeholder="ALTN" maxlength="4" autocorrect="off" spellcheck="false"></div>');
+    '<input id="epDep" class="ap" autocomplete="off" placeholder="DEP" maxlength="4" autocorrect="off" spellcheck="false"><span>→</span>' +
+    '<input id="epArr" class="ap" autocomplete="off" placeholder="ARR" maxlength="4" autocorrect="off" spellcheck="false"><span>alt</span>' +
+    '<input id="epAlt" class="ap" autocomplete="off" placeholder="ALTN" maxlength="4" autocorrect="off" spellcheck="false"></div>');
 const tabHost = slotTab || document.createElement('div');
 tabHost.insertAdjacentHTML('beforeend',
   '<div class="st-row"><span class="st-k">Entry</span><div class="st-seg" id="epMode">' +
@@ -4497,7 +4497,7 @@ tabHost.insertAdjacentHTML('beforeend',
   '<div class="st-row"><span class="st-k">COM spacing</span><div class="st-seg" id="epCom">' +
     '<button type="button" data-com="25">25 kHz</button><button type="button" data-com="8.33">8.33 kHz</button></div></div>' +
   '<div class="st-row"><span class="st-k">SimBrief ID</span>' +
-    '<input id="epSb" placeholder="Pilot ID" autocapitalize="off" autocorrect="off" spellcheck="false"></div>');
+    '<input id="epSb" placeholder="Pilot ID" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>');
 const $ = s => document.getElementById(s);
 const fSb = $('epSb'), fDep = $('epDep'), fArr = $('epArr'), fAlt = $('epAlt'), stEl = $('epSt');
 fSb.value = get(SBKEY);
@@ -6379,7 +6379,7 @@ window.addEventListener('efb-plan', () => setTimeout(paint, 0));
 
 /* ---- the key field, in ⚙ This tablet on Setup, under the chart key ---- */
 const ki = document.createElement('input');
-ki.id = 'epSim'; ki.type = 'password'; ki.placeholder = 'Sim key'; ki.autocomplete = 'off';
+ki.id = 'epSim'; ki.type = 'text'; ki.className = 'mask'; ki.placeholder = 'Sim key'; ki.autocomplete = 'off';
 ki.setAttribute('autocapitalize', 'off'); ki.spellcheck = false; ki.value = bound.k;
 const ck = document.getElementById('slot-ck'), ckRow = ck && ck.closest('.st-row');
 if (ckRow) {
@@ -6563,6 +6563,7 @@ css.textContent = `
   .ins .ps-id{padding-left:10px;color:var(--comm);font-size:17px;min-width:0} .ins .ps-id b{letter-spacing:.06em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ins .ps-metar{margin:4px 0 0;font:12px ui-monospace,Consolas,monospace;color:var(--comm)}
   .ins .ps-box{height:200px;overflow:auto;background:#05070a;border:1px solid var(--line);border-radius:8px;padding:6px}
+  .ins .ps-box::-webkit-scrollbar{width:22px} .ins .ps-box::-webkit-scrollbar-track{background:#0d1117;border-radius:8px} .ins .ps-box::-webkit-scrollbar-thumb{background:#3a4552;border-radius:8px;border:3px solid #0d1117;min-height:48px}   /* wide enough for a finger (Nic, 2026-12-08) */
   .ins .ps-box button.ps-it{display:block;width:100%;min-height:42px;margin:0 0 4px;text-align:left;padding:4px 10px;background:#1b2129;border:0;color:var(--ink);font:600 15px system-ui,sans-serif;text-transform:none;letter-spacing:0}
   .ins .ps-box button.ps-it small{display:block;font-size:12px;color:var(--ink-dim);font-weight:500} .ins .ps-box button.ps-it small b{color:var(--warn)}
   .ins .ps-box button.ps-it.in-cur{background:#1f7fae}
@@ -6595,6 +6596,7 @@ css.textContent = `
   .ins .ps-pl{font-size:44px;color:var(--ink-dim);display:flex;align-items:center;justify-content:center;transform:rotate(-90deg)}
   .ins .fs > .fs-l:first-child{margin-top:0}
   .ins .fs-pair{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+  .ins .fs-pair.ps-pair{grid-template-columns:.8fr 1.2fr}   /* runways 20% narrower, parking wider (Nic, 2026-12-08) */
   .ins .fs-6{grid-template-columns:repeat(6,1fr)} .ins .fs-7{grid-template-columns:repeat(7,1fr)} .ins .fs-8{grid-template-columns:repeat(8,1fr)}
   .ins .ev-apply{position:sticky;top:calc(var(--hdr) - 10px);z-index:5;margin:22px -8px 0;padding:8px;background:var(--bg);box-shadow:0 6px 8px -6px rgba(0,0,0,.6)}
   /* A line between the time row and Apply, Apply a little lower, Clouds a little closer under it (Nic, 2026-12-01). */
@@ -6838,13 +6840,13 @@ function draw(){
   const lineup = useDb ? btn('Lined-up', 'move', Object.assign({to: 'approach', leg: 'lineup'}, rwyArg), {cls: 'fs-ctl'}) : '<button type="button" class="fs-ctl" disabled>Lined-up</button>';
   const nudge = (d, label, cls) => fx('nudge', label, 'simctl', {op: 'nudge', d}, cls);
   h += panel('position', '<div class="fs ps">' +
-    lbl('Reference airport') + '<div class="ps-hd"><input data-in="icao" maxlength="4" autocapitalize="characters" placeholder="ICAO" value="' + esc(pos.icao) + '">' +
+    lbl('Reference airport') + '<div class="ps-hd"><input data-in="icao" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ICAO" value="' + esc(pos.icao) + '">' +
       '<button type="button" class="fs-gry" data-posfind="1">Find</button>' +
       /* The name only, not the ICAO again (Nic, 2026-12-01): the bridge's database, else VATSIM's AIP. */
       /* The METAR sits right under the name (Nic, 2026-12-01). */
       '<div class="ps-id"><b>' + esc((ap && ap.name) || pos.apName || '') + '</b>' +
       (pos.metar ? '<p class="ps-metar">' + esc(pos.metar) + '</p>' : pos.icao ? '<p class="ps-metar">' + esc(pos.mErr || 'No METAR yet.') + '</p>' : '') + '</div></div>' +
-    '<div class="fs-pair">' +
+    '<div class="fs-pair ps-pair">' +
       '<div>' + lbl('Select runway') + '<div class="ps-box ps-tall">' + rwyList + '</div></div>' +
       '<div>' + lbl('Select parking') + '<div class="ps-box">' + parkList + '</div><div class="fs-r ps-set">' + parkSet + '</div></div></div>' +
     lbl('Set runway position' + (useDb ? ' <span>' + esc(ap.icao + ' ' + rw.id) + '</span>' : '')) +
@@ -8750,6 +8752,8 @@ css.textContent = `
   .cv-l button.cur{border-color:var(--pm);box-shadow:inset 3px 0 0 var(--pm)}
   .cv-l button small{color:var(--ink-faint);margin-left:6px}
   .cv-l .note{color:var(--ink-dim);font-size:13px;margin:4px 2px 10px;line-height:1.45}
+  /* Masked without type=password: a password field makes Chrome read the page as a login and offer to save the FIND airport (Nic, 2026-12-08). */
+  input.mask{-webkit-text-security:disc;text-security:disc}
   #epCk{width:7.5em;text-transform:none}
   #epCk.ok{border-color:var(--list-accent)}
   #epCk.bad{border-color:var(--warn)}
@@ -8784,7 +8788,7 @@ if (window.efbShell) {
 /* ---- the chart key, on the Pads sheet beside the SimBrief Pilot ID ---- */
 const plan = document.querySelector('.ep-plan');
 const ki = document.createElement('input');
-ki.id = 'epCk'; ki.type = 'password'; ki.placeholder = 'Chart key'; ki.autocomplete = 'off';
+ki.id = 'epCk'; ki.type = 'text'; ki.className = 'mask'; ki.placeholder = 'Chart key'; ki.autocomplete = 'off';
 ki.setAttribute('autocapitalize', 'off'); ki.spellcheck = false; ki.value = bound.k;
 ki.title = 'Chart key — typed once on this tablet. Ask Neil.';
 const ckSlot = document.getElementById('slot-ck');      // ⚙ This tablet, on the Setup tab
