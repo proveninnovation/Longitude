@@ -736,8 +736,8 @@
   body.shell .titlebar h1{flex:0 1 auto;min-width:0}
   /* The title steps back: smaller, lighter and dimmer, so the page row carries the eye (Nic, 2026-11-28). */
   body.shell .titlebar h1{font-size:15px;font-weight:500;color:var(--ink-dim)}
-  /* Bright yellow, in a heavy condensed face (Nic, 2026-12-08). System fonts only: the page loads nothing from outside. */
-  body.shell .titlebar h1{font-family:Impact,'Arial Narrow Bold','Roboto Condensed','sans-serif-condensed',sans-serif;font-weight:700;font-size:20px;letter-spacing:1.5px;color:#ffe600}
+  /* Bright yellow, in a condensed face; Impact was too heavy (Nic, 2026-12-08). System fonts only: the page loads nothing from outside. */
+  body.shell .titlebar h1{font-family:'Bahnschrift SemiCondensed',Bahnschrift,'Roboto Condensed','sans-serif-condensed','Arial Narrow',sans-serif;font-weight:600;font-size:20px;letter-spacing:1.5px;color:#ffe600}
   .titlebar .ver{font-size:10px;padding:1px 6px;margin-left:-4px}   /* smaller (Nic, 2026-12-08) */
   body.shell main.wrap{padding-top:2px}
   body.shell section.tp{margin:0 0 14px}
@@ -1070,7 +1070,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v121</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v122</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
