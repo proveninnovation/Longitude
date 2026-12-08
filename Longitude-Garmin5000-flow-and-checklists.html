@@ -1066,7 +1066,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v116</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v117</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6857,7 +6857,9 @@ function draw(){
   /* Holding point (RigBridge 0.24.0, Nic 2026-12-08): the hold-short point MSFS has by the runway's start, where there is one. */
   const hold = useDb && has('hold') && !!rw.hold ? gBtn('Holding point', Object.assign({to: 'approach', leg: 'hold'}, rwyArg))
     : '<button type="button" class="fs-ctl" disabled title="' + (!has('hold') ? 'Needs RigBridge 0.24 on FS01' : !useDb ? 'Pick a runway first' : 'No taxiway meets the start of this runway in MSFS') + '">Holding point</button>';
-  const nudge = (d, label, cls) => fx('nudge', label, 'simctl', {op: 'nudge', d}, cls);
+  /* The pad works only with slew on (Nic, 2026-12-08); RigBridge 0.25.1 refuses it otherwise too. */
+  const nudge = (d, label, cls) => has('nudge') && !b.slew ? '<button type="button" class="' + cls + '" disabled title="Turn slew on first">' + label + '</button>'
+    : fx('nudge', label, 'simctl', {op: 'nudge', d}, cls);
   h += panel('position', '<div class="fs ps">' +
     lbl('Reference airport') + '<div class="ps-hd"><input data-in="icao" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ICAO" value="' + esc(pos.icao) + '">' +
       '<button type="button" class="fs-gry" data-posfind="1">Find</button>' +
