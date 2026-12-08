@@ -1066,7 +1066,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v118</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v119</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6751,7 +6751,7 @@ function draw(){
       '<div class="in-row"><div class="in-seg">' + rigBtn('menu', 'At the main menu: shut down') + '</div></div>' : '') +
     '<label class="in-note"><input type="checkbox" data-force="1"' + (get('c700-rig-force') === '1' ? ' checked' : '') + (rigOff ? ' disabled' : '') + '>' +
     '<span>Force-close MSFS after 3 min</span></label>' +
-    '<p class="in-note">' + (mine ? 'On the ground only.' : 'Only on the sim-key tablet.') + '</p></div>', true);
+    '<p class="in-note">' + (mine ? 'On the ground only.' : 'Only on the sim-key tablet.') + '</p></div>');   /* one column at every width: two left the status line alone on the left (Nic, 2026-12-08) */
 
   /* AIRCRAFT, laid out to Nic's mockup (2026-11-29, slide 2): quick start and chocks, park brake and external
      power, fuel, and pushback (moved here from Position). Teal sets on, orange sets off. A direction still
