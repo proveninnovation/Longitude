@@ -1066,7 +1066,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v105</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v106</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6607,7 +6607,7 @@ css.textContent = `
   /* A line between the time row and Apply, Apply a little lower, Clouds a little closer under it (Nic, 2026-12-01). */
   html body .ins .ev-apply{margin-top:26px;padding-top:16px;border-top:1px solid var(--line)}
   html body .ins .ev-apply + .fs-l{margin-top:12px}
-  html body .ins .ev-apply{grid-template-columns:1fr}   /* Apply and Live on lines of their own (Nic, 2026-12-08) */
+  html body .ins .ev-apply{grid-template-columns:1fr;gap:18px}   /* Apply and Live on lines of their own (Nic, 2026-12-08) */
   .ins .ev button{font-size:12.5px;line-height:1.15} .ins .ev button small{display:block;font-size:11px;font-weight:600;color:inherit;opacity:.85}
   .ins .fs button.ev-6a{background:#f2b705;color:#1b1b1b} .ins .fs button.ev-9a{background:#a9cbeb;color:#1b1b1b} .ins .fs button.ev-12{background:#0a9cc6}
   .ins .fs button.ev-3p{background:#4d8fd6} .ins .fs button.ev-6p{background:#24589a} .ins .fs button.ev-9p{background:#c4531f} .ins .fs button.ev-0{background:#000;border:1px solid var(--line)}
@@ -6800,7 +6800,7 @@ function draw(){
       TIMES.map(([l, hh, mm, c]) => btn(l, 'simctl', {op: 'time', h: hh, m: mm}, {cls: 'ev-t ' + c + ' ' + cur(nowHM === two(hh) + ':' + two(mm))})).join('') + '</div>' +
     /* Apply above the weather picks, and it stays in view while they scroll under it (Nic, 2026-12-01). */
     /* Live: back to real-world weather (ActiveSky's live mode, 2026-12-04). */
-    '<div class="fs-r ev-apply">' + fx('weather', 'Live weather', 'weather', {op: 'live'}, 'fs-ctl') + fx('weather', 'Apply weather', 'weather', wx, 'fs-go') + '</div>' +
+    '<div class="fs-r ev-apply">' + fx('weather', 'Live weather', 'weather', {op: 'live'}, 'fs-ctl') + fx('weather', 'Apply weather selected below', 'weather', wx, 'fs-go') + '</div>' +
     lbl('Clouds <span>select one</span>') + '<div class="fs-r fs-6">' + WC.map(([k, l]) => wsel('data-wxc', k, l, 'fs-ctl', wx.c === k)).join('') + '</div>' +
     lbl('Conditions <span>select any</span>') + '<div class="fs-r fs-3">' + WW.map(([k, l]) => wsel('data-wxw', k, l, wx.w.indexOf(k) >= 0 ? 'fs-tl' : 'fs-gry', wx.w.indexOf(k) >= 0)).join('') + '</div>' +
     lbl('Surface visibility') + '<div class="fs-r fs-5">' + WV.slice(0, 5).map(([k, l]) => wsel('data-wxv', k, l, 'fs-ctl', wx.v === k)).join('') + '</div>' +
