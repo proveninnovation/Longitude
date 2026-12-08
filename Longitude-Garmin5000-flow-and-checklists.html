@@ -1066,7 +1066,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v111</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v112</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6828,8 +6828,10 @@ function draw(){
   const legBtn = (leg, nm, label) => {
     /* Runway-list positions only (Nic, 2026-12-01: the marked-runway stand-in is gone). */
     const p = APPR[leg === 'lvec' || leg === 'rvec' ? 'vec' : nm], a = Object.assign({to: 'approach', leg, nm, ft: p[0], kt: p[1]}, rwyArg);
-    const ok = useDb && geo, ask = leg !== 'lvec' && leg !== 'rvec' && nm <= 10;
-    return '<button type="button" class="fs-ctl"' + (ok && !off() ? '' : ' disabled') + (ok ? '' : ' title="' + (has('airport') ? 'Pick a runway first' : 'Needs RigBridge 0.18 on FS01') + '"') +
+    /* Airborne positions only while airborne (Nic, 2026-12-08): the board's onGround must be false. A tablet rule only. */
+    const air = !!(board && b.onGround === false);
+    const ok = useDb && geo && air, ask = leg !== 'lvec' && leg !== 'rvec' && nm <= 10;
+    return '<button type="button" class="fs-ctl"' + (ok && !off() ? '' : ' disabled') + (ok ? '' : ' title="' + (!has('airport') ? 'Needs RigBridge 0.18 on FS01' : !useDb ? 'Pick a runway first' : !geo ? 'Needs a newer RigBridge on FS01' : 'Only while airborne') + '"') +
       ' data-pos="' + esc(JSON.stringify(a)) + '"' + (ask ? ' data-posask="1"' : '') + ' data-posl="' + esc(label) + '">' + nm + ' nm</button>';
   };
   const wnd = pos.wind;
