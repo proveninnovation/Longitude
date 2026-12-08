@@ -1066,7 +1066,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v101</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v102</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6564,6 +6564,8 @@ css.textContent = `
   .ins .ps-metar{margin:4px 0 0;font:12px ui-monospace,Consolas,monospace;color:var(--comm)}
   .ins .ps-box{height:200px;overflow:auto;background:#05070a;border:1px solid var(--line);border-radius:8px;padding:6px}
   .ins .ps-box::-webkit-scrollbar{width:22px} .ins .ps-box::-webkit-scrollbar-track{background:#0d1117;border-radius:8px} .ins .ps-box::-webkit-scrollbar-thumb{background:#3a4552;border-radius:8px;border:3px solid #0d1117;min-height:48px}   /* wide enough for a finger (Nic, 2026-12-08) */
+  .ins .ps-box.ps-pk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-content:start} .ins .ps-pk > :not(.ps-it){grid-column:1/-1}   /* three across, to see more at a glance (Nic, 2026-12-08) */
+  html body .ins .ps-box.ps-pk button.ps-it{margin:0;min-height:40px;padding:2px 6px;font-size:13px;line-height:1.15;white-space:normal;overflow:hidden;text-overflow:clip;text-align:center}
   .ins .ps-box button.ps-it{display:block;width:100%;min-height:42px;margin:0 0 4px;text-align:left;padding:4px 10px;background:#1b2129;border:0;color:var(--ink);font:600 15px system-ui,sans-serif;text-transform:none;letter-spacing:0}
   .ins .ps-box button.ps-it small{display:block;font-size:12px;color:var(--ink-dim);font-weight:500} .ins .ps-box button.ps-it small b{color:var(--warn)}
   .ins .ps-box button.ps-it.in-cur{background:#1f7fae}
@@ -6833,7 +6835,7 @@ function draw(){
   const rwyList = has('airport') && ap ? (ap.runways || []).map(r => '<button type="button" class="ps-it' + (pos.rwy === r.id ? ' in-cur' : '') + '" data-posrwy="' + esc(r.id) + '"><b>' + esc(r.id) + '</b> ' +
       '<span class="ps-h">' + String(Math.round(r.hdg)).padStart(3, '0') + '°</span>' + comp(r) + '</button>').join('') || '<p class="ps-e">No runways found.</p>'
     : '<p class="ps-e">' + (has('airport') ? 'Find an airport to list its runways.' : 'The runway list needs RigBridge 0.18 on FS01.') + '</p>';
-  const parkList = has('airport') && ap && (ap.parking || []).length ? ap.parking.map(p => '<button type="button" class="ps-it' + (pos.park === p.id ? ' in-cur' : '') + '" data-pospark="' + esc(p.id) + '">' + esc(p.name || p.id) + '</button>').join('')
+  const parkList = has('airport') && ap && (ap.parking || []).length ? ap.parking.map(p => '<button type="button" class="ps-it' + (pos.park === p.id ? ' in-cur' : '') + '" title="' + esc(p.name || p.id) + '" data-pospark="' + esc(p.id) + '">' + esc(p.name || p.id) + '</button>').join('')
     /* MSFS's own stands through SimConnect (RigBridge 0.21, Nic 2026-12-02): the bridge says why when it has none. */
     : '<p class="ps-e">' + (!has('airport') || (ap && !ap.parkingErr) ? 'The parking list needs RigBridge 0.21 on FS01.' : !ap ? 'Find an airport to list its stands.' : esc(ap.parkingErr)) + '</p>';
   const parkSet = has('airport') && ap && pos.park ? btn('Set', 'move', {to: 'parking', icao: ap.icao, park: pos.park}, {cls: 'fs-ctl'}) : '<button type="button" class="fs-ctl" disabled>Set</button>';
@@ -6848,7 +6850,7 @@ function draw(){
       (pos.metar ? '<p class="ps-metar">' + esc(pos.metar) + '</p>' : pos.icao ? '<p class="ps-metar">' + esc(pos.mErr || 'No METAR yet.') + '</p>' : '') + '</div></div>' +
     '<div class="fs-pair ps-pair">' +
       '<div>' + lbl('Select runway') + '<div class="ps-box ps-tall">' + rwyList + '</div></div>' +
-      '<div>' + lbl('Select parking') + '<div class="ps-box">' + parkList + '</div><div class="fs-r ps-set">' + parkSet + '</div></div></div>' +
+      '<div>' + lbl('Select parking') + '<div class="ps-box ps-pk">' + parkList + '</div><div class="fs-r ps-set">' + parkSet + '</div></div></div>' +
     lbl('Set runway position' + (useDb ? ' <span>' + esc(ap.icao + ' ' + rw.id) + '</span>' : '')) +
     '<div class="ps-ap">' +
       /* Lined-up beside a runway drawn as on the slide: approach end at the bottom, landing up the page (Nic, 2026-11-29). */
