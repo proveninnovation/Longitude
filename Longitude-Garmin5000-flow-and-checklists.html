@@ -1066,7 +1066,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v103</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v104</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6502,6 +6502,8 @@ css.textContent = `
   .ins .in-sum .in-p{color:var(--warn)}
   /* Styled as the CHECKLISTS strip: no box, a line under it, the same tab type and current-tab marks (Nic, 2026-11-28). */
   .ins .in-tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:7px 0 8px;padding:0;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0}
+  /* Sub-tabs stay put under the header while the page scrolls (Nic, 2026-12-08). Opaque, so the page does not show through. */
+  html body .ins .in-tabs{position:sticky;top:calc(var(--hdr) - 10px);z-index:6;margin-top:0;background:linear-gradient(to bottom, rgba(255,255,255,.07), rgba(255,255,255,.025)),var(--bg)}
   .ins button.in-tab{height:50px;min-height:0;padding:0 2px 3px;border:0;border-radius:9px 9px 0 0;background:transparent;color:var(--ink-dim);box-shadow:none;
     font:700 10px/1.15 system-ui,-apple-system,sans-serif;letter-spacing:.05em;text-transform:uppercase;position:relative}
   .ins button.in-tab:active{transform:none}
@@ -6601,7 +6603,7 @@ css.textContent = `
   .ins .fs-pair{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
   .ins .fs-pair.ps-pair{grid-template-columns:.8fr 1.2fr}   /* runways 20% narrower, parking wider (Nic, 2026-12-08) */
   .ins .fs-6{grid-template-columns:repeat(6,1fr)} .ins .fs-7{grid-template-columns:repeat(7,1fr)} .ins .fs-8{grid-template-columns:repeat(8,1fr)}
-  .ins .ev-apply{position:sticky;top:calc(var(--hdr) - 10px);z-index:5;margin:22px -8px 0;padding:8px;background:var(--bg);box-shadow:0 6px 8px -6px rgba(0,0,0,.6)}
+  .ins .ev-apply{position:sticky;top:calc(var(--hdr) + 40px);z-index:5;margin:22px -8px 0;padding:8px;background:var(--bg);box-shadow:0 6px 8px -6px rgba(0,0,0,.6)}
   /* A line between the time row and Apply, Apply a little lower, Clouds a little closer under it (Nic, 2026-12-01). */
   html body .ins .ev-apply{margin-top:26px;padding-top:16px;border-top:1px solid var(--line)}
   html body .ins .ev-apply + .fs-l{margin-top:12px}
