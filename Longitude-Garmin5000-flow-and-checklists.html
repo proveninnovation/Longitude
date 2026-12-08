@@ -1066,7 +1066,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v117</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v118</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6775,7 +6775,7 @@ function draw(){
         plain('data-pbdir="' + d + '"', l + '<span class="fs-ar">' + ar + '</span>', 'fs-tl ' + cur(board && b.pushback === ({straight: 'straight', left: 'tailleft', right: 'tailright'})[d]))).join('') +
       btn('Stop', 'ground', {op: 'pushback', dir: 'stop'}, {cls: 'fs-cau'}) + '</div>' +
     '<p class="in-note">Fuel is split evenly between the wing tanks and works in flight. Park brake, external power and pushback: on the ground only.' +
-      (['chocks', 'quickstart', 'parkbrake', 'fuelfull'].some(c => !has(c)) ? ' Greyed: needs a newer RigBridge on FS01.' : '') + '</p></div>', true);
+      (['chocks', 'quickstart', 'parkbrake', 'fuelfull'].some(c => !has(c)) ? ' Greyed: needs a newer RigBridge on FS01.' : '') + '</p></div>');   /* one block, so full width, not half (Nic, 2026-12-08) */
 
   /* ENVIRO, laid out to Nic's mockup (2026-11-29, slide 3). Time of day: fixed times (Nic, C1), each its own
      colour. Weather: chosen on the tablet, then sent as one with Apply; greyed until the bridge offers "weather". */
