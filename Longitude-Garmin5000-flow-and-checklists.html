@@ -1066,7 +1066,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v115</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v116</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -7154,7 +7154,7 @@ pg.addEventListener('click', e => {
         paint(); return;
       }
       /* From the ground into the air: ask first (Nic, 2026-12-08). Takes the place of the 10 nm flaps-and-gear ask. */
-      if (board && board.onGround === true) { posAsk = {label: t.dataset.posl || 'Set position', args: a, warn: 'First ensure parking brake is OFF and landing gear lever is UP'}; paint(); return; }
+      if (board && board.onGround === true) { posAsk = {label: t.dataset.posl || 'Set position', args: a, warn: 'First ensure parking brake is OFF and landing gear lever is UP' + (t.dataset.posask ? ', and set flaps' : '')}; paint(); return; }
       if (t.dataset.posask) { posAsk = {label: t.dataset.posl || 'Set position', args: a}; paint(); return; }
       send('move', a);
     })();
