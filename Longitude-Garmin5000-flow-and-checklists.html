@@ -1070,7 +1070,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v125</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v126</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6554,6 +6554,9 @@ css.textContent = `
   .ins .fs button.fs-cau{background:#c8641f} .ins .fs button.fs-dng{background:#b32424} .ins .fs button.fs-tl{background:#1d9a94} .ins .fs button.fs-gry{background:#5b6068}
   .ins .fs > .in-note{margin-top:18px}
   .ins .an .in-ro{margin-bottom:10px}
+  /* The seven figures always on one row, nothing spilling out (Nic, 2026-12-08): the value shrinks with the screen, the label may take two lines. */
+  .ins .an .in-ro{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px} .ins .an .in-ro > div{min-width:0;padding:6px 4px;text-align:center;overflow:hidden}
+  .ins .an .in-ro b{font-size:clamp(14px,2.6vw,22px);white-space:nowrap} .ins .an .in-ro span{display:block;font-size:10px;letter-spacing:.02em;line-height:1.15}
   .ins .an-c{margin:10px 0 0;background:#05070a;border:1px solid var(--line);border-radius:8px;padding:6px 8px 2px}
   .ins .an-h{font:700 12px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-dim)} .ins .an-h span{margin-left:10px;letter-spacing:0;text-transform:none}
   .ins svg.an-ch{display:block;width:100%;height:auto}
