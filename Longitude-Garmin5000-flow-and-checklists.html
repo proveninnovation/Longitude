@@ -1066,7 +1066,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v107</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v108</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6840,7 +6840,11 @@ function draw(){
   const rwyList = has('airport') && ap ? (ap.runways || []).map(r => '<button type="button" class="ps-it' + (pos.rwy === r.id ? ' in-cur' : '') + '" data-posrwy="' + esc(r.id) + '"><b>' + esc(r.id) + '</b> ' +
       '<span class="ps-h">' + String(Math.round(r.hdg)).padStart(3, '0') + '°</span>' + comp(r) + '</button>').join('') || '<p class="ps-e">No runways found.</p>'
     : '<p class="ps-e">' + (has('airport') ? 'Find an airport to list its runways.' : 'The runway list needs RigBridge 0.18 on FS01.') + '</p>';
-  const parkList = has('airport') && ap && (ap.parking || []).length ? ap.parking.map(p => '<button type="button" class="ps-it' + (pos.park === p.id ? ' in-cur' : '') + '" title="' + esc(p.name || p.id) + '" data-pospark="' + esc(p.id) + '">' + esc(p.name || p.id) + '</button>').join('')
+  /* Gates, then stands, then parking, then the rest (docks, cargo, military), by the name the bridge gives; within each,
+     the bridge's own order, numbers in sequence (Nic, 2026-12-08). */
+  const parkRank = p => { const s = String(p.name || p.id || ''); return /^gate\b/i.test(s) ? 0 : /^stand\b/i.test(s) ? 1 : /parking/i.test(s) ? 2 : 3; };
+  const parkOrder = a => a.map((p, i) => [p, i]).sort((x, y) => parkRank(x[0]) - parkRank(y[0]) || x[1] - y[1]).map(x => x[0]);
+  const parkList = has('airport') && ap && (ap.parking || []).length ? parkOrder(ap.parking).map(p => '<button type="button" class="ps-it' + (pos.park === p.id ? ' in-cur' : '') + '" title="' + esc(p.name || p.id) + '" data-pospark="' + esc(p.id) + '">' + esc(p.name || p.id) + '</button>').join('')
     /* MSFS's own stands through SimConnect (RigBridge 0.21, Nic 2026-12-02): the bridge says why when it has none. */
     : '<p class="ps-e">' + (!has('airport') || (ap && !ap.parkingErr) ? 'The parking list needs RigBridge 0.21 on FS01.' : !ap ? 'Find an airport to list its stands.' : esc(ap.parkingErr)) + '</p>';
   const parkSet = has('airport') && ap && pos.park ? btn('Set', 'move', {to: 'parking', icao: ap.icao, park: pos.park}, {cls: 'fs-ctl'}) : '<button type="button" class="fs-ctl" disabled>Set</button>';
@@ -7059,6 +7063,9 @@ function btnArm(f, k, label){
 
 /* A board can come from any tablet in the room, so its shape is checked before draw() reads it:
    lists must be lists of objects and the rate a number, or a crafted board could inject markup. */
+/* Only a board is a board. The airport and landing reads are relayed like actions and arrive the same way, but
+   carry no caps; taken as the board they greyed POSITION's lists until the next poll, 10 s on (Nic, 2026-12-08). */
+const NOT_BOARD = ['airport', 'landing'];
 function clean(x){
   if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
   const objs = a => Array.isArray(a) ? a.filter(o => o && typeof o === 'object' && !Array.isArray(o)) : [];
@@ -7069,7 +7076,7 @@ function clean(x){
   });
 }
 function took(r, verb){
-  const nb = r && r.ok ? clean(r.result) : null;
+  const nb = r && r.ok && NOT_BOARD.indexOf(verb) < 0 ? clean(r.result) : null;
   if (nb) { board = nb; boardAt = Date.now(); posRetry(); }
   if (verb !== 'instructor') last = {ok: !!(r && r.ok), at: Date.now(), line: r && r.ok ? (r.result && r.result.did ? cap(r.result.did) : 'Done.') : 'Not done: ' + ((r && r.error) || 'no answer')};
 }
@@ -7176,9 +7183,9 @@ pg.addEventListener('click', e => {
 /* Another tablet's action: its board reaches here through the room. */
 window.addEventListener('efb-instructor', e => {
   const v = e.detail || {};
-  const nb = v.ok ? clean(v.board) : null;
+  const nb = v.ok && NOT_BOARD.indexOf(v.verb) < 0 ? clean(v.board) : null;
   if (nb) { board = nb; boardAt = Date.now(); posRetry(); }
-  if (v.verb && v.verb !== 'instructor') last = {ok: !!v.ok, at: v.at || Date.now(),
+  if (v.verb && v.verb !== 'instructor' && NOT_BOARD.indexOf(v.verb) < 0) last = {ok: !!v.ok, at: v.at || Date.now(),
     line: (v.ok ? (v.board && v.board.did ? cap(v.board.did) : 'Done.') : 'Not done: ' + (v.error || 'refused'))};
   if (!busy) paint();
 });
