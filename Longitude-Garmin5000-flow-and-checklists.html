@@ -1066,7 +1066,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v109</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v110</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6588,11 +6588,11 @@ css.textContent = `
   .ins .ps-ap .ps-h{white-space:nowrap;justify-self:center;width:max-content}
   .ins .ps-lu{align-self:start;justify-self:end;margin-top:24px;margin-right:-98px}   /* hard by the runway (Nic, 2026-11-29) */ .ins .ps-lu button{width:150px;min-height:60px} .ins .ps-rw svg{display:block;width:92px;height:auto}
   .ins .ps-h{font:700 11.5px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim);text-align:center;margin-top:6px}
-  .ins .ps-h span{color:#c04fc0;font-size:16px}
+  .ins .ps-h span{color:#c04fc0;font-size:32px;line-height:0;vertical-align:-.12em}   /* arrows twice as long, heading no taller (Nic, 2026-12-08) */
   .ins .ps-sp{height:80px}
   .ins .ps-set{margin-top:8px;grid-template-columns:180px;justify-content:center}   /* narrower (Nic, 2026-11-29) */
   /* SET lower, and the runway list ends level with it (Nic, 2026-12-01): 200 + 8 + 40. */
-  .ins .ps-set button{min-height:40px;height:40px;padding:0} .ins .ps-box.ps-tall{height:248px;box-sizing:border-box} .ins .ps-up{color:#c04fc0;font-size:30px;text-align:center;align-self:center}
+  .ins .ps-set button{min-height:40px;height:40px;padding:0} .ins .ps-box.ps-tall{height:248px;box-sizing:border-box} .ins .ps-up{color:#c04fc0;font-size:60px;line-height:1;text-align:center;align-self:center}
   .ins .ps-pkh{position:relative} html body .ins .ps-pkh .ps-set{position:absolute;right:0;bottom:-4px;margin:0;grid-template-columns:150px} html body .ins .ps-pkh .ps-set button{min-height:34px;height:34px}   /* Set beside the heading, box as tall as the runways (Nic, 2026-12-08) */
   .ins .ps-sl{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:start}
   .ins .ps-so{display:grid;gap:8px}
