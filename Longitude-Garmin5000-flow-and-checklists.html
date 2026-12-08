@@ -1070,7 +1070,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v126</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v127</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6809,7 +6809,7 @@ function draw(){
       TIMES.map(([l, hh, mm, c]) => btn(l, 'simctl', {op: 'time', h: hh, m: mm}, {cls: 'ev-t ' + c + ' ' + cur(nowHM === two(hh) + ':' + two(mm))})).join('') + '</div>' +
     /* Apply above the weather picks, and it stays in view while they scroll under it (Nic, 2026-12-01). */
     /* Live: back to real-world weather (ActiveSky's live mode, 2026-12-04). */
-    '<div class="fs-r ev-apply">' + lbl('Weather') + fx('weather', 'Live weather', 'weather', {op: 'live'}, 'fs-ctl') + fx('weather', 'Apply weather selected below', 'weather', wx, 'fs-go') + '</div>' +
+    '<div class="fs-r ev-apply">' + lbl('Weather') + fx('weather', 'Live weather', 'weather', {op: 'live'}, 'fs-ctl ' + cur(wxMode === 'live')) + fx('weather', 'Apply weather selected below', 'weather', wx, 'fs-go ' + cur(wxMode === 'set')) + '</div>' +
     lbl('Clouds <span>select one</span>') + '<div class="fs-r fs-6">' + WC.map(([k, l]) => wsel('data-wxc', k, l, 'fs-ctl', wx.c === k)).join('') + '</div>' +
     lbl('Conditions <span>select any</span>') + '<div class="fs-r fs-3">' + WW.map(([k, l]) => wsel('data-wxw', k, l, wx.w.indexOf(k) >= 0 ? 'fs-tl' : 'fs-gry', wx.w.indexOf(k) >= 0)).join('') + '</div>' +
     lbl('Surface visibility') + '<div class="fs-r fs-5">' + WV.slice(0, 5).map(([k, l]) => wsel('data-wxv', k, l, 'fs-ctl', wx.v === k)).join('') + '</div>' +
@@ -7093,7 +7093,12 @@ function clean(x){
     rate: typeof x.rate === 'number' && isFinite(x.rate) ? x.rate : 1,
   });
 }
+/* Which weather is on, Live or the applied picks (Nic, 2026-12-08). The bridge doesn't report ActiveSky's mode, so this is the
+   last Live or Apply that went through, from this tablet or the other one; kept across reloads. A change made in ActiveSky itself isn't seen. */
+let wxMode = (() => { try { return localStorage.getItem('efb-wxmode') || ''; } catch(_){ return ''; } })();
+const noteWx = did => { const d = String(did || ''); const m = /^weather: live/.test(d) ? 'live' : /^weather set:/.test(d) ? 'set' : ''; if (!m) return; wxMode = m; try { localStorage.setItem('efb-wxmode', m); } catch(_){} };
 function took(r, verb){
+  if (r && r.ok && verb === 'weather' && r.result) noteWx(r.result.did);
   const nb = r && r.ok && NOT_BOARD.indexOf(verb) < 0 ? clean(r.result) : null;
   if (nb) { board = nb; boardAt = Date.now(); posRetry(); }
   if (verb !== 'instructor') last = {ok: !!(r && r.ok), at: Date.now(), line: r && r.ok ? (r.result && r.result.did ? cap(r.result.did) : 'Done.') : 'Not done: ' + ((r && r.error) || 'no answer')};
@@ -7209,6 +7214,7 @@ window.addEventListener('efb-instructor', e => {
   const v = e.detail || {};
   const nb = v.ok && NOT_BOARD.indexOf(v.verb) < 0 ? clean(v.board) : null;
   if (nb) { board = nb; boardAt = Date.now(); posRetry(); }
+  if (v.ok && v.verb === 'weather' && v.board) noteWx(v.board.did);
   if (v.verb && v.verb !== 'instructor' && NOT_BOARD.indexOf(v.verb) < 0) last = {ok: !!v.ok, at: v.at || Date.now(),
     line: (v.ok ? (v.board && v.board.did ? cap(v.board.did) : 'Done.') : 'Not done: ' + (v.error || 'refused'))};
   if (!busy) paint();
