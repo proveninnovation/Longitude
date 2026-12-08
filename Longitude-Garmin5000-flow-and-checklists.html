@@ -1066,7 +1066,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v114</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v115</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6828,11 +6828,10 @@ function draw(){
   const legBtn = (leg, nm, label) => {
     /* Runway-list positions only (Nic, 2026-12-01: the marked-runway stand-in is gone). */
     const p = APPR[leg === 'lvec' || leg === 'rvec' ? 'vec' : nm], a = Object.assign({to: 'approach', leg, nm, ft: p[0], kt: p[1]}, rwyArg);
-    /* From the ground only when the bridge sets the throttles with the move, so it keeps flying (cap "thrust",
-       RigBridge 0.24.1); with an older bridge, only while airborne (Nic, 2026-12-08). A tablet rule only. */
-    const air = !!(board && b.onGround === false) || has('thrust');
-    const ok = useDb && geo && air, ask = leg !== 'lvec' && leg !== 'rvec' && nm <= 10;
-    return '<button type="button" class="fs-ctl"' + (ok && !off() ? '' : ' disabled') + (ok ? '' : ' title="' + (!has('airport') ? 'Needs RigBridge 0.18 on FS01' : !useDb ? 'Pick a runway first' : !geo ? 'Needs a newer RigBridge on FS01' : 'From the ground needs RigBridge 0.24.1 on FS01') + '"') +
+    /* Active on the ground or in the air (Nic, 2026-12-08, his second thoughts on the two rules before): from the
+       ground, the click asks first (parking brake off, gear up). RigBridge 0.24.1 sets the throttles with the move. */
+    const ok = useDb && geo, ask = leg !== 'lvec' && leg !== 'rvec' && nm <= 10;
+    return '<button type="button" class="fs-ctl"' + (ok && !off() ? '' : ' disabled') + (ok ? '' : ' title="' + (!has('airport') ? 'Needs RigBridge 0.18 on FS01' : !useDb ? 'Pick a runway first' : 'Needs a newer RigBridge on FS01') + '"') +
       ' data-pos="' + esc(JSON.stringify(a)) + '"' + (ask ? ' data-posask="1"' : '') + ' data-posl="' + esc(label) + '">' + nm + ' nm</button>';
   };
   const wnd = pos.wind;
@@ -6850,16 +6849,14 @@ function draw(){
   const parkList = has('airport') && ap && (ap.parking || []).length ? parkOrder(ap.parking).map(p => '<button type="button" class="ps-it' + (pos.park === p.id ? ' in-cur' : '') + '" title="' + esc(p.name || p.id) + '" data-pospark="' + esc(p.id) + '">' + esc(p.name || p.id) + '</button>').join('')
     /* MSFS's own stands through SimConnect (RigBridge 0.21, Nic 2026-12-02): the bridge says why when it has none. */
     : '<p class="ps-e">' + (!has('airport') || (ap && !ap.parkingErr) ? 'The parking list needs RigBridge 0.21 on FS01.' : !ap ? 'Find an airport to list its stands.' : esc(ap.parkingErr)) + '</p>';
-  const parkSet = has('airport') && ap && pos.park ? btn('Set', 'move', {to: 'parking', icao: ap.icao, park: pos.park}, {cls: 'fs-ctl'}) : '<button type="button" class="fs-ctl" disabled>Set</button>';
-  /* Lined-up and Holding point only from the ground (Nic, 2026-12-08): the board's onGround must say so. Greyed in the
-     air, and before any board has arrived. The bridge itself doesn't check; this tablet rule is the gate. */
-  const ground = !!(board && b.onGround === true) || has('groundidle');   /* from the air too once the bridge idles the throttles and stops the aircraft (RigBridge 0.24.2) */
-  const lineup = useDb && ground ? btn('Lined-up', 'move', Object.assign({to: 'approach', leg: 'lineup'}, rwyArg), {cls: 'fs-ctl'})
-    : '<button type="button" class="fs-ctl" disabled' + (useDb ? ' title="From the air needs RigBridge 0.24.2 on FS01"' : '') + '>Lined-up</button>';
+  /* The ground positions (parking Set, Lined-up, Holding point): active on the ground or in the air (Nic, 2026-12-08).
+     From the air, the click asks first (parking brake on, gear down). RigBridge 0.24.2 idles and stops the aircraft. */
+  const gBtn = (label, args) => '<button type="button" class="fs-ctl" data-posg="' + esc(JSON.stringify(args)) + '" data-posl="' + esc(label) + '"' + (off() ? ' disabled' : '') + '>' + label + '</button>';
+  const parkSet = has('airport') && ap && pos.park ? gBtn('Set', {to: 'parking', icao: ap.icao, park: pos.park}) : '<button type="button" class="fs-ctl" disabled>Set</button>';
+  const lineup = useDb ? gBtn('Lined-up', Object.assign({to: 'approach', leg: 'lineup'}, rwyArg)) : '<button type="button" class="fs-ctl" disabled>Lined-up</button>';
   /* Holding point (RigBridge 0.24.0, Nic 2026-12-08): the hold-short point MSFS has by the runway's start, where there is one. */
-  const holdOk = useDb && has('hold') && !!rw.hold && ground;
-  const hold = holdOk ? btn('Holding point', 'move', Object.assign({to: 'approach', leg: 'hold'}, rwyArg), {cls: 'fs-ctl'})
-    : '<button type="button" class="fs-ctl" disabled title="' + (!has('hold') ? 'Needs RigBridge 0.24 on FS01' : !useDb ? 'Pick a runway first' : !rw.hold ? 'No taxiway meets the start of this runway in MSFS' : 'From the air needs RigBridge 0.24.2 on FS01') + '">Holding point</button>';
+  const hold = useDb && has('hold') && !!rw.hold ? gBtn('Holding point', Object.assign({to: 'approach', leg: 'hold'}, rwyArg))
+    : '<button type="button" class="fs-ctl" disabled title="' + (!has('hold') ? 'Needs RigBridge 0.24 on FS01' : !useDb ? 'Pick a runway first' : 'No taxiway meets the start of this runway in MSFS') + '">Holding point</button>';
   const nudge = (d, label, cls) => fx('nudge', label, 'simctl', {op: 'nudge', d}, cls);
   h += panel('position', '<div class="fs ps">' +
     lbl('Reference airport') + '<div class="ps-hd"><input data-in="icao" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ICAO" value="' + esc(pos.icao) + '">' +
@@ -6977,7 +6974,7 @@ function draw(){
   if (posAsk && tab === 'position') {
     h += '<div class="pb-scrim"><div class="pb-dlg" role="dialog" aria-label="Set position">' +
       '<p class="pb-dir">' + esc(posAsk.label) + '</p>' +
-      '<p class="pb-warn" style="font-size:22px">Configure flaps and gear first, then press SET when ready</p>' +
+      '<p class="pb-warn" style="font-size:22px">' + esc(posAsk.warn || 'Configure flaps and gear first, then press SET when ready') + '</p>' +
       '<div class="fs"><div class="fs-r">' + btn('Set', 'move', posAsk.args, {attrs: 'data-posgo="1"', cls: 'fs-go'}) + '</div></div>' +
       '<button type="button" class="pb-x" data-posx="1">Cancel</button></div></div>';
   }
@@ -7156,10 +7153,16 @@ pg.addEventListener('click', e => {
         posEng = eng ? (eng.some(Boolean) ? 'Only one engine is running.' : 'The engines aren’t running.') : 'The sim PC couldn’t say whether the engines are running.';
         paint(); return;
       }
+      /* From the ground into the air: ask first (Nic, 2026-12-08). Takes the place of the 10 nm flaps-and-gear ask. */
+      if (board && board.onGround === true) { posAsk = {label: t.dataset.posl || 'Set position', args: a, warn: 'First ensure parking brake is OFF and landing gear lever is UP'}; paint(); return; }
       if (t.dataset.posask) { posAsk = {label: t.dataset.posl || 'Set position', args: a}; paint(); return; }
       send('move', a);
     })();
     return; }
+  /* A ground position (parking Set, Lined-up, Holding point): from the air, ask first (Nic, 2026-12-08). */
+  if (t.dataset.posg) { let a = {}; try { a = JSON.parse(t.dataset.posg); } catch(_){ return; }
+    if (board && board.onGround === false) { posAsk = {label: t.dataset.posl || 'Set position', args: a, warn: 'First ensure parking brake is ON and landing gear lever is DOWN'}; paint(); return; }
+    send('move', a); return; }
   if (t.dataset.posengx) { posEng = ''; paint(); return; }  if (t.dataset.posx) { posAsk = null; paint(); return; }
   if (t.dataset.posgo) posAsk = null;                                // and on to data-v, which sends it
   if (t.dataset.wxc) { wx.c = t.dataset.wxc; wxSave(); paint(); return; }
