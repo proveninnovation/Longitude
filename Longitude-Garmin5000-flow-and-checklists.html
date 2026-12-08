@@ -728,7 +728,7 @@
   .hclock{display:flex;flex:0 0 auto;
     font:600 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;
     color:var(--ink-dim);white-space:nowrap}
-  .hclock{margin-left:auto} .hclock + .sh-ro{margin-left:0} .ep-cs + .sh-ro{margin-left:0}
+  .hclock{margin-left:auto} .hclock + .sh-ro{margin-left:0} #pos + .sh-ro{margin-left:0}
   .hclock .sep{margin:0 .5em;color:var(--ink-faint)}
   .hclock .u{color:var(--ink-faint);margin-left:.25em;font-weight:400}
   body.shell #jump, body.shell #sheet, body.shell #reset, body.shell #theme{display:none}
@@ -1070,7 +1070,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v124</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v125</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -4469,7 +4469,7 @@ const csHdr = document.createElement('button');
 csHdr.type = 'button'; csHdr.className = 'ep-cs'; csHdr.hidden = true;
 csHdr.title = 'Callsign filed in SimBrief — what VATSIM shows ATC. Tap for the clearance';
 ver.insertAdjacentElement('afterend', csHdr);   /* after the version, which sits by the title (Nic, 2026-12-08) */
-{ const r = document.getElementById('shRo'); if (r) csHdr.insertAdjacentElement('afterend', r); }   /* the CLR box beside the callsign (Nic, 2026-12-08) */
+{ const r = document.getElementById('shRo'), p = document.getElementById('pos'); if (r && p) p.insertAdjacentElement('afterend', r); }   /* callsign, phase, then the CLR box (Nic, 2026-12-08) */
 csHdr.addEventListener('click', () => { if (window.efbShell) window.efbShell.show('CLR'); });
 function renderCs(){
   const cs = (st.plan.cs || '').trim().toUpperCase();
