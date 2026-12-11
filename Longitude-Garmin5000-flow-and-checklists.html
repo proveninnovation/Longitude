@@ -1070,7 +1070,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v127</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v128</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6567,10 +6567,10 @@ css.textContent = `
   .ins .fl-sh{margin-top:16px;text-align:right} .ins .fl-dlg{text-align:left} .ins .fl-dlg .pb-dir,.ins .fl-dlg .pb-x{text-align:center} .ins .fl-dlg .pb-x{display:block;margin:12px auto 0}
   .ins .fs button.fs-red{background:#d42020} .ins .fs button.fs-arm{background:#ef8f2a}
   .ins .fs-4e{grid-template-columns:repeat(4,1fr)} .ins .fs-l .fs-bad{color:#ff5b5b}
-  .ins .ps-hd{display:grid;grid-template-columns:120px 96px 1fr;gap:8px;align-items:center}
+  .ins .ps-hd{display:grid;grid-template-columns:1fr 120px 96px;gap:8px;align-items:center}
   .ins .ps-hd > button{min-height:38px;height:38px;padding:0 8px;font-size:13px}
   .ins .ps-hd input{min-height:38px;height:38px;padding:0 6px;font:700 18px ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.1em;text-align:center;width:100%;box-sizing:border-box}
-  .ins .ps-id{padding-left:10px;color:var(--comm);font-size:17px;min-width:0} .ins .ps-id b{letter-spacing:.06em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ins .ps-id{color:var(--comm);font-size:17px;min-width:0} .ins .ps-id .ps-ic{font-family:ui-monospace,Consolas,monospace;margin-right:10px} .ins .ps-id b{letter-spacing:.06em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ins .ps-metar{margin:4px 0 0;font:12px ui-monospace,Consolas,monospace;color:var(--comm)}
   .ins .ps-box{height:200px;overflow:auto;background:#05070a;border:1px solid var(--line);border-radius:8px;padding:6px}
   .ins .ps-box::-webkit-scrollbar{width:22px} .ins .ps-box::-webkit-scrollbar-track{background:#0d1117;border-radius:8px} .ins .ps-box::-webkit-scrollbar-thumb{background:#3a4552;border-radius:8px;border:3px solid #0d1117;min-height:48px}   /* wide enough for a finger (Nic, 2026-12-08) */
@@ -6591,21 +6591,21 @@ css.textContent = `
   .ins .ps-e{margin:10px;color:var(--ink-dim);font-size:14px;line-height:1.4} .ins .ps-e b{color:var(--ink);font-size:20px}
   .ins .ps-box button.ps-mk{margin:4px 10px;min-height:40px;font-size:12px;background:#2a3038}
   .ins .ps-ap{display:grid;grid-template-columns:repeat(3,92px);justify-content:center;gap:8px 110px;align-items:end}
-  .ins .ps-c{display:grid;gap:8px} .ins .ps-c button{min-height:80px;padding:0}
+  .ins .ps-c{display:grid;gap:8px} .ins .ps-c button{min-height:48px;height:48px;padding:0}   /* shorter, to cut the page height (Nic, 2026-12-11) */
   .ins .ps-ap > .ps-c:not(.ps-lu){grid-template-columns:92px}
   .ins .ps-ap .ps-h{white-space:nowrap;justify-self:center;width:max-content}
-  .ins .ps-lu{align-self:start;justify-self:end;margin-top:24px;margin-right:-98px}   /* hard by the runway (Nic, 2026-11-29) */ .ins .ps-lu button{width:150px;min-height:60px} .ins .ps-rw svg{display:block;width:92px;height:auto}
+  .ins .ps-lu{align-self:start;justify-self:end;margin-top:24px;margin-right:-98px}   /* hard by the runway (Nic, 2026-11-29) */ .ins .ps-lu button{width:150px;min-height:44px;height:44px} .ins .ps-rw svg{display:block;width:92px;height:auto}
   .ins .ps-h{font:700 11.5px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim);text-align:center;margin-top:6px}
   .ins .ps-h span{color:#c04fc0;font-size:32px;line-height:0;vertical-align:-.12em}   /* arrows twice as long, heading no taller (Nic, 2026-12-08) */
-  .ins .ps-sp{height:80px}
+  .ins .ps-sp{height:48px}   /* one button high, so the base rows line up with final's */
   .ins .ps-set{margin-top:8px;grid-template-columns:180px;justify-content:center}   /* narrower (Nic, 2026-11-29) */
   /* SET lower, and the runway list ends level with it (Nic, 2026-12-01): 200 + 8 + 40. */
-  .ins .ps-set button{min-height:40px;height:40px;padding:0} .ins .ps-box.ps-tall{height:248px;box-sizing:border-box} .ins .ps-up{color:#c04fc0;font-size:60px;line-height:1;text-align:center;align-self:center}
+  .ins .ps-set button{min-height:40px;height:40px;padding:0} .ins .ps-box.ps-tall{height:184px;box-sizing:border-box}   /* shorter, to cut the page height (Nic, 2026-12-11) */ .ins .ps-up{color:#c04fc0;font-size:60px;line-height:1;text-align:center;align-self:center}
   .ins .ps-pkh{position:relative} html body .ins .ps-pkh .ps-set{position:absolute;right:0;bottom:-4px;margin:0;grid-template-columns:150px} html body .ins .ps-pkh .ps-set button{min-height:34px;height:34px}   /* Set beside the heading, box as tall as the runways (Nic, 2026-12-08) */
   .ins .ps-sl{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:start}
-  .ins .ps-so{display:grid;gap:8px}
+  .ins .ps-so{display:grid;gap:8px} html body .ins .ps-so button{min-height:52px;height:52px}   /* as the pad (Nic, 2026-12-11) */
   .ins .ps-pad{display:grid;grid-template-columns:repeat(3,92px);justify-content:center;gap:10px 18px}   /* tiles like the runway positions (Nic, 2026-11-29) */
-  .ins .ps-pad button{min-height:80px;padding:2px;font-size:12px;line-height:1.15}
+  .ins .ps-pad button{min-height:52px;height:52px;padding:2px;font-size:12px;line-height:1.15}
   .ins .ps-pl{font-size:44px;color:var(--ink-dim);display:flex;align-items:center;justify-content:center;transform:rotate(-90deg)}
   .ins .fs > .fs-l:first-child{margin-top:0}
   .ins .fs-pair{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
@@ -6616,15 +6616,29 @@ css.textContent = `
   html body .ins .ev-apply{margin-top:26px;padding-top:16px;border-top:1px solid var(--line)}
   html body .ins .ev-apply + .fs-l{margin-top:12px}
   html body .ins .ev-apply{grid-template-columns:1fr;gap:18px}   /* Apply and Live on lines of their own (Nic, 2026-12-08) */
+  html body .ins .ev-apply > .fs-go{margin-top:22px} .ins .ev-dn{font-size:22px;margin:0 18px;vertical-align:-.1em}   /* arrows to the picks below (Nic, 2026-12-11) */   /* more room between Live and Apply (Nic, 2026-12-11) */
   html body .ins .ev-apply > .fs-l{margin:0 2px -10px}   /* the WEATHER heading rides in the sticky bar (Nic, 2026-12-08) */
   .ins .ev button{font-size:12.5px;line-height:1.15} .ins .ev button small{display:block;font-size:11px;font-weight:600;color:inherit;opacity:.85}
   .ins .fs button.ev-6a{background:#f2b705;color:#1b1b1b} .ins .fs button.ev-9a{background:#a9cbeb;color:#1b1b1b} .ins .fs button.ev-12{background:#0a9cc6}
   .ins .fs button.ev-3p{background:#4d8fd6} .ins .fs button.ev-6p{background:#24589a} .ins .fs button.ev-9p{background:#c4531f} .ins .fs button.ev-0{background:#000;border:1px solid var(--line)}
   .ins .fs button.ev-cat{background:#24589a} .ins .fs button.ev-v0{background:#15355c}
-  .ins .ev-ring{position:relative;height:380px;margin:4px 0 0}
-  .ins .ev-ring button.ev-d{position:absolute;transform:translate(-50%,-50%);width:58px;min-height:38px;padding:0;background:#8d939b;color:#fff;font-size:14px}
-  .ins .ev-ring.ev-calm button.ev-d{opacity:.45}
-  .ins .ev-rose{position:absolute;left:50%;top:50%;width:120px;height:120px;transform:translate(-50%,-50%);color:var(--ink-dim)}
+  .ins .ev-wind{display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:center}
+  .ins .ev-spd{min-width:0}
+  .ins .ev-kt{color:var(--ink-dim);font:600 18px system-ui,sans-serif;text-align:center;margin-bottom:10px} .ins .ev-kt b{color:var(--ink);font:700 40px ui-monospace,Consolas,monospace}
+  .ins .ev-spd input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;touch-action:none;border:0;padding:0;box-shadow:none;outline:0}
+  .ins .ev-spd input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:#2a3038}
+  .ins .ev-spd input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;margin-top:-15px;border-radius:50%;background:#c04fc0;border:3px solid #fff}
+  .ins .ev-spd input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:#2a3038}
+  .ins .ev-spd input[type=range]::-moz-range-thumb{width:34px;height:34px;border-radius:50%;background:#c04fc0;border:3px solid #fff}
+  .ins .ev-sc{display:flex;justify-content:space-between;padding:0 14px;color:var(--ink-dim);font:600 13px system-ui,sans-serif}
+  .ins .ev-dial{width:300px;max-width:100%;margin:4px auto 0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+  .ins .ev-dial svg{display:block;width:100%;height:auto}
+  .ins .ev-dial .ev-face{fill:#05070a;stroke:var(--line);stroke-width:2}
+  .ins .ev-dial .ev-tk line{stroke:var(--ink-dim);stroke-width:2}
+  .ins .ev-dial .ev-nm text{fill:var(--ink-dim);font:600 15px system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
+  .ins .ev-dial .ev-arr line{stroke:#c04fc0;stroke-width:6;stroke-linecap:round} .ins .ev-dial .ev-arr path, .ins .ev-dial .ev-arr circle{fill:#c04fc0}
+  .ins .ev-dial .ev-rd{fill:var(--ink);font:700 30px ui-monospace,Consolas,monospace;text-anchor:middle}
+  .ins .ev-dial.ev-calm{opacity:.45}
   .ins .fs-fuel{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .ins .fs-fuel input{min-height:56px;font:700 20px system-ui,-apple-system,sans-serif;text-align:right;padding:0 12px;width:100%;box-sizing:border-box}
   .ins .fs button .fs-ar{display:block;font-size:24px;line-height:1;margin-top:2px}
@@ -6794,14 +6808,24 @@ function draw(){
   const WC = [['clear', 'None'], ['few', 'Few'], ['scattered', 'Scattered'], ['broken', 'Broken'], ['high', 'High-level'], ['overcast', 'Overcast']];
   const WW = [['rain', 'Rain'], ['snow', 'Snow'], ['storms', 'Storms']];
   const WV = [['clear', 'Clear'], ['10km', '10 km'], ['5km', '5 km'], ['2km', '2 km'], ['1km', '1 km'], ['cat1', 'CAT I<small>600 m</small>'], ['cat2', 'CAT II<small>350 m</small>'], ['cat3', 'CAT III<small>300 m</small>'], ['0m', '0 m']];
+  /* A RigBridge before 0.26 takes only these speeds, so Apply sends the nearest (Nic's slider, 2026-12-11). */
+  const OLDKT = [0, 5, 10, 15, 20, 30, 40];
+  const wxSend = !has('weather') || has('windkt') ? wx : Object.assign({}, wx, {kt: OLDKT.reduce((a, k) => Math.abs(k - wx.kt) < Math.abs(a - wx.kt) ? k : a, 0)});
   const wxLine = 'Clouds ' + String((WC.find(x => x[0] === wx.c) || ['', ''])[1]).toLowerCase() + (wx.w.length ? ' · ' + wx.w.map(w => (WW.find(x => x[0] === w) || ['', w])[1]).join(', ') : '') +
-    ' · ' + (WV.find(x => x[0] === wx.v) || ['', ''])[1].replace(/<small>.*<\/small>/, '') + ' · ' + (wx.kt ? String(wx.from).padStart(3, '0') + '° / ' + wx.kt + ' kt' : 'calm') +
+    ' · ' + (WV.find(x => x[0] === wx.v) || ['', ''])[1].replace(/<small>.*<\/small>/, '') + ' · ' + (wxSend.kt ? String(+wx.from || 360).padStart(3, '0') + '° / ' + wxSend.kt + ' kt' : 'calm') +
     (wx.t && wx.t !== 'none' ? ' · ' + wx.t + ' turbulence' : '');
   const WT = [['none', 'None'], ['light', 'Light'], ['moderate', 'Moderate'], ['severe', 'Severe']];
-  const ring = Array.from({length: 24}, (_, i) => i * 15).map(d => {
-    const r = d * Math.PI / 180, x = 50 + 44 * Math.sin(r), y = 50 - 41 * Math.cos(r);
-    return '<button type="button" class="ev-d' + (wx.from === d ? ' in-cur' : '') + '" data-wxf="' + d + '" style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%">' + d + '</button>';
-  }).join('');
+  /* One dial for the wind direction (Nic, 2026-12-11), in place of 24 buttons: tap or drag round it. The arrow blows in from
+     the direction picked; it snaps to 15°, the steps RigBridge's weather verb accepts. */
+  const pt = (d, r) => { const a = d * Math.PI / 180; return [(r * Math.sin(a)).toFixed(1), (-r * Math.cos(a)).toFixed(1)]; };
+  const ticks = Array.from({length: 24}, (_, i) => i * 15).map(d => { const [x1, y1] = pt(d, 100), [x2, y2] = pt(d, d % 90 ? 106 : 112);
+    return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/>'; }).join('');
+  const nums = Array.from({length: 12}, (_, i) => i * 30).map(d => { const [x, y] = pt(d, 124);
+    return '<text x="' + x + '" y="' + y + '">' + ({0: 'N', 90: 'E', 180: 'S', 270: 'W'}[d] || String(d).padStart(3, '0')) + '</text>'; }).join('');
+  const ring = '<div class="ev-dial' + (wx.kt ? '' : ' ev-calm') + '" data-wxdial="1"><svg viewBox="-140 -140 280 280">' +
+    '<circle r="100" class="ev-face"/><g class="ev-tk">' + ticks + '</g><g class="ev-nm">' + nums + '</g>' +
+    '<g class="ev-arr" transform="rotate(' + (+wx.from || 0) + ')"><line x1="0" y1="-96" x2="0" y2="-40"/><path d="M-11-44 0-24 11-44Z"/><circle cy="-96" r="6"/></g>' +
+    '<text class="ev-rd" y="10">' + String((+wx.from || 0) || 360).padStart(3, '0') + '°</text></svg></div>';
   h += panel('enviro', '<div class="fs ev">' +
     lbl('Time of day' + (nowHM ? ' <span>' + esc(nowHM) + ' local</span>' : '')) + '<div class="fs-r fs-8">' +
       /* Now: the real time of day where the aircraft is, worked out by the bridge (Nic, 2026-12-01; RigBridge 0.19). */
@@ -6809,14 +6833,17 @@ function draw(){
       TIMES.map(([l, hh, mm, c]) => btn(l, 'simctl', {op: 'time', h: hh, m: mm}, {cls: 'ev-t ' + c + ' ' + cur(nowHM === two(hh) + ':' + two(mm))})).join('') + '</div>' +
     /* Apply above the weather picks, and it stays in view while they scroll under it (Nic, 2026-12-01). */
     /* Live: back to real-world weather (ActiveSky's live mode, 2026-12-04). */
-    '<div class="fs-r ev-apply">' + lbl('Weather') + fx('weather', 'Live weather', 'weather', {op: 'live'}, 'fs-ctl ' + cur(wxMode === 'live')) + fx('weather', 'Apply weather selected below', 'weather', wx, 'fs-go ' + cur(wxMode === 'set')) + '</div>' +
+    '<div class="fs-r ev-apply">' + lbl('Weather') + fx('weather', 'Live weather', 'weather', {op: 'live'}, 'fs-ctl ' + cur(wxMode === 'live')) + fx('weather', '<span class="ev-dn">↓</span>Apply weather selected below<span class="ev-dn">↓</span>', 'weather', wxSend, 'fs-go ' + cur(wxMode === 'set')) + '</div>' +
     lbl('Clouds <span>select one</span>') + '<div class="fs-r fs-6">' + WC.map(([k, l]) => wsel('data-wxc', k, l, 'fs-ctl', wx.c === k)).join('') + '</div>' +
     lbl('Conditions <span>select any</span>') + '<div class="fs-r fs-3">' + WW.map(([k, l]) => wsel('data-wxw', k, l, wx.w.indexOf(k) >= 0 ? 'fs-tl' : 'fs-gry', wx.w.indexOf(k) >= 0)).join('') + '</div>' +
     lbl('Surface visibility') + '<div class="fs-r fs-5">' + WV.slice(0, 5).map(([k, l]) => wsel('data-wxv', k, l, 'fs-ctl', wx.v === k)).join('') + '</div>' +
       '<div class="fs-r fs-5" style="margin-top:8px">' + WV.slice(5).map(([k, l]) => wsel('data-wxv', k, l, k === '0m' ? 'ev-v0' : 'ev-cat', wx.v === k)).join('') + '</div>' +
-    lbl('Surface wind <span>knots, to 2,000 ft AGL</span>') + '<div class="fs-r fs-7">' + [0, 5, 10, 15, 20, 30, 40].map(k => wsel('data-wxk', k, String(k), 'fs-ctl', wx.kt === k)).join('') + '</div>' +
-    lbl('Surface wind from <span>degrees</span>') + '<div class="ev-ring' + (wx.kt ? '' : ' ev-calm') + '">' + ring +
-      '<div class="ev-rose" aria-hidden="true"><svg viewBox="-50 -50 100 100"><path d="M0-46 9-9 46 0 9 9 0 46-9 9-46 0-9-9Z" fill="currentColor" opacity=".55"/><circle r="8" fill="var(--bg)"/></svg></div></div>' +
+    /* Speed is one slider, 0–50 kt, beside the direction dial (Nic, 2026-12-11). */
+    lbl('Surface wind <span>to 2,000 ft AGL</span>') + '<div class="ev-wind">' + ring +
+      '<div class="ev-spd"><div class="ev-kt"><b>' + (+wx.kt || 0) + '</b> kt</div>' +
+      '<input type="range" min="0" max="50" step="1" value="' + (+wx.kt || 0) + '" data-wxkt="1" aria-label="Surface wind speed, knots">' +
+      '<div class="ev-sc">' + [0, 10, 20, 30, 40, 50].map(k => '<span>' + k + '</span>').join('') + '</div>' +
+      (has('weather') && !has('windkt') ? '<p class="in-note">This RigBridge takes 0, 5, 10, 15, 20, 30 or 40 kt: Apply sends the nearest.</p>' : '') + '</div></div>' +
     lbl('Turbulence <span>to 12,000 ft, sent with Apply</span>') + '<div class="fs-r fs-4e">' + WT.map(([k, l]) => wsel('data-wxt', k, l, 'fs-ctl', (wx.t || 'none') === k)).join('') + '</div>' +
     /* Hazards go in at once, just ahead of the aircraft (ActiveSky's injected effects); Clear takes them out. */
     lbl('Hazards <span>now, just ahead</span>') + '<div class="fs-r fs-4e">' +
@@ -6869,12 +6896,13 @@ function draw(){
   const nudge = (d, label, cls) => has('nudge') && !b.slew ? '<button type="button" class="' + cls + '" disabled title="Turn slew on first">' + label + '</button>'
     : fx('nudge', label, 'simctl', {op: 'nudge', d}, cls);
   h += panel('position', '<div class="fs ps">' +
-    lbl('Reference airport') + '<div class="ps-hd"><input data-in="icao" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ICAO" value="' + esc(pos.icao) + '">' +
-      '<button type="button" class="fs-gry" data-posfind="1">Find</button>' +
-      /* The name only, not the ICAO again (Nic, 2026-12-01): the bridge's database, else VATSIM's AIP. */
-      /* The METAR sits right under the name (Nic, 2026-12-01). */
-      '<div class="ps-id"><b>' + esc((ap && ap.name) || pos.apName || '') + '</b>' +
-      (pos.metar ? '<p class="ps-metar">' + esc(pos.metar) + '</p>' : pos.icao ? '<p class="ps-metar">' + esc(pos.mErr || 'No METAR yet.') + '</p>' : '') + '</div></div>' +
+    '<div class="ps-hd">' +   /* no "Reference airport" heading (Nic, 2026-12-11) */
+      /* Name and METAR on the left, the search on the right, the found ICAO before the name (Nic, 2026-12-11).
+         The name is the bridge's database, else VATSIM's AIP; the METAR sits right under it (Nic, 2026-12-01). */
+      '<div class="ps-id"><b>' + (pos.icao ? '<span class="ps-ic">' + esc(pos.icao) + '</span>' : '') + esc((ap && ap.name) || pos.apName || '') + '</b>' +
+      (pos.metar ? '<p class="ps-metar">' + esc(pos.metar) + '</p>' : pos.icao ? '<p class="ps-metar">' + esc(pos.mErr || 'No METAR yet.') + '</p>' : '') + '</div>' +
+      '<input data-in="icao" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ICAO" value="' + esc(pos.icao) + '">' +
+      '<button type="button" class="fs-gry" data-posfind="1">Find</button></div>' +
     '<div class="fs-pair ps-pair">' +
       '<div>' + lbl('Select runway') + '<div class="ps-box ps-tall">' + rwyList + '</div></div>' +
       '<div><div class="ps-pkh">' + lbl('Select parking') + '<div class="fs-r ps-set">' + parkSet + '</div></div><div class="ps-box ps-tall ps-pk">' + parkList + '</div></div></div>' +
@@ -7068,7 +7096,41 @@ async function posAirport(icao){
   else { pos.apFor = ''; last = {ok: false, at: Date.now(), line: 'Not found: ' + ((r && r.error) || icao)}; }
   paint();
 }
-function posRetry(){ if (pos.icao && !pos.ap && pos.apFor !== pos.icao) posAirport(pos.icao); }
+function posRetry(){ if (pos.icao && !pos.ap && pos.apFor !== pos.icao) posAirport(pos.icao); posNear(); }
+/* Landed somewhere new: the reference airport follows (Nic, 2026-12-11). RigBridge 0.26 reports the nearest airport while on the
+   ground ("near"). Only a change of that airport moves the reference, so an airport typed in by hand stays put while the aircraft
+   sits still. The last one seen is kept across reloads, so a landing made with the page closed still counts when it opens. */
+function posNear(){
+  const n = board && board.onGround === true && /^[A-Z0-9]{3,4}$/.test(board.near || '') ? board.near : ''; if (!n) return;
+  const was = get('c700-pos-near'); if (n === was) return;
+  put('c700-pos-near', n);
+  if (was && n !== pos.icao) posFind(n);
+}
+/* The wind dial (Nic, 2026-12-11): a tap sets the direction, a drag turns the arrow round live; it is kept when the finger lifts. */
+let dialOn = null;
+const dialAt = (el, e) => { const r = el.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+  return (Math.round(((Math.atan2(dx, -dy) * 180 / Math.PI) + 360) % 360 / 15) * 15) % 360; };
+const dialShow = (el, d) => { const g = el.querySelector('.ev-arr'), t = el.querySelector('.ev-rd');
+  if (g) g.setAttribute('transform', 'rotate(' + d + ')'); if (t) t.textContent = String(d || 360).padStart(3, '0') + '°'; };
+pg.addEventListener('pointerdown', e => {
+  const el = e.target.closest && e.target.closest('[data-wxdial]'); if (!el) return;
+  e.preventDefault(); dialOn = {el, d: dialAt(el, e)}; dialShow(el, dialOn.d);
+  try { el.setPointerCapture(e.pointerId); } catch(_){}
+});
+pg.addEventListener('pointermove', e => {
+  if (!dialOn) return;
+  if (!dialOn.el.isConnected) dialOn.el = pg.querySelector('[data-wxdial]') || dialOn.el;   // a repaint mid-drag drew a new dial
+  dialOn.d = wx.from = dialAt(dialOn.el, e); dialShow(dialOn.el, dialOn.d);
+});
+const dialEnd = () => { if (!dialOn) return; wx.from = dialOn.d; dialOn = null; wxSave(); paint(); };
+pg.addEventListener('pointerup', dialEnd); pg.addEventListener('pointercancel', dialEnd);
+/* The wind speed slider (Nic, 2026-12-11): the figure and the dial's calm shading follow the finger; kept when it lifts. */
+pg.addEventListener('input', e => {
+  if (!e.target.matches || !e.target.matches('input[data-wxkt]')) return;
+  wx.kt = +e.target.value; const b = pg.querySelector('.ev-kt b'); if (b) b.textContent = wx.kt;
+  const d = pg.querySelector('[data-wxdial]'); if (d) d.classList.toggle('ev-calm', !wx.kt);
+});
+pg.addEventListener('change', e => { if (e.target.matches && e.target.matches('input[data-wxkt]')) { wx.kt = +e.target.value; wxSave(); e.target.blur(); paint(); } });   // blur: paint holds while an input has focus
 /* Enter (Go on a tablet keyboard) in the ICAO box is Find. */
 pg.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || !e.target.matches || !e.target.matches('input[data-in="icao"]')) return;
@@ -7184,7 +7246,6 @@ pg.addEventListener('click', e => {
   if (t.dataset.wxw) { const k = t.dataset.wxw, i = wx.w.indexOf(k); i >= 0 ? wx.w.splice(i, 1) : wx.w.push(k); wxSave(); paint(); return; }
   if (t.dataset.wxv) { wx.v = t.dataset.wxv; wxSave(); paint(); return; }
   if (t.dataset.wxk) { wx.kt = +t.dataset.wxk; wxSave(); paint(); return; }
-  if (t.dataset.wxf) { wx.from = +t.dataset.wxf; wxSave(); paint(); return; }
   if (t.dataset.wxt) { wx.t = t.dataset.wxt; wxSave(); paint(); return; }
   if (t.dataset.rig) { rigTap(t.dataset.rig); return; }
   /* A restart, an end or a shutdown on FLIGHTSIM: tap, then tap again within 5 s (as the rig shutdown). */
