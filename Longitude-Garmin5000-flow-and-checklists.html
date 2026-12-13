@@ -1070,7 +1070,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v128</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v129</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6168,17 +6168,20 @@ async function connect(){
   w.onopen = () => { back = 1000; clearInterval(pingT); pingT = setInterval(() => { try { w.send('{"t":"ping"}'); } catch(e){} }, 30000); };
   w.onmessage = e => {
     let m; try { m = JSON.parse(e.data); } catch(_){ return; }
-    if (m.t === 'bridges') { bridges = Array.isArray(m.list) ? m.list : []; advertise(); paint(); }
+    if (m.t === 'bridges') { bridges = Array.isArray(m.list) ? m.list : []; advertise(); paint(); told(); }
     else if (m.t === 'nobridge' && pending[m.id]) { pending[m.id]({ok: false, error: 'The sim PC is not connected: RigBridge is not running on it.'}); }
     else if (m.t === 'res' && m.res) answer(m.res);
   };
   w.onclose = () => {
     if (sws === w) sws = null;
-    clearInterval(pingT); bridges = []; advertise(); paint();
+    clearInterval(pingT); bridges = []; advertise(); paint(); told();
     if (key()) { clearTimeout(retryT); retryT = setTimeout(connect, back); back = Math.min(60000, back * 2); }
   };
   w.onerror = () => {};
 }
+/* Tells other pages (ATC → AUDIO) the bridges changed, so one opened before FS02 had said hello
+   asks it straight away instead of at its next 10 s poll (Nic, 2026-12-13). */
+function told(){ try { window.dispatchEvent(new CustomEvent('efb-bridges')); } catch(e){} }
 function disconnect(){ clearTimeout(retryT); const w = sws; sws = null; bridges = []; if (w) { try { w.close(); } catch(e){} } }
 
 /* An answer counts only if it verifies under this tablet's key. Anything else (the relay
@@ -6334,7 +6337,7 @@ L.on(m => {
   if (m.t === 'pad' && m.k && typeof m.k === 'object') {
     let any = false;
     Object.entries(m.k).forEach(([k, v]) => {
-      if (k === 'SIM|op') { opInfo = v && typeof v === 'object' ? v : null; any = true; }
+      if (k === 'SIM|op') { opInfo = v && typeof v === 'object' ? v : null; any = true; told(); }
       else if (k === 'SIM|res' && v && typeof v === 'object' && typeof v.line === 'string') {
         last = v; any = true;
         if (waiting[v.id]) waiting[v.id](v);
@@ -6462,7 +6465,8 @@ const FAILS = [['eng1', 'Engine failure — left'], ['eng2', 'Engine failure —
   ['asi', 'Airspeed indicator'], ['alt', 'Altimeter'], ['att', 'Attitude indicator'], ['hdg', 'Heading indicator']];
 /* Fixed times of day, each its own colour (Nic, C1 and the ENVIRO mockup, 2026-11-29). Replaces the sun-based presets. */
 /* 24-hour labels (Nic, 2026-12-01). */
-const TIMES = [['06:00', 6, 0, 'ev-6a'], ['09:00', 9, 0, 'ev-9a'], ['12:00', 12, 0, 'ev-12'], ['15:00', 15, 0, 'ev-3p'], ['18:00', 18, 0, 'ev-6p'], ['21:00', 21, 0, 'ev-9p'], ['00:00', 0, 0, 'ev-0']];
+/* The time-of-day slider's pick, 00–22 in 2 h steps, kept across reloads (Nic, 2026-12-13). */
+let tod = (() => { const v = parseInt(get('c700-tod'), 10); return v >= 0 && v <= 22 && v % 2 === 0 ? v : 12; })();
 
 let board = null, boardAt = 0, last = null, busy = '', armFor = '', showArmed = false, pollT = 0, menuAsk = 0;
 
@@ -6472,7 +6476,8 @@ let board = null, boardAt = 0, last = null, busy = '', armFor = '', showArmed = 
      headings  --ink-dim, small capitals        sub-text  --ink-faint
      controls  --panel-2 on --line, in --ink     the current setting  --both (violet)
      a failure, a fire, the shutdown  --warn     a value read from the sim  --comm */
-const TABS = [['sim', 'FlightSim'], ['config', 'Aircraft'], ['enviro', 'Enviro'], ['position', 'Position'], ['failures', 'Failures'], ['analysis', 'Analysis']];
+const TABS = [['sim', 'FlightSim'], ['config', 'Aircraft'], ['time', 'Time'], ['enviro', 'Enviro'], ['position', 'Airport'],   /* shown as AIRPORT (Nic, 2026-12-13; LOCATION for a while); the key stays "position" */
+  ['move', 'Move'],   /* pushback and the slew pad (Nic, 2026-12-13) */ ['failures', 'Failures'], ['analysis', 'Analysis']];
 let tab = get('c700-instr-tab'); if (!TABS.some(t => t[0] === tab)) tab = 'sim'; let armK = 'v1';
 /* ENVIRO's weather is chosen here and sent as one with Apply (Nic's mockup, 2026-11-29): a cloud preset, any
    conditions, a surface visibility, and a surface wind (to 2,000 ft AGL) speed and direction. Kept per tablet.
@@ -6506,7 +6511,7 @@ css.textContent = `
   .ins .in-sum{color:var(--comm);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
   .ins .in-sum .in-p{color:var(--warn)}
   /* Styled as the CHECKLISTS strip: no box, a line under it, the same tab type and current-tab marks (Nic, 2026-11-28). */
-  .ins .in-tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:7px 0 8px;padding:0;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0}
+  .ins .in-tabs{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin:7px 0 8px;padding:0;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0}
   /* Sub-tabs stay put under the header while the page scrolls (Nic, 2026-12-08). Opaque, so the page does not show through. */
   html body .ins .in-tabs{position:sticky;top:calc(var(--hdr) - 10px);z-index:6;margin-top:0;background:linear-gradient(to bottom, rgba(255,255,255,.07), rgba(255,255,255,.025)),var(--bg)}
   .ins button.in-tab{height:50px;min-height:0;padding:0 2px 3px;border:0;border-radius:9px 9px 0 0;background:transparent;color:var(--ink-dim);box-shadow:none;
@@ -6546,6 +6551,10 @@ css.textContent = `
   /* FLIGHTSIM to Nic's mockup (2026-11-29) */
   .ins .fs-l{margin:28px 2px 7px;font:700 13px system-ui,-apple-system,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
   .ins .fs-l span{color:var(--comm);letter-spacing:0;margin-left:6px}
+  /* Headings in a muted sand, apart from the grey subtab names without shouting (Nic, 2026-12-13; amber was too strong). */
+  html body .ins .fs-l{color:#a8916a} html[data-theme="light"] body .ins .fs-l{color:#7a6643}
+  /* The notes beside them quieter still: a muted sage, lighter weight (Nic, 2026-12-13). */
+  html body .ins .fs-l span{color:#7d9488;font-weight:500} html[data-theme="light"] body .ins .fs-l span{color:#5f7569}
   .ins .fs-r{display:grid;gap:8px}
   .ins .fs-2{grid-template-columns:repeat(2,1fr)} .ins .fs-3{grid-template-columns:repeat(3,1fr)} .ins .fs-4{grid-template-columns:repeat(3,1fr) 1.2fr} .ins .fs-5{grid-template-columns:repeat(5,1fr)}
   .ins .fs button{min-height:56px;padding:4px 6px;border:0;color:#fff;font:700 14px system-ui,-apple-system,sans-serif;letter-spacing:.06em;text-transform:uppercase}
@@ -6568,6 +6577,10 @@ css.textContent = `
   .ins .fs button.fs-red{background:#d42020} .ins .fs button.fs-arm{background:#ef8f2a}
   .ins .fs-4e{grid-template-columns:repeat(4,1fr)} .ins .fs-l .fs-bad{color:#ff5b5b}
   .ins .ps-hd{display:grid;grid-template-columns:1fr 120px 96px;gap:8px;align-items:center}
+  .ins [data-pn="position"] .ps-hd{margin-top:24px}
+  .ins [data-pn="move"] .ps-pad{justify-content:start}   /* the pads close to Stop and Slew on/off (Nic, 2026-12-13) */
+  .ins [data-pn="config"] > .fs, .ins [data-pn="move"] > .fs{padding-top:24px}   /* a gap under the tabs on AIRCRAFT and MOVE (Nic, 2026-12-13) */
+  .ins [data-pn="failures"], .ins [data-pn="analysis"], .ins [data-pn="sim"]{padding-top:24px}   /* and on FAILURES, ANALYSIS and FLIGHTSIM (Nic, 2026-12-13) */   /* room above the airport name (Nic, 2026-12-13) */
   .ins .ps-hd > button{min-height:38px;height:38px;padding:0 8px;font-size:13px}
   .ins .ps-hd input{min-height:38px;height:38px;padding:0 6px;font:700 18px ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.1em;text-align:center;width:100%;box-sizing:border-box}
   .ins .ps-id{color:var(--comm);font-size:17px;min-width:0} .ins .ps-id .ps-ic{font-family:ui-monospace,Consolas,monospace;margin-right:10px} .ins .ps-id b{letter-spacing:.06em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -6616,13 +6629,27 @@ css.textContent = `
   html body .ins .ev-apply{margin-top:26px;padding-top:16px;border-top:1px solid var(--line)}
   html body .ins .ev-apply + .fs-l{margin-top:12px}
   html body .ins .ev-apply{grid-template-columns:1fr;gap:18px}   /* Apply and Live on lines of their own (Nic, 2026-12-08) */
-  html body .ins .ev-apply > .fs-go{margin-top:22px} .ins .ev-dn{font-size:22px;margin:0 18px;vertical-align:-.1em}   /* arrows to the picks below (Nic, 2026-12-11) */   /* more room between Live and Apply (Nic, 2026-12-11) */
+  html body .ins .ev > .ev-apply:first-child{margin-top:0;border-top:0;padding-top:24px}   /* no WEATHER heading, its space kept (Nic, 2026-12-13) */   /* top of ENVIRO now TIME has its own tab (Nic, 2026-12-13) */
+  html body .ins .ev-apply > .fs-go{margin-top:22px} .ins .ev-dn{font-size:22px;margin:0 18px;vertical-align:-.1em}
+  /* ENVIRO on one screen (Nic, 2026-12-13): Live and Apply side by side, Conditions beside Turbulence, visibility in one
+     row of nine, the dial 240 px, less space above each heading. */
+  html body .ins .ev-apply{grid-template-columns:1fr 1fr;gap:12px} html body .ins .ev-apply > .fs-go{margin-top:0} html body .ins .ev-dn{margin:0 10px}
+  html body .ins [data-pn="enviro"] .fs-l{margin-top:16px}
+  .ins .ev-pair{grid-template-columns:3fr 4fr;gap:14px}
+  .ins .ev-vis{grid-template-columns:repeat(9,1fr);gap:6px} html body .ins .ev-vis button{font-size:13px;padding:0 2px;letter-spacing:.02em}   /* arrows to the picks below (Nic, 2026-12-11) */   /* more room between Live and Apply (Nic, 2026-12-11) */
   html body .ins .ev-apply > .fs-l{margin:0 2px -10px}   /* the WEATHER heading rides in the sticky bar (Nic, 2026-12-08) */
   .ins .ev button{font-size:12.5px;line-height:1.15} .ins .ev button small{display:block;font-size:11px;font-weight:600;color:inherit;opacity:.85}
-  .ins .fs button.ev-6a{background:#f2b705;color:#1b1b1b} .ins .fs button.ev-9a{background:#a9cbeb;color:#1b1b1b} .ins .fs button.ev-12{background:#0a9cc6}
-  .ins .fs button.ev-3p{background:#4d8fd6} .ins .fs button.ev-6p{background:#24589a} .ins .fs button.ev-9p{background:#c4531f} .ins .fs button.ev-0{background:#000;border:1px solid var(--line)}
+  /* The time-of-day slider between Now and Set (Nic, 2026-12-13); its track shades night, dawn, day, dusk, night. */
+  /* The slider across the full width, Now and Set under it (Nic, 2026-12-13). */
+  .ins .ev-tod{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"sl sl" "now set";gap:22px 18px;align-items:center}
+  .ins .ev-tod > .ev-tsl{grid-area:sl} .ins .ev-tod > button:first-child{grid-area:now} .ins .ev-tod > button:last-child{grid-area:set}
+  .ins .ev-tod > button{min-height:56px;height:56px}
+  .ins [data-pn="time"] .ev-tod{margin-top:32px}   /* the space the heading took, kept (Nic, 2026-12-13) */
+  .ins .ev-spd.ev-tsl input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#000 0%,#0b1a33 18%,#f2b705 27%,#0a9cc6 45%,#4d8fd6 64%,#c4531f 82%,#24263a 91%,#000 100%)}
+  .ins .ev-spd.ev-tsl input[type=range]::-moz-range-track{background:linear-gradient(90deg,#000 0%,#0b1a33 18%,#f2b705 27%,#0a9cc6 45%,#4d8fd6 64%,#c4531f 82%,#24263a 91%,#000 100%)}
+  .ins .ev-ts{position:relative;height:18px;color:var(--ink-dim);font:600 12px system-ui,sans-serif} .ins .ev-ts span{position:absolute;transform:translateX(-50%)}
   .ins .fs button.ev-cat{background:#24589a} .ins .fs button.ev-v0{background:#15355c}
-  .ins .ev-wind{display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:center}
+  .ins .ev-wind{display:grid;grid-template-columns:240px 1fr;gap:28px;align-items:center}
   .ins .ev-spd{min-width:0}
   .ins .ev-kt{color:var(--ink-dim);font:600 18px system-ui,sans-serif;text-align:center;margin-bottom:10px} .ins .ev-kt b{color:var(--ink);font:700 40px ui-monospace,Consolas,monospace}
   .ins .ev-spd input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;touch-action:none;border:0;padding:0;box-shadow:none;outline:0}
@@ -6631,7 +6658,7 @@ css.textContent = `
   .ins .ev-spd input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:#2a3038}
   .ins .ev-spd input[type=range]::-moz-range-thumb{width:34px;height:34px;border-radius:50%;background:#c04fc0;border:3px solid #fff}
   .ins .ev-sc{display:flex;justify-content:space-between;padding:0 14px;color:var(--ink-dim);font:600 13px system-ui,sans-serif}
-  .ins .ev-dial{width:300px;max-width:100%;margin:4px auto 0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+  .ins .ev-dial{width:240px;max-width:100%;margin:4px auto 0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
   .ins .ev-dial svg{display:block;width:100%;height:auto}
   .ins .ev-dial .ev-face{fill:#05070a;stroke:var(--line);stroke-width:2}
   .ins .ev-dial .ev-tk line{stroke:var(--ink-dim);stroke-width:2}
@@ -6792,11 +6819,7 @@ function draw(){
     lbl('Fuel') + '<div class="fs-fuel"><input type="number" inputmode="numeric" data-in="kg" placeholder="kg total">' + plain('data-fuel="1"', 'Set', 'fs-gry') + '</div>' +
     lbl('Quick fuel') + '<div class="fs-r fs-5">' + [500, 1000, 2000, 4000].map(kg => plain('data-fuelkg="' + kg + '"', num(kg) + ' kg', 'fs-ctl')).join('') +
       fx('fuelfull', 'Full', 'fuel', {full: true}, 'fs-ctl') + '</div>' +
-    lbl('Pushback' + (board && pbNow ? ' <span>' + esc(pbNow) + '</span>' : '')) + '<div class="fs-r fs-4">' +
-      [['Tail left', 'left', '↙'], ['Straight', 'straight', '↓'], ['Tail right', 'right', '↘']].map(([l, d, ar]) =>
-        plain('data-pbdir="' + d + '"', l + '<span class="fs-ar">' + ar + '</span>', 'fs-tl ' + cur(board && b.pushback === ({straight: 'straight', left: 'tailleft', right: 'tailright'})[d]))).join('') +
-      btn('Stop', 'ground', {op: 'pushback', dir: 'stop'}, {cls: 'fs-cau'}) + '</div>' +
-    '<p class="in-note">Fuel is split evenly between the wing tanks and works in flight. Park brake, external power and pushback: on the ground only.' +
+    '<p class="in-note">Fuel is split evenly between the wing tanks and works in flight. Park brake and external power: on the ground only.' +
       (['chocks', 'quickstart', 'parkbrake', 'fuelfull'].some(c => !has(c)) ? ' Greyed: needs a newer RigBridge on FS01.' : '') + '</p></div>');   /* one block, so full width, not half (Nic, 2026-12-08) */
 
   /* ENVIRO, laid out to Nic's mockup (2026-11-29, slide 3). Time of day: fixed times (Nic, C1), each its own
@@ -6826,31 +6849,37 @@ function draw(){
     '<circle r="100" class="ev-face"/><g class="ev-tk">' + ticks + '</g><g class="ev-nm">' + nums + '</g>' +
     '<g class="ev-arr" transform="rotate(' + (+wx.from || 0) + ')"><line x1="0" y1="-96" x2="0" y2="-40"/><path d="M-11-44 0-24 11-44Z"/><circle cy="-96" r="6"/></g>' +
     '<text class="ev-rd" y="10">' + String((+wx.from || 0) || 360).padStart(3, '0') + '°</text></svg></div>';
-  h += panel('enviro', '<div class="fs ev">' +
-    lbl('Time of day' + (nowHM ? ' <span>' + esc(nowHM) + ' local</span>' : '')) + '<div class="fs-r fs-8">' +
+  /* TIME: the time of day on a tab of its own (Nic, 2026-12-13), before ENVIRO's weather. */
+  h += panel('time', '<div class="fs ev">' +
+    '<div class="ev-tod">' +   /* no "Time of day" heading (Nic, 2026-12-13); the sim's time moves to the note below */
       /* Now: the real time of day where the aircraft is, worked out by the bridge (Nic, 2026-12-01; RigBridge 0.19). */
       fx('timenow', 'Now', 'simctl', {op: 'time', now: true}, 'fs-ctl ev-t') +
-      TIMES.map(([l, hh, mm, c]) => btn(l, 'simctl', {op: 'time', h: hh, m: mm}, {cls: 'ev-t ' + c + ' ' + cur(nowHM === two(hh) + ':' + two(mm))})).join('') + '</div>' +
+      /* One 24 h slider in 2 h steps, sent with Set (Nic, 2026-12-13), in place of seven fixed times. */
+      '<div class="ev-spd ev-tsl"><div class="ev-kt"><b data-todv="1">' + two(tod) + ':00</b> local</div>' +
+        '<input type="range" min="0" max="22" step="2" value="' + tod + '" data-tod="1" aria-label="Time of day, local">' +
+        '<div class="ev-ts">' + Array.from({length: 12}, (_, i) => i * 2).map(v => '<span style="left:calc(20px + (100% - 40px) * ' + v + ' / 22)">' + two(v) + '</span>').join('') + '</div></div>' +
+      btn('Set', 'simctl', {op: 'time', h: tod, m: 0}, {cls: 'fs-go ev-t ' + cur(nowHM === two(tod) + ':00')}) + '</div>' +
+    '<p class="in-note">' + (nowHM ? 'In the sim it is <b>' + esc(nowHM) + '</b> local. ' : '') + 'Set changes the local time, keeping today’s date. Now is the real time where the aircraft is.</p></div>');
+  h += panel('enviro', '<div class="fs ev">' +
     /* Apply above the weather picks, and it stays in view while they scroll under it (Nic, 2026-12-01). */
     /* Live: back to real-world weather (ActiveSky's live mode, 2026-12-04). */
-    '<div class="fs-r ev-apply">' + lbl('Weather') + fx('weather', 'Live weather', 'weather', {op: 'live'}, 'fs-ctl ' + cur(wxMode === 'live')) + fx('weather', '<span class="ev-dn">↓</span>Apply weather selected below<span class="ev-dn">↓</span>', 'weather', wxSend, 'fs-go ' + cur(wxMode === 'set')) + '</div>' +
+    '<div class="fs-r ev-apply">' + fx('weather', 'Live weather', 'weather', {op: 'live'}, 'fs-ctl ' + cur(wxMode === 'live')) + fx('weather', '<span class="ev-dn">↓</span>Apply selected below<span class="ev-dn">↓</span>', 'weather', wxSend, 'fs-go ' + cur(wxMode === 'set')) + '</div>' +
     lbl('Clouds <span>select one</span>') + '<div class="fs-r fs-6">' + WC.map(([k, l]) => wsel('data-wxc', k, l, 'fs-ctl', wx.c === k)).join('') + '</div>' +
-    lbl('Conditions <span>select any</span>') + '<div class="fs-r fs-3">' + WW.map(([k, l]) => wsel('data-wxw', k, l, wx.w.indexOf(k) >= 0 ? 'fs-tl' : 'fs-gry', wx.w.indexOf(k) >= 0)).join('') + '</div>' +
-    lbl('Surface visibility') + '<div class="fs-r fs-5">' + WV.slice(0, 5).map(([k, l]) => wsel('data-wxv', k, l, 'fs-ctl', wx.v === k)).join('') + '</div>' +
-      '<div class="fs-r fs-5" style="margin-top:8px">' + WV.slice(5).map(([k, l]) => wsel('data-wxv', k, l, k === '0m' ? 'ev-v0' : 'ev-cat', wx.v === k)).join('') + '</div>' +
+    /* One screen (Nic, 2026-12-13): Conditions and Turbulence share a row, visibility is one row of nine. */
+    '<div class="fs-pair ev-pair"><div>' + lbl('Conditions <span>select any</span>') + '<div class="fs-r fs-3">' + WW.map(([k, l]) => wsel('data-wxw', k, l, wx.w.indexOf(k) >= 0 ? 'fs-tl' : 'fs-gry', wx.w.indexOf(k) >= 0)).join('') + '</div></div>' +
+      '<div>' + lbl('Turbulence <span>to 12,000 ft</span>') + '<div class="fs-r fs-4e">' + WT.map(([k, l]) => wsel('data-wxt', k, l, 'fs-ctl', (wx.t || 'none') === k)).join('') + '</div></div></div>' +
+    lbl('Surface visibility') + '<div class="fs-r ev-vis">' + WV.map(([k, l], i) => wsel('data-wxv', k, l, i < 5 ? 'fs-ctl' : k === '0m' ? 'ev-v0' : 'ev-cat', wx.v === k)).join('') + '</div>' +
     /* Speed is one slider, 0–50 kt, beside the direction dial (Nic, 2026-12-11). */
     lbl('Surface wind <span>to 2,000 ft AGL</span>') + '<div class="ev-wind">' + ring +
       '<div class="ev-spd"><div class="ev-kt"><b>' + (+wx.kt || 0) + '</b> kt</div>' +
       '<input type="range" min="0" max="50" step="1" value="' + (+wx.kt || 0) + '" data-wxkt="1" aria-label="Surface wind speed, knots">' +
       '<div class="ev-sc">' + [0, 10, 20, 30, 40, 50].map(k => '<span>' + k + '</span>').join('') + '</div>' +
       (has('weather') && !has('windkt') ? '<p class="in-note">This RigBridge takes 0, 5, 10, 15, 20, 30 or 40 kt: Apply sends the nearest.</p>' : '') + '</div></div>' +
-    lbl('Turbulence <span>to 12,000 ft, sent with Apply</span>') + '<div class="fs-r fs-4e">' + WT.map(([k, l]) => wsel('data-wxt', k, l, 'fs-ctl', (wx.t || 'none') === k)).join('') + '</div>' +
     /* Hazards go in at once, just ahead of the aircraft (ActiveSky's injected effects); Clear takes them out. */
     lbl('Hazards <span>now, just ahead</span>') + '<div class="fs-r fs-4e">' +
       fx('weather', 'Windshear', 'weather', {op: 'effect', fx: 'windshear'}, 'fs-ctl') + fx('weather', 'Downdraft', 'weather', {op: 'effect', fx: 'downdraft'}, 'fs-ctl') +
       fx('weather', 'Bumps', 'weather', {op: 'effect', fx: 'bumps'}, 'fs-ctl') + fx('weather', 'Clear hazards', 'weather', {op: 'clear'}, 'fs-cau') + '</div>' +
-    '<p class="in-note">Will set: ' + esc(wxLine) + '.' + (has('weather') ? ' Set through ActiveSky FS, around the nearest airport (100 nm).' : ' Weather is greyed until FS01’s RigBridge has ActiveSky FS and its weather switched on.') +
-      ' Time of day sets the local time, keeping today’s date.</p></div>');
+    '<p class="in-note">Will set: ' + esc(wxLine) + '.' + (has('weather') ? ' Set through ActiveSky FS, around the nearest airport (100 nm).' : ' Weather is greyed until FS01’s RigBridge has ActiveSky FS and its weather switched on.') + '</p></div>');
 
   /* POSITION, laid out to Nic's mockup (2026-11-29, slide 4). An airport is found in MSFS's own database
      through the bridge ("airport" cap), giving its runways and parking; the tablet fetches its METAR itself,
@@ -6922,13 +6951,24 @@ function draw(){
       '<div class="ps-c"><div class="ps-h">Left vector to final <span>↗</span></div>' + legBtn('lvec', 15, 'Left vector to final') + '</div>' +
       '<div class="ps-c ps-up">↑</div>' +
       '<div class="ps-c"><div class="ps-h"><span>↖</span> Right vector to final</div>' + legBtn('rvec', 15, 'Right vector to final') + '</div></div>' +
+    '<p class="in-note">Heights are above the runway threshold. 10 nm and closer asks for flaps and gear first. Vectors: 4,000 ft, 230 kt, 30° onto the 10 nm final.' +
+      (['airport', 'approach'].some(c => !has(c)) ? ' Greyed: needs a newer RigBridge on FS01; until then the marked runway and gate stand in.' : '') + '</p></div>');
+
+  /* MOVE (Nic, 2026-12-13): pushback, from AIRCRAFT, and the slew pad, from AIRPORT (was POSITION), on a tab of their own. */
+  h += panel('move', '<div class="fs ps">' +
+    /* Laid out round the aircraft, nose up, as the slew pad is (Nic, 2026-12-13): each direction sits where the aircraft goes. */
+    lbl('Pushback' + (board && pbNow ? ' <span>' + esc(pbNow) + '</span>' : '')) + '<div class="ps-sl">' +
+      '<div class="ps-so">' + btn('Stop', 'ground', {op: 'pushback', dir: 'stop'}, {cls: 'fs-cau'}) + '</div>' +
+      '<div class="ps-pad"><div></div><div class="ps-pl" aria-hidden="true">✈</div><div></div>' +
+      [['Tail left', 'left', '↙'], ['Straight', 'straight', '↓'], ['Tail right', 'right', '↘']].map(([l, d, ar]) =>
+        plain('data-pbdir="' + d + '"', l + '<span class="fs-ar">' + ar + '</span>', 'fs-tl ' + cur(board && b.pushback === ({straight: 'straight', left: 'tailleft', right: 'tailright'})[d]))).join('') +
+      '</div></div>' +
     lbl('Slew position' + (b.slew ? ' <span>Slew on</span>' : '')) + '<div class="ps-sl">' +
       '<div class="ps-so">' + btn('Slew on', 'simctl', {op: 'slew', on: true}, {cls: 'fs-ctl ' + cur(!!b.slew)}) + btn('Slew off', 'simctl', {op: 'slew', on: false}, {cls: 'fs-ctl ' + cur(board && !b.slew)}) + '</div>' +
       '<div class="ps-pad">' + nudge('turnl', 'Turn left<span class="fs-ar">↶</span>', 'fs-gry') + nudge('fwd', 'Move fwd<span class="fs-ar">↑</span>', 'fs-tl') + nudge('turnr', 'Turn right<span class="fs-ar">↷</span>', 'fs-gry') +
         nudge('left', 'Move left<span class="fs-ar">←</span>', 'fs-tl') + '<div class="ps-pl" aria-hidden="true">✈</div>' + nudge('right', 'Move right<span class="fs-ar">→</span>', 'fs-tl') +
         '<div></div>' + nudge('back', 'Move back<span class="fs-ar">↓</span>', 'fs-tl') + '<div></div></div></div>' +
-    '<p class="in-note">Heights are above the runway threshold. 10 nm and closer asks for flaps and gear first. Vectors: 4,000 ft, 230 kt, 30° onto the 10 nm final.' +
-      (['airport', 'approach', 'nudge'].some(c => !has(c)) ? ' Greyed: needs a newer RigBridge on FS01; until then the marked runway and gate stand in.' : '') + '</p></div>');
+    '</div>');   /* no note under MOVE (Nic, 2026-12-13) */
 
   /* FAILURES, laid out to Nic's mockup (2026-11-29, slide 5): red fails now, orange arms (the arming card opens
      below), a failed one turns green to clear. Vacuum is left out (Nic, E5). Leaks and instruments are greyed
@@ -6999,7 +7039,7 @@ function draw(){
 
   /* The pushback dialog (Nic, 2026-11-28): a direction opens it; Start pushes, Stop stops and closes,
      Cancel closes and stops the push if one was started. */
-  if (pbDir && tab === 'config') {
+  if (pbDir && tab === 'move') {
     const DN = {straight: 'Straight back', left: 'Tail left', right: 'Tail right'}[pbDir] || '';
     h += '<div class="pb-scrim"><div class="pb-dlg" role="dialog" aria-label="Pushback">' +
       '<p class="pb-dir">Pushback · ' + esc(DN) + '</p>' +
@@ -7130,6 +7170,12 @@ pg.addEventListener('input', e => {
   wx.kt = +e.target.value; const b = pg.querySelector('.ev-kt b'); if (b) b.textContent = wx.kt;
   const d = pg.querySelector('[data-wxdial]'); if (d) d.classList.toggle('ev-calm', !wx.kt);
 });
+/* The time-of-day slider (Nic, 2026-12-13): the figure follows the finger; Set sends the hour picked. */
+pg.addEventListener('input', e => {
+  if (!e.target.matches || !e.target.matches('input[data-tod]')) return;
+  tod = +e.target.value; const b = pg.querySelector('[data-todv]'); if (b) b.textContent = String(tod).padStart(2, '0') + ':00';
+});
+pg.addEventListener('change', e => { if (e.target.matches && e.target.matches('input[data-tod]')) { tod = +e.target.value; put('c700-tod', String(tod)); e.target.blur(); paint(); } });
 pg.addEventListener('change', e => { if (e.target.matches && e.target.matches('input[data-wxkt]')) { wx.kt = +e.target.value; wxSave(); e.target.blur(); paint(); } });   // blur: paint holds while an input has focus
 /* Enter (Go on a tablet keyboard) in the ICAO box is Find. */
 pg.addEventListener('keydown', e => {
@@ -7558,6 +7604,14 @@ function poll(){
   if (shown()) { read(); pollT = setInterval(() => { if (shown()) read(); }, 10000); }
 }
 window.addEventListener('efb-view', e => { if (e.detail === 'AUDIO') poll(); else { clearInterval(pollT); pollT = 0; } });
+/* FS02 found (or lost) after the page opened: ask at once rather than wait for the 10 s poll. Before,
+   the first read was skipped while the sim link was still connecting, so the sliders were missing for
+   up to 10 s (Nic, 2026-12-13). */
+let lastHost = '';
+window.addEventListener('efb-bridges', () => {
+  const h = fs02(); if (h === lastHost) return; lastHost = h;
+  if (shown()) { if (h) read(); else paint(); }
+});
 document.addEventListener('visibilitychange', () => { if (shown()) poll(); });
 /* A level set from the other tablet: its board comes through the room. */
 window.addEventListener('efb-audio', e => { const v = e.detail || {}, b = v.ok ? clean(v.board) : null; if (b && !drag) { adopt(b); paint(); } });
