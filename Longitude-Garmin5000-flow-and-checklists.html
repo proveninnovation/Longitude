@@ -1072,7 +1072,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v131</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v132</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -1443,8 +1443,7 @@ const PHASES = [
   ['MFD synoptic — PREFLIGHT','Verify — all green','PM',['preflight-synoptic'],{c:'full', ev:'ADDED at NIC’S REQUEST 2026-10-02 (the Longitude repo issue #1, “Changes to checklist items 02-10-26”): “MFD SYNOPTIC PREFLIGHT - VERIFY all green”. Already flow step 7.6 (Systems → Synoptics → Pre-Flight on the MFD GTC); now verified on the list too. Not an Operators Guide Before Takeoff item.'}],
   ['Flight controls','Free','PF',{c:'full', ev:'FOLDED into Before Takeoff at NIC’S REQUEST 2026-10-04 (issue #20, “Changes to checklist items 04-10-26”): the Cleared for Takeoff list (old section 8) now runs as the second half of this one, from this line. Operators Guide §XVII p.17-5 CLEARED FOR TAKEOFF 1, verbatim. Corroborated on camera — VS-003 (New York–London) @ 7:57 — “control lock is unlocked, flight controls are free”. The whole below-the-line block runs at 7:57–8:13, items 1 to 4 in order.'}],
   ['EIS / CAS','Checked — no messages','BOTH',{c:'full', ev:'MOVED at NIC’S REQUEST 2026-10-04 (issue #20, “Changes to checklist items 04-10-26”) up to sit under Flight controls. Operators Guide §XVII p.17-5 CLEARED FOR TAKEOFF 4, verbatim, with Operators Guide §I Limitations — item 4 behind it (takeoff with any abnormal message prohibited). Corroborated on camera — VS-003 (New York–London) @ 8:13 — “EIS and CAS, no final messages, checked”. Note their word: FINAL messages — the last look before the brakes come off.'}],
-  ['A/T ARM','Armed','PF',{c:'full', ev:'MOVED at NIC’S REQUEST 2026-10-05 (issue #20, his reply on v24) below Takeoff clearance — “put 7.i A/T ARM after the clearance in the checklist”. That settles the caution below: the list, the flow and the Guide’s limitation now agree. ADDED at NIC’S REQUEST 2026-10-04 (issue #20, “Changes to checklist items 04-10-26”): “add new line 7.i A/T ARM - Armed”. It replaces the old Cleared for Takeoff 8.e (Autothrottle — Armed, TO white), removed in the same pass. CAUTION, put back to Nic: Operators Guide §I Limitations says the autothrottle may not be armed before takeoff clearance is received, and this line now sits ABOVE “Takeoff clearance — Received”. The flow still arms it after the clearance.'}],
-  ['FMA','VERIFY (TO &amp; ALTS armed)','BOTH',{c:'full', ev:'ANSWERED BY BOTH at NIC’S REQUEST 2026-10-10 (issue #25), was PM. MOVED at NIC’S REQUEST 2026-10-05 (issue #20, his reply on v24) with A/T ARM, below Takeoff clearance — “7.j FMA also needs to move down with 7.i”. ADDED at NIC’S REQUEST 2026-10-04 (issue #20, “Changes to checklist items 04-10-26”): “add new line 7.j FMA - VERIFY (TO & ALTS armed)”. JayDee MSFS checklist v1.32.3: TO / TO green and ALTS white after TO/GA, and AT FMA TO white on arming.'}],
+  ['FMA','VERIFY (TO &amp; ALTS armed)','BOTH',{c:'full', ev:'REMOVED the A/T ARM line above this one at NIC’S REQUEST 2026-12-14, so FMA 7.l→7.k, Exterior lights 7.m→7.l, Takeoff clearance 7.n→7.m. The flow still arms the autothrottle after the clearance.ANSWERED BY BOTH at NIC’S REQUEST 2026-10-10 (issue #25), was PM. MOVED at NIC’S REQUEST 2026-10-05 (issue #20, his reply on v24) with A/T ARM, below Takeoff clearance — “7.j FMA also needs to move down with 7.i”. ADDED at NIC’S REQUEST 2026-10-04 (issue #20, “Changes to checklist items 04-10-26”): “add new line 7.j FMA - VERIFY (TO & ALTS armed)”. JayDee MSFS checklist v1.32.3: TO / TO green and ALTS white after TO/GA, and AT FMA TO white on arming.'}],
   ['Exterior lights','Set','PM',{c:'full', ev:'CHANGED at NIC’S REQUEST 2026-10-04 (issue #20, “Changes to checklist items 04-10-26”), was “Set — pulse and anti-collision on, taxi off, landing on with the clearance”. The breakdown stays in the line-up step of the flow. Operators Guide §XVII p.17-5 CLEARED FOR TAKEOFF 3, verbatim; the breakdown is JayDee MSFS checklist v1.32.3 (Landing Lights ON, Anti-Collision ON, Taxi Light OFF). CHANGED 2026-09-13 — NIC (v3 review, item 8): pulse light on whenever on or crossing a runway, and it “replaces ‘Strobes’”. The old response said “landing and strobes on”: there is no strobe on the Longitude (the white flashing light is the ANTI COLL — Operators Guide §XVI p.16-4), and pulse is the light that marks runway occupancy. Same page notes pulse and landing lights share the belly fixtures and cannot both be selected, so selecting landing on the clearance drops pulse. Corroborated on camera — VS-003 (New York–London) @ 7:57 and @ 8:13, where the lights are answered twice: “exterior lights will be set, second” on entering, then “exterior lights are checked, are all set” with the clearance — which is the two-stage selection this response describes.'}],
   ['Takeoff clearance','Received','PM',{c:'full', ev:'MOVED to the last line at NIC’S REQUEST 2026-10-13 (issue #30, his list of 12 Oct): “Before Takeoff checklist - move 7.k to the last line”. Was 7.k, now 7.n; A/T ARM, FMA and Exterior lights each move up one (7.l→7.k, 7.m→7.l, 7.n→7.m). So A/T ARM is checked above the clearance again, as before v25; the flow still arms it after the clearance. Before that: ADDED at NIC’S REQUEST 2026-10-04 (issue #20, “Changes to checklist items 04-10-26”): “between what was lines 8.b and 8.c add new line Takeoff clearance - Received”. Not an Operators Guide item; it is the event the Guide’s CLEARED FOR TAKEOFF divider is named for, and the landing lights in the next line go on with it.'}]
  ]},
@@ -4409,6 +4408,7 @@ try {
   const s = JSON.parse(get(KEY) || 'null');
   if (s && s.v === 1 && Date.now() - (s.at || 0) < STALE) st = Object.assign(st, s);
 } catch(e){}
+const bootAt = st.at;       // this tablet's last save before this start: the age of a plan with no load time
 let saveT = null;
 function saveNow(){ st.at = Date.now(); put(KEY, JSON.stringify(st)); }
 function save(){ clearTimeout(saveT); saveT = setTimeout(saveNow, 300); padsChanged(); }
@@ -4621,6 +4621,8 @@ function hasContent(){
    tablet that changed the route was, and its answer reaches both. */
 function setPlan(np, fromPeer){
   const prev = st.plan || {}, was = (prev.dep || '') + '>' + (prev.arr || '');
+  /* at: when it was loaded, which goes with it to the other seat. A plan over 12 h old is reset at start-up. */
+  if (!fromPeer && np && (np.dep || np.arr) && !np.at) np = Object.assign({}, np, {at: Date.now()});
   staleTicks = ticked();
   if (!fromPeer && (hasContent() || staleTicks)) staleFrom = (prev.dep || prev.arr) ? (prev.dep || '····') + ' → ' + (prev.arr || '····') : 'the last flight';
   st.plan = np; save(); procs = null;
@@ -5473,7 +5475,7 @@ if (L) L.on(m => {
     });
     after(); return;
   }
-  if (m.t === 'padsync') { union(); return; }
+  if (m.t === 'padsync') { union(); setTimeout(bootCheck, 300); return; }
   if (m.t === 'padclr' && Array.isArray(m.p)) {
     const ns = m.p.map(x => String(x).replace(/\|$/, '')).filter(n => SPEC[n]);
     clearPads(ns, true); Object.keys(undo).forEach(k => delete undo[k]); genSeen(m.gen); after(); return;
@@ -5497,6 +5499,20 @@ document.getElementById('reset').addEventListener('click', () => {
   /* The relay keeps ~plan through its reset, so the empty plan goes to the room after it: a tablet asleep through the Reset gets it on rejoin. */
   newFlight(); chg('~plan', {}); saveNow(); render(); padsChanged();
 });
+
+/* ---- A plan loaded more than 12 h ago is last trip's (Nic, 2026-12-14) ----
+   Once, at start-up, it gets the full Reset · new flight. Linked, the check waits for the
+   room's pads (padsync), so a plan the other seat loaded today wins; with no room, or no
+   room's pads within 15 s, it goes on this tablet's own. A plan from before v132 has no
+   load time and is aged by this tablet's last save. */
+const OLD = 12 * 3600 * 1000;
+let bootDone = false;
+function bootCheck(){
+  if (bootDone) return; bootDone = true;
+  const p = st.plan || {};
+  if ((p.dep || p.arr) && Date.now() - (+p.at || bootAt) > OLD) document.getElementById('reset').click();
+}
+setTimeout(bootCheck, L && L.room() ? 15000 : 1500);
 
 render(); renderCs();
 /* Prefetch for an already-planned route, so the first choice is instant. */
