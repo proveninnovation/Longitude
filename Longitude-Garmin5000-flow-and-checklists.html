@@ -876,6 +876,8 @@
   .sh-menu button.ref,.sh-menu button.sub{padding-left:24px}
   .sh-menu button.cogp{font:700 14.5px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);min-height:40px}
   .sh-menu button.cogp + .mh{border-top:1px solid var(--line);margin-top:4px}
+  .sh-menu button.cogp.cog-reset{color:var(--warn)}
+  .sh-menu button.cogp.cog-reset.armed{background:color-mix(in srgb,var(--warn) 18%,transparent)}
   /* The slate (video V3): black and white whatever the theme, because it is shown to cameras. */
   .slate{position:fixed;inset:0;z-index:300;background:#000;color:#fff;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
   .slate[hidden]{display:none}
@@ -1070,7 +1072,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v130</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v131</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -3140,7 +3142,7 @@ su.innerHTML =
     '<div class="st-row"><span class="st-k">Seat</span><div class="st-seg" id="stSeat">' +
       ['BOTH', 'PF', 'PM'].map(s => '<button type="button" data-seat="' + s + '">' + (s === 'BOTH' ? 'Both' : s) + '</button>').join('') + '</div></div>' +
     '<div class="st-row"><span class="st-k">New flight</span><button type="button" id="stReset" class="st-warn">Reset · new flight</button>' +
-      '<span class="st-v">Clears ticks and pads on both tablets. The plan stays.</span></div>' +
+      '<span class="st-v">Clears ticks, pads and the plan on both tablets, and goes back to Insp.</span></div>' +
   '</div>' +
   '<details class="fl cfg" id="stCfg"><summary><span class="fchev">▸</span>⚙ This tablet</summary><div class="st-in">' +
     '<div id="slot-tablet"></div>' +
@@ -3293,6 +3295,11 @@ window.addEventListener('efb-pads', later);
 window.addEventListener('efb-plan', later);
 window.addEventListener('efb-chartview', later);
 document.getElementById('reset').addEventListener('click', later);
+/* A new flight (Reset, here or from the other seat) puts the checklists back at Insp (Nic, 2026-12-14). */
+window.addEventListener('efb-newflight', () => {
+  const k = (TABS.find(t => t.k !== 'setup') || {}).k; if (!k) return;
+  put(CLK, k); if (pgNow() === 'CHECKLISTS' && cur !== k) show(k);
+});
 
 /* The other seat's pill follows to the tab, not a scroll position. */
 const pos = document.getElementById('pos');
@@ -3315,7 +3322,7 @@ const MENU_ORDER = ['before you sit down', 'who owns what', 'takeoff', 'rejected
 const refs = Array.from(ref.querySelectorAll('section.card'));
 const qrefs = Array.from(document.querySelectorAll('section.card[data-qr]'));   // the qref page's cards, in PHASES order (Nic, 2026-11-29)
 /* Hold and Other are ATC tabs now (Neil, 2026-10-13); Instructor (on top, Neil) and Setup came off the page row. */
-menu.innerHTML = '<button type="button" class="cogp" data-go="setup">EFB setup</button><button type="button" class="cogp" data-slate="1">Video slate</button><button type="button" class="cogp" data-notes="1">Notes</button>' +
+menu.innerHTML = '<button type="button" class="cogp" data-go="setup">EFB setup</button><button type="button" class="cogp" data-slate="1">Video slate</button><button type="button" class="cogp" data-notes="1">Notes</button><button type="button" class="cogp cog-reset" data-reset="1">Reset flight</button>' +
   /* Two lists since Nic's #26: QUICK REFERENCE (cards marked qr) and FLOW & CRM GUIDANCE since Nic's follow-up (the rest, which was REFERENCE). */
   '<div class="mh">QUICK REFERENCE</div>' + qrefs.map((c, i) => '<button type="button" class="ref" data-go="qref" data-qri="' + i + '">' + (n => (n.querySelectorAll('.when,.cf').forEach(x => x.remove()), n.textContent.trim()))(c.querySelector('.head .name').cloneNode(true)).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + '</button>').join('') +
   [['FLOW &amp; CRM GUIDANCE', c => !c.dataset.qr]].map(([h, f]) =>
@@ -3341,7 +3348,16 @@ document.addEventListener('click', e => {
 }, true);
 function closeMenu(){ menu.hidden = true; atcm.hidden = true; }
 function more(){ atcm.hidden = true; menu.hidden = !menu.hidden; }
+/* Reset flight (Nic, 2026-12-14): Setup's "Reset · new flight", from the ⚙ menu. A menu is easy to
+   brush, so the first tap arms it and the second, within 4 s, resets. */
+let rstArm = 0;
+function rstLabel(on){ const b = menu.querySelector('[data-reset]'); if (b) { b.textContent = on ? 'Tap again to reset' : 'Reset flight'; b.classList.toggle('armed', on); } }
 menu.addEventListener('click', e => {
+  if (e.target.closest('[data-reset]')) {
+    if (Date.now() - rstArm < 4000) { rstArm = 0; rstLabel(false); closeMenu(); document.getElementById('reset').click(); }
+    else { rstArm = Date.now(); rstLabel(true); setTimeout(() => { if (Date.now() - rstArm >= 3990) rstLabel(false); }, 4000); }
+    return;
+  }
   const g = e.target.closest('[data-go]');
   if (g) { show(g.dataset.go); if (g.dataset.qri) qrefs[+g.dataset.qri].scrollIntoView({block:'start'}); return; }
   const r = e.target.closest('[data-ref-i]');
@@ -5464,14 +5480,22 @@ if (L) L.on(m => {
   }
   if (m.t === 'reset') {
     st.pads = {}; staleFrom = ''; focus = null; buf = ''; Object.keys(undo).forEach(k => delete undo[k]);
-    genSeen(m.gen); saveNow(); after();
+    newFlight(); genSeen(m.gen); saveNow(); after();
   }
 });
 
-/* ---- Reset is a new flight: pads go, the plan and the Pilot ID stay --- */
+/* ---- Reset is a new flight: pads and the plan go, the Pilot ID stays ---
+   The plan went too from 2026-12-14 (Nic): DISPATCH and PLAN start empty, and the
+   checklists go back to Insp (efb-newflight, which the strip listens for). Both
+   tablets do it, the other one on the relay's reset. */
+function newFlight(){
+  st.plan = {}; procs = null; mAt = {}; vAt = 0; save(); renderCs(); announcePlan();
+  try { window.dispatchEvent(new CustomEvent('efb-newflight')); } catch(e){}
+}
 document.getElementById('reset').addEventListener('click', () => {
   st.pads = {}; staleFrom = ''; focus = null; buf = ''; Object.keys(undo).forEach(k => delete undo[k]);
-  saveNow(); render(); padsChanged();
+  /* The relay keeps ~plan through its reset, so the empty plan goes to the room after it: a tablet asleep through the Reset gets it on rejoin. */
+  newFlight(); chg('~plan', {}); saveNow(); render(); padsChanged();
 });
 
 render(); renderCs();
@@ -9442,8 +9466,7 @@ async function ofpShow(){
   const file = ofpFile();
   if (!file) {
     ofp.laid = '';
-    ov.innerHTML = '<div class="ofp-m">No OFP yet. <b>Load from SimBrief</b> on <b>DISPATCH</b> brings it here.<br>' +
-      'A plan loaded before v33 needs loading again.</div>';
+    ov.innerHTML = '<div class="ofp-m">No OFP yet. <b>Load from SimBrief</b> on <b>DISPATCH</b> brings it here.</div>';
     return;
   }
   const lay = file + '@' + ofp.zoom + '@' + ov.clientWidth;
