@@ -1070,7 +1070,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v129</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v130</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -8539,6 +8539,47 @@ async function tapCam(pos){
   else await tsend({op: 'switch', position: pos}, 'Switch to ' + pos);
 }
 
+/* ---- FS02's flight-audio recorder (#152, RigBridge 0.28 on FS02) ----
+   It follows the video: START (starting or recording) starts it for that flight, and the video's STOP
+   (stopped, then producing) stops it, so a flight needs no step at FS02. Only the tablet holding the sim
+   key acts, on every status it reads; FS02's bridge answers 'already recording' or 'not recording' to a
+   repeat, and stops only a recording it started. An FS01 bridge restart (idle mid-flight) never stops it.
+   ARM also reads it, for the FS02 audio light. With no FS02 bridge offering the verbs, nothing happens. */
+let recDone = '', recBusy = false, recNext = 0, recLight = null, recNote = null, recArmed = '';
+const recBridge = () => (S.bridges ? S.bridges() : []).find(b => Array.isArray(b.verbs) && b.verbs.includes('recorder-start')) || null;
+const recBad = () => !!(recLight && recLight.state === 'red');
+function cleanLight(l){ return l && typeof l === 'object' ? {id: 'rec', state: LSTATES.includes(l.state) ? l.state : 'unknown', detail: str(l.detail, 200)} : null; }
+async function recFollow(){
+  if (!S.holds() || recBusy || !video || !recBridge() || Date.now() < recNext) return;
+  const st = video.state;
+  let want = '';
+  if ((st === 'starting' || st === 'recording') && video.flight) want = 'rec:' + video.flight;
+  else if (st === 'stopped' || st === 'producing') want = 'stop';
+  if (!want || want === recDone) return;
+  recBusy = true;
+  let r = null;
+  try { r = want === 'stop' ? await S.call('recorder-stop', {}) : await S.call('recorder-start', {flight: video.flight}); }
+  catch(e){ r = {ok: false, error: String(e && e.message || e)}; }
+  recBusy = false;
+  const did = r && r.ok && r.result && typeof r.result.did === 'string' ? str(r.result.did, 120) : '';
+  if (r && r.ok) { recDone = want; recNext = 0; }
+  else recNext = Date.now() + 60000;                 // a refusal (no mic, no space) is retried a minute later, not every poll
+  recNote = {ok: !!(r && r.ok), at: Date.now(), text: 'FS02 audio: ' + (r && r.ok ? did || 'done' : (r && r.error) || 'no answer')};
+  paint();
+}
+/* ARM's light for FS02's recorder: read once each time ARM's own lights arrive. */
+async function recCheck(){
+  if (!S.holds() || !video || video.state !== 'armed' || !recBridge()) return;
+  const k = (video.lights || []).map(l => l.id + l.state).join() + '|' + (video.auto_disarm_utc || '');
+  if (k === recArmed) return;
+  recArmed = k;
+  let r = null;
+  try { r = await S.call('recorder', {}); } catch(e){ r = null; }
+  recLight = r && r.ok && r.result ? cleanLight(r.result.light) : {id: 'rec', state: 'amber', detail: 'FS02 did not answer about its recorder: ' + str(r && r.error, 160)};
+  paint();
+}
+window.addEventListener('efb-flight', () => { if (video && video.state === 'arming') recLight = null; recFollow(); recCheck(); });
+
 /* ---- polling, on the operating tablet: fast while something is moving ---- */
 let pollT = 0;
 const moving = () => !!((video && ['arming', 'starting', 'producing'].includes(video.state)) || (talk && talk.live));
@@ -8642,7 +8683,7 @@ strip.className = 'vd-live'; strip.setAttribute('role', 'status');
 const hdr = document.querySelector('header > .wrap') || document.querySelector('header');
 if (hdr) hdr.appendChild(strip);
 
-const LABEL = {sim: 'Sim', bridge: 'Bridge', obs: 'OBS', sound: 'Sound', disk: 'Disk', clock: 'Clock', nas: 'NAS', cam: 'Camera'};
+const LABEL = {sim: 'Sim', bridge: 'Bridge', obs: 'OBS', sound: 'OBS sound', disk: 'Disk', clock: 'Clock', nas: 'NAS', cam: 'Camera', rec: 'FS02 audio', glass: 'GlassOut'};
 function lightName(id){
   if (LABEL[id]) return LABEL[id];
   const p = posOf(id);
@@ -8674,9 +8715,10 @@ function runButtons(){
   if (st === 'starting') start = '<button type="button" class="vd-b starting" disabled>STARTING<small>waiting for OBS</small></button>';
   else if (st === 'recording') start = '<button type="button" class="vd-b recording" disabled>RECORDING<small>' +
     (video.recording_utc ? 'since ' + esc(zt(video.recording_utc)) : 'talk now') + '</small></button>';
-  else if (st === 'armed' && video.start_ready) start = '<button type="button" class="vd-b ready" data-vd="start"' + (op ? '' : ' disabled') + '>START<small>all green</small></button>';
+  else if (st === 'armed' && video.start_ready && !recBad()) start = '<button type="button" class="vd-b ready" data-vd="start"' + (op ? '' : ' disabled') + '>START<small>all green</small></button>';
   else if (st === 'armed' || st === 'arming') start = '<button type="button" class="vd-b anyway" data-vd="anyway"' + (op ? '' : ' disabled') + '>START ANYWAY<small>' +
     (st === 'arming' ? 'ARM is still checking' : 'a light isn&rsquo;t green') + '</small></button>';
+  /* FS02's recorder while the flight records: one line under the buttons (recNote) */
   else start = '<button type="button" class="vd-b" disabled>START<small>ARM first</small></button>';
   /* STOP, then PRODUCE */
   let third;
@@ -8691,8 +8733,9 @@ function lightsHtml(){
   if (!video || !video.lights.length) return '<div class="vd-lights"><span class="vd-hint">' + (st === 'arming' ? 'Checking the rig (about two seconds)…'
     : st === 'starting' || st === 'recording' ? 'Recording. The lights come back at the next ARM.'
     : 'ARM checks the sim, OBS, each camera, the sound, the disk, the clock and the NAS, and fixes what it can. START records.') + '</span></div>';
-  const bad = video.lights.filter(l => l.state === 'amber' || l.state === 'red');
-  return '<div class="vd-lights">' + video.lights.map(l => '<span class="vd-li ' + l.state + '" data-light="' + esc(l.id) + '" title="' + esc(l.detail) + '"><i></i>' +
+  const all = recLight && (st === 'armed' || st === 'arming') ? video.lights.concat([recLight]) : video.lights;
+  const bad = all.filter(l => l.state === 'amber' || l.state === 'red');
+  return '<div class="vd-lights">' + all.map(l => '<span class="vd-li ' + l.state + '" data-light="' + esc(l.id) + '" title="' + esc(l.detail) + '"><i></i>' +
       esc(lightName(l.id)) + '</span>').join('') + '</div>' +
     (bad.length ? '<ul class="vd-why">' + bad.map(l => '<li class="' + l.state + '"><b>' + esc(lightName(l.id)) + '</b> ' + esc(l.detail || l.state) + '</li>').join('') + '</ul>' : '');
 }
@@ -8774,7 +8817,8 @@ function paint(){
     ' <small>' + esc(zt(new Date(line.at).toISOString())) + '</small></p>' : busy ? '<p class="vd-line">' + esc(busy) + '…</p>' : '';
   const ti = !!(talk && talk.live);
   pg.innerHTML = '<div class="tp-h"><h2>Video</h2></div><p class="vd-st">' + status() + '</p>' +
-    '<section class="vd-sec vd-run"><div class="vd-h">Recording<span class="sp"></span></div>' + lightsHtml() + runButtons() + ln + produceHtml() + ckvHtml() + '</section>' +
+    '<section class="vd-sec vd-run"><div class="vd-h">Recording<span class="sp"></span></div>' + lightsHtml() + runButtons() + ln +
+    (recNote && Date.now() - recNote.at < 120000 ? '<p class="vd-line' + (recNote.ok && !/left running|didn|refused|not recording:/i.test(recNote.text) ? '' : ' bad') + '">' + esc(recNote.text) + '</p>' : '') + produceHtml() + ckvHtml() + '</section>' +
     '<section class="vd-sec vd-talk"><div class="vd-h">Talk to camera<span class="sp"></span><button type="button" class="vd-intro" aria-pressed="' + (intro || (ti && talk.intro)) + '"' +
       (ti ? ' disabled' : '') + '>INTRO</button></div>' + gridHtml() + talkNote() + '</section>';
 }
