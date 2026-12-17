@@ -1072,7 +1072,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v132</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v133</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -8466,7 +8466,23 @@ function cleanVideo(v){
   if (p && typeof p === 'object') o.produce = {flight_id: str(p.flight_id, 80), state: PSTATES.includes(p.state) ? p.state : 'requested',
     detail: str(p.detail, 300), desk_url: /^https?:\/\/[^\s"<>]{1,200}$/.test(str(p.desk_url, 210)) ? p.desk_url : '',
     busy_with: str(p.busy_with, 80)};
+  o.preflight = cleanPre(v.preflight);
   return o;
+}
+/* The pre-flight form (#175): SimVideo's to build and to fill in (Nic, 2026-12-17). The page only shows
+   it, as status.video.preflight. The shape is the page's proposal to Neil, so anything unknown is dropped. */
+const PTYPES = {route: 'Departure to destination', multipoint: 'Multipoint', approach: 'Approach and landing challenge',
+  demo: 'Cockpit demonstration', camera: 'Piece to camera'};
+function cleanPre(f){
+  if (!f || typeof f !== 'object') return null;
+  const yn = x => x === true ? true : x === false ? false : null;
+  const out = f.outputs && typeof f.outputs === 'object' ? f.outputs : {};
+  const crew = f.crew && typeof f.crew === 'object' ? f.crew : {};
+  return {flight_no: str(String(f.flight_no == null ? '' : f.flight_no), 12), name: str(f.name, 80),
+    type: Object.prototype.hasOwnProperty.call(PTYPES, f.type) ? f.type : '', route: str(f.route, 80),
+    outputs: {long: yn(out.long), medium: yn(out.medium), shorts: yn(out.shorts)},
+    crew: {L: str(crew.L, 40), R: str(crew.R, 40)}, guest_ok: yn(f.guest_ok),
+    vatsim: yn(f.vatsim), simbrief: yn(f.simbrief), set_utc: str(f.set_utc, 40)};
 }
 function cleanTalk(t){
   if (!t || typeof t !== 'object') return null;
@@ -8684,6 +8700,14 @@ css.textContent = `
   .vd-steps em{font-style:normal;color:var(--ink-faint)}
   .vd-pd{margin:8px 0 0;font-size:13px;line-height:1.4;color:var(--ink-dim)}
   .vd-pd.bad{color:var(--warn)} .vd-pd a{color:var(--pm)}
+  .vd-ro{font:600 12px system-ui,sans-serif;color:var(--ink-faint);letter-spacing:0}
+  .vd-pf{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px;line-height:1.4}
+  .vd-pf dt{color:var(--ink-faint);font-weight:700}
+  .vd-pf dd{margin:0;color:var(--ink)}
+  .vd-un{color:var(--ink-faint);font-style:italic}
+  .vd-bad{color:var(--vd-red)}
+  .vd-o{display:inline-block;padding:1px 9px;margin:0 6px 0 0;border-radius:999px;border:1px solid var(--line);color:var(--ink-faint)}
+  .vd-o.on{border-color:var(--vd-grn);color:var(--vd-grn)} .vd-o.off{text-decoration:line-through}
   .vd-intro{min-height:40px;padding:4px 16px;border-radius:9px;border:2px solid var(--vd-amb);background:transparent;color:var(--vd-amb);
     font:800 14px system-ui,sans-serif;letter-spacing:.1em;touch-action:manipulation}
   .vd-intro[aria-pressed="true"]{background:var(--vd-amb);color:#1a1300}
@@ -8837,6 +8861,23 @@ function ckvHtml(){
     [['full', 'Full EFB'], ['list', 'Checklist only']].map(([k, l]) => '<button type="button" data-ckv="' + k + '" aria-pressed="' + (ckv === k) + '">' + l + '</button>').join('') +
     '</div><span class="st-v">What the office PC&rsquo;s checklist view shows: the whole page as you see it, or only the checklist, kept on the last ticked item.</span></div>';
 }
+function preHtml(){
+  const f = video && video.preflight;
+  const h = '<section class="vd-sec vd-pre"><div class="vd-h">This flight<span class="sp"></span><span class="vd-ro">set on the office PC</span></div>';
+  if (!f) return h + '<p class="vd-hint">Not set. The pre-flight form (type, outputs, crew, VATSIM, SimBrief) will be on SimVideo; this shows what it says once it does.</p></section>';
+  const yn = (x, y, n) => x === true ? y : x === false ? n : '<span class="vd-un">not set</span>';
+  const outs = ['long', 'medium', 'shorts'].map(k => '<span class="vd-o' + (f.outputs[k] === true ? ' on' : f.outputs[k] === false ? ' off' : '') + '">' + k + '</span>').join('');
+  const seat = s => esc(s) || '<span class="vd-un">empty</span>';
+  const rows = [
+    ['Flight', esc(f.name || [f.flight_no, f.route].filter(Boolean).join(' ')) || '<span class="vd-un">not set</span>'],
+    ['Type', f.type ? esc(PTYPES[f.type]) : '<span class="vd-un">not set</span>'],
+    ['Outputs', outs],
+    ['Crew', 'Left ' + seat(f.crew.L) + ' · Right ' + seat(f.crew.R) + (f.guest_ok === false ? ' · <b class="vd-bad">guest hasn&rsquo;t agreed</b>' : f.guest_ok === true ? ' · guest agreed' : '')],
+    ['VATSIM', yn(f.vatsim, 'online ATC', 'offline')],
+    ['SimBrief', yn(f.simbrief, 'plan', 'no plan')]];
+  return h + '<dl class="vd-pf">' + rows.map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('') + '</dl>' +
+    (f.set_utc ? '<p class="vd-hint">Set ' + esc(zt(f.set_utc)) + '</p>' : '') + '</section>';
+}
 function paint(){
   const on = can();
   /* START's "starting" has done its job once the button is green (from this tablet's poll or the room's
@@ -8856,7 +8897,7 @@ function paint(){
   const ln = line && Date.now() - line.at < 60000 ? '<p class="vd-line' + (line.ok && !/^[^:]+: not /.test(line.text) ? '' : ' bad') + '">' + esc(line.text) +
     ' <small>' + esc(zt(new Date(line.at).toISOString())) + '</small></p>' : busy ? '<p class="vd-line">' + esc(busy) + '…</p>' : '';
   const ti = !!(talk && talk.live);
-  pg.innerHTML = '<div class="tp-h"><h2>Video</h2></div><p class="vd-st">' + status() + '</p>' +
+  pg.innerHTML = '<div class="tp-h"><h2>Video</h2></div><p class="vd-st">' + status() + '</p>' + preHtml() +
     '<section class="vd-sec vd-run"><div class="vd-h">Recording<span class="sp"></span></div>' + lightsHtml() + runButtons() + ln +
     (recNote && Date.now() - recNote.at < 120000 ? '<p class="vd-line' + (recNote.ok && !/left running|didn|refused|not recording:/i.test(recNote.text) ? '' : ' bad') + '">' + esc(recNote.text) + '</p>' : '') + produceHtml() + ckvHtml() + '</section>' +
     '<section class="vd-sec vd-talk"><div class="vd-h">Talk to camera<span class="sp"></span><button type="button" class="vd-intro" aria-pressed="' + (intro || (ti && talk.intro)) + '"' +
