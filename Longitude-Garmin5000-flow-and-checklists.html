@@ -1072,7 +1072,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v133</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v134</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -8658,7 +8658,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 const css = document.createElement('style');
 css.textContent = `
   .vd{--vd-red:#e5484d;--vd-amb:#f5a524;--vd-grn:#2fbf71}
-  .vd-st{margin:2px 0 12px;color:var(--ink-faint);font-size:13px}
+  .vd-st{margin:12px 0 12px;color:var(--ink-faint);font-size:13px}
   .vd-st b{color:var(--ink-dim)}
   .vd-sec{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px 14px;margin:0 0 14px}
   .vd-h{display:flex;align-items:center;gap:10px;font:700 16px system-ui,sans-serif;color:var(--ink-dim);margin:0 0 10px;letter-spacing:.02em}
@@ -8700,6 +8700,16 @@ css.textContent = `
   .vd-steps em{font-style:normal;color:var(--ink-faint)}
   .vd-pd{margin:8px 0 0;font-size:13px;line-height:1.4;color:var(--ink-dim)}
   .vd-pd.bad{color:var(--warn)} .vd-pd a{color:var(--pm)}
+  .vd-rec{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:14px 18px;border-radius:var(--radius);border:2px solid var(--line);
+    color:var(--ink-faint);font:600 15px system-ui,sans-serif}
+  .vd-rec b{font:800 24px/1 system-ui,sans-serif;letter-spacing:.1em}
+  .vd-rec .tx{flex:1;min-width:0}
+  .vd-rec .tm{font:800 24px/1 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+  .vd-rec .dot{width:18px;height:18px;border-radius:50%;border:2px solid currentColor;flex:0 0 auto}
+  .vd-rec.on{background:var(--vd-red);border-color:var(--vd-red);color:#fff}
+  .vd-rec.on .dot{background:#fff;border-color:#fff;animation:vdblink 1s steps(2) infinite}
+  .vd-rec.starting{border-color:var(--vd-amb);color:var(--vd-amb)}
+  .vd-rec.starting .dot{background:var(--vd-amb)}
   .vd-ro{font:600 12px system-ui,sans-serif;color:var(--ink-faint);letter-spacing:0}
   .vd-pf{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px;line-height:1.4}
   .vd-pf dt{color:var(--ink-faint);font-weight:700}
@@ -8861,6 +8871,18 @@ function ckvHtml(){
     [['full', 'Full EFB'], ['list', 'Checklist only']].map(([k, l]) => '<button type="button" data-ckv="' + k + '" aria-pressed="' + (ckv === k) + '">' + l + '</button>').join('') +
     '</div><span class="st-v">What the office PC&rsquo;s checklist view shows: the whole page as you see it, or only the checklist, kept on the last ticked item.</span></div>';
 }
+/* The REC banner (Nic, 2026-12-17): the first thing on the page says whether OBS is recording. */
+const hms = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 3600) + ':' + two(Math.floor(s / 60) % 60) + ':' + two(s % 60); };
+const recS = () => { const t = video && Date.parse(video.recording_utc); return t ? (Date.now() - t) / 1000 : null; };
+function recHtml(){
+  const st = video ? video.state : 'idle';
+  if (st === 'recording') { const s = recS();
+    return '<div class="vd-rec on" role="status"><span class="dot"></span><b>REC</b><span class="tx">Recording' +
+      (video.recording_utc ? ' since ' + esc(zt(video.recording_utc)) : '') + '</span>' + (s != null ? '<span class="tm" data-rectimer>' + hms(s) + '</span>' : '') + '</div>'; }
+  if (st === 'starting') return '<div class="vd-rec starting" role="status"><span class="dot"></span><b>STARTING</b><span class="tx">waiting for OBS to record</span></div>';
+  const why = {armed: 'armed, press START', arming: 'ARM is checking', stopped: 'the flight has stopped', producing: 'producing the last flight'}[st] || 'press ARM, then START';
+  return '<div class="vd-rec off" role="status"><span class="dot"></span><b>NOT RECORDING</b><span class="tx">' + why + '</span></div>';
+}
 function preHtml(){
   const f = video && video.preflight;
   const h = '<section class="vd-sec vd-pre"><div class="vd-h">This flight<span class="sp"></span><span class="vd-ro">set on the office PC</span></div>';
@@ -8890,14 +8912,14 @@ function paint(){
     ' · ' + esc(lightName(talk.camera) || 'seat camera') + ' · <span data-timer>' + mmss(liveS()) + '</span>' +
     (talk.end_waiting ? ' <small>· the flight ends when this does</small>' : '') + '</span><button type="button" data-vdend="1">END</button>' : '';
   if (!on) {
-    pg.innerHTML = '<div class="tp-h"><h2>Video</h2></div><p class="tp-sub">ARM, START and talk to camera, through RigBridge on FS01. ' +
+    pg.innerHTML = '<p class="tp-sub">ARM, START and talk to camera, through RigBridge on FS01. ' +
       'It needs the sim key on this tablet, or a linked tablet that holds it.</p>';
     return;
   }
   const ln = line && Date.now() - line.at < 60000 ? '<p class="vd-line' + (line.ok && !/^[^:]+: not /.test(line.text) ? '' : ' bad') + '">' + esc(line.text) +
     ' <small>' + esc(zt(new Date(line.at).toISOString())) + '</small></p>' : busy ? '<p class="vd-line">' + esc(busy) + '…</p>' : '';
   const ti = !!(talk && talk.live);
-  pg.innerHTML = '<div class="tp-h"><h2>Video</h2></div><p class="vd-st">' + status() + '</p>' + preHtml() +
+  pg.innerHTML = '<p class="vd-st">' + status() + '</p>' + recHtml() + preHtml() +
     '<section class="vd-sec vd-run"><div class="vd-h">Recording<span class="sp"></span></div>' + lightsHtml() + runButtons() + ln +
     (recNote && Date.now() - recNote.at < 120000 ? '<p class="vd-line' + (recNote.ok && !/left running|didn|refused|not recording:/i.test(recNote.text) ? '' : ' bad') + '">' + esc(recNote.text) + '</p>' : '') + produceHtml() + ckvHtml() + '</section>' +
     '<section class="vd-sec vd-talk"><div class="vd-h">Talk to camera<span class="sp"></span><button type="button" class="vd-intro" aria-pressed="' + (intro || (ti && talk.intro)) + '"' +
@@ -8931,6 +8953,8 @@ setInterval(() => {
   const on = can();
   if (on !== wasOn) { wasOn = on; paint(); }
   if (talk && talk.live) document.querySelectorAll('[data-timer]').forEach(el => { el.textContent = mmss(liveS()); });
+  const rs = recS();
+  if (rs != null) document.querySelectorAll('[data-rectimer]').forEach(el => { el.textContent = hms(rs); });
 }, 500);
 window.addEventListener('efb-plan', () => setTimeout(paint, 0));
 paint();
