@@ -1114,7 +1114,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v142</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v143</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -8009,6 +8009,7 @@ css.textContent = `
   .bt td.bt-c span{color:var(--ink-faint);font-size:12.5px;margin-left:4px}
   .bt tr.bt-run td.bt-c{color:var(--comm);font-weight:700}
   .bt td.bt-x{text-align:right;width:64px}
+  .bt{max-width:none} .bt-h{margin-left:2px} .bt td:first-child{padding-left:2px} .bt td:last-child{padding-right:0}   /* text on the note's 14 px line, Now under the card's right edge (Nic, 2026-12-18) */
   .bt td.bt-x button{min-height:34px;min-width:52px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink-dim);
     font-size:13px;font-weight:600;touch-action:manipulation}
   .bt .bt-t{color:var(--ink-dim);font-size:13.5px;margin:6px 2px 0}
