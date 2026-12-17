@@ -735,6 +735,17 @@
   .hclock .u{color:var(--ink-faint);margin-left:.25em;font-weight:400}
   body.shell #jump, body.shell #sheet, body.shell #reset, body.shell #theme{display:none}
   body.shell .titlebar{margin-bottom:7px;flex-wrap:nowrap}
+  /* Header layout (Nic, 2026-12-18): the phase sits left beside EFB, the COM pill is centred, and CLR sits
+     right beside the clock. Flex order with auto margins, so a hidden piece leaves no hole. */
+  header .titlebar > #pos{order:2;flex:0 1 auto;justify-content:flex-start;margin:0 4px}
+  header .titlebar > .ep-cs{order:1}
+  header .titlebar > .vf-hcom{order:3;margin-left:auto;margin-right:auto}
+  header .titlebar > #shRo{order:4;margin-left:0}
+  header .titlebar > .vf-hcom[hidden] ~ #shRo{margin-left:auto}
+  header .titlebar > .hclock{order:5;margin-left:0}
+  header .titlebar > .vf-hcom[hidden] ~ #shRo[hidden] ~ .hclock, header .titlebar > .vf-hcom[hidden] ~ #shRo[style*="none"] ~ .hclock{margin-left:auto}
+  header .titlebar > .bar, header .titlebar > .vp-tx, header .titlebar > .vp-unstick{order:6}
+  body.efb-txstuck header .titlebar > .vf-hcom[hidden] ~ .vp-tx{margin-left:auto}
   body.shell .titlebar h1{flex:0 1 auto;min-width:0}
   /* The title steps back: smaller, lighter and dimmer, so the page row carries the eye (Nic, 2026-11-28). */
   body.shell .titlebar h1{font-size:15px;font-weight:500;color:var(--ink-dim)}
@@ -763,6 +774,8 @@
   .pg-tab.cog{flex:0 0 58px;display:flex;align-items:center;justify-content:center;padding:0}
   .pg-tab.cog svg{display:block}
   body:not(.efb-vid) .pg-tab[data-pg="VIDEO"]{display:none}
+  /* subtle dividers between the page-row tabs, half height (Nic, 2026-12-18) */
+  .pg-tab + .pg-tab{background:linear-gradient(var(--line),var(--line)) left center / 1px 46% no-repeat}
   body.pg:not(.pg-cl):not(.pg-atc) .sh-tabw{display:none}
   body.pg .sh-menu{top:calc(var(--shtop,0px) + 4px);bottom:auto}
   .sh-tabs{display:flex;gap:3px;margin:0 -8px}
@@ -806,6 +819,13 @@
   body.sh-scroll .sh-tab.pad{flex:1.3 0 84px}
   body.sh-scroll .sh-tab.pad.atc{flex:1 0 80px}
   body.sh-scroll .sh-tab.setup{flex:1.15 0 70px}
+  /* subtle dividers between the second-row tabs, as on the page row (Nic, 2026-12-18); Dept ATIS keeps its own stronger one */
+  .sh-tabs .sh-tab + .sh-tab:not([data-k="DATIS"]){background-image:linear-gradient(var(--line),var(--line));background-position:left center;background-size:1px 46%;background-repeat:no-repeat}
+  .sh-tabs .sh-tab.pad.atc + .sh-tab:not([data-k="DATIS"]){background-position:left 17%;background-size:1px 40%}   /* ATC labels sit high: the line sits beside them */
+  /* CHECKLISTS: all twelve tabs fit with no scrolling (Nic, 2026-12-18): they share the row and may shrink below 64 px. */
+  body.sh-scroll.pg-cl .sh-tab{flex:1 1 0;min-width:0;letter-spacing:0}
+  body.pg-cl .sh-tabs{overflow-x:hidden}
+  body.pg-cl .sh-arr{display:none}
   .sh-arr{position:absolute;top:0;bottom:4px;z-index:3;width:30px;min-height:0;padding:0;border:0;border-radius:0;
     font:700 24px/1 system-ui,sans-serif;color:var(--ink-dim);touch-action:manipulation}
   .sh-arr:active{transform:none}
@@ -1038,8 +1058,10 @@
   .vf-list tr.hit td{color:var(--comm)}
   /* The station COM1 is on (Nic, 2026-12-17): unmistakable, in the list and the header. */
   .vf-list tr.com1 td{background:rgba(47,191,113,.18);color:var(--ink)}
-  .vf-list tr.com1 td.f{font-weight:800;color:#2fbf71;box-shadow:inset 4px 0 0 #2fbf71;padding-left:22px}
-  .vf-com{display:inline-block;margin-right:7px;padding:1px 7px;border-radius:6px;background:#2fbf71;color:#03140a;font:800 11px system-ui,sans-serif;letter-spacing:.06em;vertical-align:1px}
+  .vf-list tr.com1 td.f{font-weight:800;color:#2fbf71;position:relative;box-shadow:-14px 0 0 rgba(47,191,113,.18)}
+  /* the green bar sits in the margin, so COM1's frequency lines up with every other row and the header row (Nic, 2026-12-18) */
+  .vf-list tr.com1 td.f::before{content:'';position:absolute;left:-14px;top:0;bottom:0;width:4px;background:#2fbf71}
+  .vf-com{display:inline-block;margin:0 0 0 4px;padding:1px 7px;border-radius:6px;background:#2fbf71;color:#03140a;font:800 11px system-ui,sans-serif;letter-spacing:.06em;vertical-align:1px}
   .vf-com.c2{background:transparent;color:var(--ink-dim);border:1px solid var(--ink-faint)}
   .vf-hcom{display:inline-flex;align-items:baseline;gap:4px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--ink-dim);
     font:700 12px ui-monospace,monospace;white-space:nowrap;flex:0 0 auto}
@@ -1091,7 +1113,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v140</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v141</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -1440,7 +1462,7 @@ const PHASES = [
   {who:'PM', t:'<b>V-speeds displayed</b> on both tapes · <b>SPD knob FMS</b> · <b>trims set</b> · <b>speedbrakes retracted</b> · flaps confirmed.', c:'vhigh', ev:'Operators Guide §XVII p.17-5 Before Takeoff 5, 6, 3, 2 and 1 (V Speeds Displayed; SPD Knob FMS; Trims; Speedbrakes Retracted; Flaps), gathered into one PM sweep.'},
   {who:'PM', t:'<b>Ice protection checked and as required.</b> In icing: <b>PITOT/STATIC ON 15 seconds within a minute of takeoff</b>, then NORM.', note:'If icing below 400 ft is likely — engine, wing and stab ON immediately before rolling.', c:'vhigh', ev:'Operators Guide §XVII p.17-5 Before Takeoff 4 and 9, verbatim — PITOT/STATIC in icing conditions within 1 min before takeoff, ON 15 seconds then NORM. The note is Operators Guide §I Limitations — item 3, verbatim: if icing may be encountered at or below 400 feet AGL, ENGINE, WING and STAB ICE PROTECTION must be selected ON immediately prior to takeoff.'},
   {who:'PM', t:'<b>Weather radar</b> as required. <b>Systems → Synoptics → Pre-Flight</b> on the MFD GTC — <b>all green</b>.', note:'This is the page the <b>NO TAKEOFF</b> message is computed from, so an amber line here is not advisory — it is the takeoff being withheld.', g5:['preflight-synoptic'], c:'high', ev:'Radar is Operators Guide §XVII Before Takeoff 8, verbatim; NIC CLARIFIED 2026-09-13 (v3 review, item 7.h) that it is the WEATHER radar. The pre-flight synoptic all-green check is JayDee MSFS checklist v1.32.3 — only — not an Operators Guide checklist item, though the Guide describes the page (§IX Pneumatics, Pre-Flight Synoptic: “accessible through the Systems page on a MFD GTC”). The NO TAKEOFF link is Operators Guide §III: “Conditions for takeoff listed in the pre-flight synoptic page have not been appropriately met and takeoff is prohibited.” Navigation wording follows Nic’s FYI 2026-09-13 — “we use the ‘Systems’ page, then ‘Synoptics’ … then visually confirm status on the schematics displayed on the MFD”.'},
-  {who:'PF', t:'<b>Ask for it “to the line”.</b> The Operators Guide rules a line across the middle of this checklist: above it is done at the holding point, the five items below it on the runway. Naming the half you are asking for is what stops the two blocks running together.', say:'Before takeoff, to the line.', c:'full', ev:'Video VS-001 (CitationMax N2RF, real Longitude crew) — 7:20 — “taxi checklist, report before takeoff”. The PF names the next list. WORDING CHANGED 2026-09-17 to the crew’s: Video VS-003 (CitationMax N2RF, New York–London, the transatlantic that begins the same trip as VS-001) @ 7:30 — “Alright, before takeoff, to the line.” and @ 7:53 — “Alright, below the line, please.” THAT NAMES THE OPERATORS GUIDE’S OWN DIVIDER: §XVII p.17-5 prints “----------------CLEARED FOR TAKEOFF----------------” across the Before Takeoff checklist, which is exactly where this page splits phase 7 from phase 8. The split was inferred from the Guide’s layout; the crew supplies the words for it.'},
+  {who:'PF', t:'<b>Ask for it “to the line”.</b> The Operators Guide rules a line across the middle of this checklist: above it is done at the holding point, the four items below it on the runway. Naming the half you are asking for is what stops the two blocks running together.', say:'Before takeoff, to the line.', c:'full', ev:'Video VS-001 (CitationMax N2RF, real Longitude crew) — 7:20 — “taxi checklist, report before takeoff”. The PF names the next list. WORDING CHANGED 2026-09-17 to the crew’s: Video VS-003 (CitationMax N2RF, New York–London, the transatlantic that begins the same trip as VS-001) @ 7:30 — “Alright, before takeoff, to the line.” and @ 7:53 — “Alright, below the line, please.” THAT NAMES THE OPERATORS GUIDE’S OWN DIVIDER: §XVII p.17-5 prints “----------------CLEARED FOR TAKEOFF----------------” across the Before Takeoff checklist, which is exactly where this page splits phase 7 from phase 8. The split was inferred from the Guide’s layout; the crew supplies the words for it.'},
   {who:'PM', to:'ATC', t:'Read the clearance back, then look both ways down the approach and <b>say what you see</b>.', say:'Runway two four, final clear left, runway confirmed — heading agrees.', c:'low', ev:'CE-525 operator SOP (Alpha Jet / AeroJet) + AC 120-71B — read back, then look down the approach and state what you see. No Longitude source; the “runway confirmed — heading agrees” wording is ours.'},
   {who:'PF', t:'<b>Flight controls free</b> one last time as we line up.', c:'vhigh', ev:'Operators Guide §XVII p.17-5 CLEARED FOR TAKEOFF 1 — Flight Controls, Free.'},
   {who:'PM', t:'<b>ICE PROTECTION as required</b> · <b>PULSE ON</b> entering the runway · <b>ANTI COLL</b> confirmed on · taxi light off · transponder <b>AUTO</b>. <b>Landing lights on with the takeoff clearance.</b>', note:'<b>Pulse is the runway light</b> — on whenever you are on a runway or crossing one, off once you are clear. It shares the belly fixtures with the landing lights and <b>the two cannot be selected together</b>: select LDG and the pulse function drops out, which is exactly what you want on the roll. <b>Not “strobes”</b> — the white flashing light on this aeroplane is the <b>anti-collision</b>, on the ANTI COLL button, and the red beacon comes on by itself with the engine masters.', g5:['xpdr-lineup','timers'], c:'full', ev:'Operators Guide §XVII p.17-5 CLEARED FOR TAKEOFF 2 and 3 (ICE PROTECTION and Exterior Lights, As Required); JayDee MSFS checklist v1.32.3 — Landing Lights ON, Anti-Collision ON, Taxi Light OFF, Transponder AUTO. NIC REQUESTED 2026-09-13 (v3 review, item 8): “Add to flow… Pulse Light ON (ie whenever on or crossing a runway) (note this replaces ‘Strobes’).” He is right twice over, and the Operators Guide backs both halves — §XVI Lighting p.16-4: the belly lights “also serve as the recognition lights (constant, low intensity) or pulse lights (flashing, high intensity)”, selected with the PULSE button, and “the recognition or pulse lights functions CANNOT be selected when the landing lights function is also selected”; and there is no light called a strobe on the type — the white flashing light is the ANTI COLL, the red flashing beacon is automatic on engine RUN. The page said “landing and strobe lights ON”, which was wrong terminology AND the wrong light for runway occupancy. The pulse/landing interlock is a real hardware constraint worth watching in the sim.'},
@@ -1450,7 +1472,7 @@ const PHASES = [
   {who:'PM', t:'', say:'Armed — TO white.', c:'high', ev:'JayDee MSFS checklist v1.32.3 — verify AT FMA = TO (white) on arming. The call itself is ours.'}
  ]},
 
-{kind:'list', short:'Before T/O', title:'Before Takeoff', mode:'“To the line” at the holding point · “below the line” from <i>Flight controls</i>, on the runway',
+{kind:'list', short:'Before T/O', title:'Before Takeoff', mode:'“To the line” at the holding point · “below the line” from <i>EIS / CAS</i>, on the runway',
  items:[
   ['Flaps','Set','PF',{sim:'flapsTO', c:'full', ev:'CHANGED at NIC’S REQUEST 2026-10-04 (issue #20, “Changes to checklist items 04-10-26”), was “Set for takeoff”. Operators Guide §XVII p.17-5 Before Takeoff 1, verbatim. Corroborated on camera — VS-002 (Innsbruck–London) @ 3:50 — “flaps” / “[flaps] two, indicating two” — so this item is a Longitude document AND the real crew running it.'}],
   ['Speedbrakes','Retracted','PF',{sim:'sbRet', c:'full', ev:'Operators Guide §XVII p.17-5 Before Takeoff 2, verbatim. Corroborated on camera — VS-002 (Innsbruck–London) @ 3:55 — “speed brakes” — so this item is a Longitude document AND the real crew running it.'}],
@@ -1460,8 +1482,7 @@ const PHASES = [
   ['NAV SOURCE','Verify — FMS','PM',{c:'full', ev:'CHANGED at NIC’S REQUEST 2026-10-02 (the Longitude repo issue #1, “Changes to checklist items 02-10-26”), was “SPD knob — FMS”. The speed selector is now verified in Before Taxi (5.i); this slot verifies the departure nav source instead, which no Operators Guide item does. What follows is the history of the SPD knob item this line replaced: Operators Guide §XVII p.17-5 Before Takeoff 6, verbatim. Corroborated on camera — VS-002 (Innsbruck–London) @ 4:07 — “speed knob” / “FMS” — so this item is a Longitude document AND the real crew running it.'}],
   ['Weather radar','As required','PM',{c:'full', ev:'CHANGED at NIC’S REQUEST 2026-10-04 (issue #20, “Changes to checklist items 04-10-26”): bold removed from “Weather”. Operators Guide §XVII p.17-5 Before Takeoff 8, verbatim (the Guide says just “Radar”). Corroborated on camera — VS-002 (Innsbruck–London) @ 4:31 — “radar” / “is not required” — so this item is a Longitude document AND the real crew running it. NIC CLARIFIED 2026-09-13 (v3 review, item 7.h): “7.h is weather radar.” Named explicitly because a bare “Radar” on a tablet reads just as easily as the transponder or TCAS, both of which are set two items away at line-up.'}],
   ['MFD synoptic — PREFLIGHT','Verify — all green','PM',['preflight-synoptic'],{c:'full', ev:'ADDED at NIC’S REQUEST 2026-10-02 (the Longitude repo issue #1, “Changes to checklist items 02-10-26”): “MFD SYNOPTIC PREFLIGHT - VERIFY all green”. Already flow step 7.6 (Systems → Synoptics → Pre-Flight on the MFD GTC); now verified on the list too. Not an Operators Guide Before Takeoff item.'}],
-  ['Flight controls','Free','PF',{c:'full', ev:'FOLDED into Before Takeoff at NIC’S REQUEST 2026-10-04 (issue #20, “Changes to checklist items 04-10-26”): the Cleared for Takeoff list (old section 8) now runs as the second half of this one, from this line. Operators Guide §XVII p.17-5 CLEARED FOR TAKEOFF 1, verbatim. Corroborated on camera — VS-003 (New York–London) @ 7:57 — “control lock is unlocked, flight controls are free”. The whole below-the-line block runs at 7:57–8:13, items 1 to 4 in order.'}],
-  ['EIS / CAS','Checked — no messages','BOTH',{c:'full', ev:'MOVED at NIC’S REQUEST 2026-10-04 (issue #20, “Changes to checklist items 04-10-26”) up to sit under Flight controls. Operators Guide §XVII p.17-5 CLEARED FOR TAKEOFF 4, verbatim, with Operators Guide §I Limitations — item 4 behind it (takeoff with any abnormal message prohibited). Corroborated on camera — VS-003 (New York–London) @ 8:13 — “EIS and CAS, no final messages, checked”. Note their word: FINAL messages — the last look before the brakes come off.'}],
+  ['EIS / CAS','Checked — no messages','BOTH',{c:'full', ev:'The Flight controls line above this one was REMOVED at NIC’S REQUEST 2026-12-18 (the flow still checks them free as we line up), so EIS / CAS 7.j→7.i, FMA 7.k→7.j, Exterior lights 7.l→7.k, Takeoff clearance 7.m→7.l, and the line now falls above EIS / CAS. MOVED at NIC’S REQUEST 2026-10-04 (issue #20, “Changes to checklist items 04-10-26”) up to sit under Flight controls. Operators Guide §XVII p.17-5 CLEARED FOR TAKEOFF 4, verbatim, with Operators Guide §I Limitations — item 4 behind it (takeoff with any abnormal message prohibited). Corroborated on camera — VS-003 (New York–London) @ 8:13 — “EIS and CAS, no final messages, checked”. Note their word: FINAL messages — the last look before the brakes come off.'}],
   ['FMA','VERIFY (TO &amp; ALTS armed)','BOTH',{c:'full', ev:'REMOVED the A/T ARM line above this one at NIC’S REQUEST 2026-12-14, so FMA 7.l→7.k, Exterior lights 7.m→7.l, Takeoff clearance 7.n→7.m. The flow still arms the autothrottle after the clearance.ANSWERED BY BOTH at NIC’S REQUEST 2026-10-10 (issue #25), was PM. MOVED at NIC’S REQUEST 2026-10-05 (issue #20, his reply on v24) with A/T ARM, below Takeoff clearance — “7.j FMA also needs to move down with 7.i”. ADDED at NIC’S REQUEST 2026-10-04 (issue #20, “Changes to checklist items 04-10-26”): “add new line 7.j FMA - VERIFY (TO & ALTS armed)”. JayDee MSFS checklist v1.32.3: TO / TO green and ALTS white after TO/GA, and AT FMA TO white on arming.'}],
   ['Exterior lights','Set','PM',{c:'full', ev:'CHANGED at NIC’S REQUEST 2026-10-04 (issue #20, “Changes to checklist items 04-10-26”), was “Set — pulse and anti-collision on, taxi off, landing on with the clearance”. The breakdown stays in the line-up step of the flow. Operators Guide §XVII p.17-5 CLEARED FOR TAKEOFF 3, verbatim; the breakdown is JayDee MSFS checklist v1.32.3 (Landing Lights ON, Anti-Collision ON, Taxi Light OFF). CHANGED 2026-09-13 — NIC (v3 review, item 8): pulse light on whenever on or crossing a runway, and it “replaces ‘Strobes’”. The old response said “landing and strobes on”: there is no strobe on the Longitude (the white flashing light is the ANTI COLL — Operators Guide §XVI p.16-4), and pulse is the light that marks runway occupancy. Same page notes pulse and landing lights share the belly fixtures and cannot both be selected, so selecting landing on the clearance drops pulse. Corroborated on camera — VS-003 (New York–London) @ 7:57 and @ 8:13, where the lights are answered twice: “exterior lights will be set, second” on entering, then “exterior lights are checked, are all set” with the clearance — which is the two-stage selection this response describes.'}],
   ['Takeoff clearance','Received','PM',{c:'full', ev:'MOVED to the last line at NIC’S REQUEST 2026-10-13 (issue #30, his list of 12 Oct): “Before Takeoff checklist - move 7.k to the last line”. Was 7.k, now 7.n; A/T ARM, FMA and Exterior lights each move up one (7.l→7.k, 7.m→7.l, 7.n→7.m). So A/T ARM is checked above the clearance again, as before v25; the flow still arms it after the clearance. Before that: ADDED at NIC’S REQUEST 2026-10-04 (issue #20, “Changes to checklist items 04-10-26”): “between what was lines 8.b and 8.c add new line Takeoff clearance - Received”. Not an Operators Guide item; it is the event the Guide’s CLEARED FOR TAKEOFF divider is named for, and the landing lights in the next line go on with it.'}]
@@ -2105,6 +2126,56 @@ const PHASES = [
 
 +'<div class="rsec"><h4>Source</h4>'
 +'<p>Nic&rsquo;s pasted summary, shortened. Generic G5000, not Model 700 documentation. The Garmin guide calls VPTH <b>PATH</b>.</p></div>'},
+{kind:'ref', c:'medium', ev:'ADDED at NIC’S REQUEST 2026-12-18 (“a guide for CPDLC, keep it brief”). The PDC order and “no CPDLC logon before the PDC” are AIP ENR 2 §7.1.2 and VATPAC, via Reference/ATC-Entry-Pads-Australia.md. The chime, naming the sender, auto-tune and the cockpit echo are Video VS-003. The logon codes YMMM/YBBB, the reply set and DCL elsewhere are from memory, not checked against VATPAC or the plugin’s pages.', short:'CPDLC', title:'CPDLC &mdash; datalink with ATC',
+ when:'Hoppie on the G5000 &middot; PDC first, then logon, then the uplink drill',
+ html:
+ '<div class="rsec"><h4>Before the flight</h4>'
++'<p>Hoppie logon code in the plugin; callsign <b>the same as vPilot and SimBrief</b>.</p></div>'
+
++'<div class="rsec"><h4>Departure</h4>'
++'<table class="rtab">'
++'<tr><td class="q"><b>Australia</b></td><td>PDC first: Hoppie at the big fields, else a private message. Read it back by voice. <b>No CPDLC logon until the PDC is in.</b></td></tr>'
++'<tr><td class="q"><b>Elsewhere</b></td><td>Some vACCs give a DCL by CPDLC: log on to Delivery and request it.</td></tr>'
++'</table></div>'
+
++'<div class="rsec"><h4>Logon</h4>'
++'<p>To the Centre: <b>YMMM</b> (Melbourne) or <b>YBBB</b> (Brisbane). Only works if that controller uses CPDLC. <b>Voice stays primary</b>: keep monitoring.</p></div>'
+
++'<div class="rsec"><h4>Each uplink</h4>'
++'<table class="rtab">'
++'<tr><td class="q"><b>Chime</b></td><td>PM: <span class="say">Message from Melbourne.</span> Reads it aloud.</td></tr>'
++'<tr><td class="q"><b>Agree</b></td><td>PF confirms before anything is sent.</td></tr>'
++'<tr><td class="q"><b>Reply</b></td><td>WILCO, UNABLE or STANDBY (ROGER for information).</td></tr>'
++'<tr><td class="q"><b>Act</b></td><td>Frequency: auto-tune, then check in by voice. Level or route: set it, then crosscheck.</td></tr>'
++'</table>'
++'<p>Never accept silently: the aircraft can be re-cleared without a word said.</p></div>'
+
++'<div class="rsec"><h4>Source</h4>'
++'<p>AIP and VATPAC for the PDC order; VS-003 for the cockpit side. Logon codes and replies from memory: check them on the first flight.</p></div>'},
+{kind:'ref', c:'low', ev:'ADDED at NIC’S REQUEST 2026-12-18 (“do one for outside Australia too”). Entirely from memory: real-world DCL/PDC practice in Europe and the US, and VATSIM habits (logon code in the controller info, the NAT clearance by website). Nothing here is checked against a vACC’s documents or the plugin’s pages. The uplink drill is the Australian card’s, from VS-003.', short:'CPDLC abroad', title:'CPDLC &mdash; outside Australia',
+ when:'Same drill, different clearance &middot; check each vACC',
+ html:
+ '<div class="rsec"><h4>Find the logon code</h4>'
++'<p>Usually the controller&rsquo;s info text says it: <b>ATC &rsaquo; Controllers &rsaquo; INFO</b>. Usually a four-letter centre code. No code given: assume voice only.</p></div>'
+
++'<div class="rsec"><h4>Departure clearance</h4>'
++'<table class="rtab">'
++'<tr><td class="q"><b>Europe</b></td><td>Big fields often give a <b>DCL</b> by datalink: log on to Delivery, request it, WILCO. Usually no voice readback; call Ground for push.</td></tr>'
++'<tr><td class="q"><b>USA</b></td><td>Big fields send a <b>PDC</b> (a text, like Australia&rsquo;s); a few give a DCL. Follow what the message says to do.</td></tr>'
++'<tr><td class="q"><b>Elsewhere</b></td><td>Voice, unless the ATIS or controller info offers datalink.</td></tr>'
++'</table></div>'
+
++'<div class="rsec"><h4>En route</h4>'
++'<p>Log on to the Centre when its code is published. Upper airspace in Europe and US centres use it for frequency changes, levels and directs. <b>Voice stays primary.</b> When handed off, the next centre takes over the connection.</p></div>'
+
++'<div class="rsec"><h4>Oceanic (North Atlantic)</h4>'
++'<p>Oceanic clearance by the VATSIM <b>NAT</b> request page before the entry point, then log on to Gander or Shanwick for position reports and level changes. See <b>Crossing the ocean</b>.</p></div>'
+
++'<div class="rsec"><h4>Each uplink</h4>'
++'<p>As in Australia: chime, PM reads it aloud, PF agrees, reply, act, crosscheck.</p></div>'
+
++'<div class="rsec"><h4>Source</h4>'
++'<p>From memory, not checked: each vACC sets its own rules. Read its pilot guide before the flight.</p></div>'},
 {kind:'ref', qr:1, c:'high', ev:'ADDED at NIC’S REQUEST 2026-10-10 (issue #26), from his Word document “C700 Cessna Citation Longitude — Quick Reference Limitations &amp; Performance”, reproduced as given and only condensed: every figure is his. The LIMITATIONS half was cross-checked against Operators Guide Section I (via Limitations-and-Speeds.md) and agrees within lb-to-kg rounding. The PERFORMANCE half is in none of our sources and is not verified here. Points put back to Nic on #26 are listed there; nothing is changed without his say-so. FOLLOW-UP at NIC’S REQUEST 2026-10-10 (#26, his reply on v34): long-range cruise KTAS set to 470 to match his M0.82 (ISA above the tropopause, the basis of his M0.84 = 483); first-hour and cruise fuel burn swapped; “prohibited” added to the 45–55% N1 line; the Engine operating limits table added from Operators Guide Section I, verbatim.', short:'Limits', title:'C700 Limitations &amp; Performance',
  when:'Quick reference · sim use only',
  html:
@@ -3057,7 +3128,10 @@ const GEAR = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"
    videoDeck IIFE. Its tab shows only while the sim link is up (body.efb-vid), so with no relay the
    row is exactly as before. */
 /* VIDEO last before the cog, and FLIGHT-PLAN reads "Plan" (Nic, 2026-12-01); the key stays FLIGHT-PLAN. */
-const PGS = [['DISPATCH', 'Dispatch'], ['FLIGHT-PLAN', 'Plan'], ['CHECKLISTS', 'Checklists'], ['ATC', 'ATC'], ['SIM', 'SIM'], ['VIDEO', 'Video'], ['MORE', GEAR]];
+/* The reference lists moved off the cog onto a document icon before it (Nic, 2026-12-18). */
+const DOC = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+  '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8M8 9h2"/></svg>';
+const PGS = [['DISPATCH', 'Dispatch'], ['FLIGHT-PLAN', 'Plan'], ['CHECKLISTS', 'Checklists'], ['ATC', 'ATC'], ['SIM', 'SIM'], ['VIDEO', 'Video'], ['DOCS', DOC], ['MORE', GEAR]];
 const LAYER = {'DISPATCH': 'PLAN', 'FLIGHT-PLAN': 'OFP'};
 /* ATC's strip. Controllers is the chart layer's VATSIM page; the rest are the pads, CLR and ARR
    each cut in three. The entryPads VIEWS carry the same keys. sub: under the strip's Other menu
@@ -3247,13 +3321,14 @@ function pgNow(){
   if (a === 'VATSIM' || ATCK.includes(cur)) return 'ATC';
   if (cur === 'video') return 'VIDEO';
   if (cur === 'instructor') return 'SIM';
+  if (cur === 'ref' || cur === 'qref') return 'DOCS';
   if (COG.includes(cur)) return 'MORE';
   return 'CHECKLISTS';
 }
 function renderPg(){
   const now = pgNow();
-  pgRow.innerHTML = PGS.map(([k, l]) => '<button type="button" class="pg-tab' + (k === 'MORE' ? ' cog' : '') + '" data-pg="' + k + '"' +
-    (k === 'MORE' ? ' data-more="1" aria-label="Setup and reference"' : '') + (k === now ? ' aria-current="page"' : '') + '>' + l + '</button>').join('');
+  pgRow.innerHTML = PGS.map(([k, l]) => '<button type="button" class="pg-tab' + (k === 'MORE' ? ' cog' : k === 'DOCS' ? ' cog doc' : '') + '" data-pg="' + k + '"' +
+    (k === 'MORE' ? ' data-more="1" aria-label="Setup"' : k === 'DOCS' ? ' data-docs="1" aria-label="Reference"' : '') + (k === now ? ' aria-current="page"' : '') + '>' + l + '</button>').join('');
   document.body.classList.toggle('pg-cl', now === 'CHECKLISTS');
   document.body.classList.toggle('pg-atc', now === 'ATC');
   return now;
@@ -3262,6 +3337,7 @@ pgRow.addEventListener('click', e => {
   const b = e.target.closest('[data-pg]'); if (!b) return;
   const p = b.dataset.pg;
   if (p === 'MORE') { more(); return; }
+  if (p === 'DOCS') { docs(); return; }
   closeMenu();
   if (LAYER[p]) { if (window.efbCharts && window.efbCharts.tab) window.efbCharts.tab(LAYER[p]); renderTabs(); return; }
   show(p === 'ATC' ? lastAtc() : p === 'VIDEO' ? 'video' : p === 'SIM' ? 'instructor' : lastCl());
@@ -3360,15 +3436,20 @@ const MENU_ORDER = ['before you sit down', 'who owns what', 'takeoff', 'rejected
 const refs = Array.from(ref.querySelectorAll('section.card'));
 const qrefs = Array.from(document.querySelectorAll('section.card[data-qr]'));   // the qref page's cards, in PHASES order (Nic, 2026-11-29)
 /* Hold and Other are ATC tabs now (Neil, 2026-10-13); Instructor (on top, Neil) and Setup came off the page row. */
-menu.innerHTML = '<button type="button" class="cogp" data-go="setup">EFB setup</button><button type="button" class="cogp" data-slate="1">Video slate</button><button type="button" class="cogp" data-notes="1">Notes</button><button type="button" class="cogp cog-reset" data-reset="1">Reset flight</button>' +
+menu.innerHTML = '<button type="button" class="cogp" data-go="setup">EFB setup</button><button type="button" class="cogp" data-slate="1">Video slate</button><button type="button" class="cogp" data-notes="1">Notes</button><button type="button" class="cogp cog-reset" data-reset="1">Reset flight</button>';
+/* The document icon's menu: the two reference lists, which were under the cog (Nic, 2026-12-18). */
+const docm = document.createElement('div');
+docm.className = 'sh-menu docm'; docm.hidden = true;
+docm.innerHTML = ''.concat(
   /* Two lists since Nic's #26: QUICK REFERENCE (cards marked qr) and FLOW & CRM GUIDANCE since Nic's follow-up (the rest, which was REFERENCE). */
   '<div class="mh">QUICK REFERENCE</div>' + qrefs.map((c, i) => '<button type="button" class="ref" data-go="qref" data-qri="' + i + '">' + (n => (n.querySelectorAll('.when,.cf').forEach(x => x.remove()), n.textContent.trim()))(c.querySelector('.head .name').cloneNode(true)).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + '</button>').join('') +
   [['FLOW &amp; CRM GUIDANCE', c => !c.dataset.qr]].map(([h, f]) =>
     (refs.some(f) ? '<div class="mh">' + h + '</div>' : '') + refs.map((c, i) => [c, i]).filter(([c]) => f(c)).map(([c, i]) => {
       const nm = c.querySelector('.head .name').cloneNode(true); nm.querySelectorAll('.when,.cf').forEach(x => x.remove());
       return '<button type="button" class="ref" data-ref-i="' + i + '">' + nm.textContent.trim().replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + '</button>';
-    }).join('')).join('');
+    }).join('')).join(''));
 document.body.appendChild(menu);
+document.body.appendChild(docm);
 /* ATC's Other menu: Hold, Alt ATIS, Scratchpad (Neil, 2026-10-13). */
 const atcm = document.createElement('div');
 atcm.className = 'sh-menu atcm'; atcm.hidden = true;
@@ -3376,7 +3457,7 @@ atcm.innerHTML = ATCT.filter(t => t.sub).map(t => '<button type="button" class="
 document.body.appendChild(atcm);
 function atcMore(b){
   if (!atcm.hidden) { atcm.hidden = true; return; }
-  menu.hidden = true; atcm.hidden = false;
+  menu.hidden = true; docm.hidden = true; atcm.hidden = false;
   const r = b.getBoundingClientRect();
   atcm.style.left = Math.max(10, Math.min(r.left, window.innerWidth - atcm.offsetWidth - 10)) + 'px'; atcm.style.right = 'auto';
 }
@@ -3384,13 +3465,14 @@ atcm.addEventListener('click', e => { const g = e.target.closest('[data-go]'); i
 document.addEventListener('click', e => {
   if (!atcm.hidden && !e.target.closest('.atcm') && !e.target.closest('[data-atcmore]')) atcm.hidden = true;
 }, true);
-function closeMenu(){ menu.hidden = true; atcm.hidden = true; }
-function more(){ atcm.hidden = true; menu.hidden = !menu.hidden; }
+function closeMenu(){ menu.hidden = true; atcm.hidden = true; docm.hidden = true; }
+function more(){ atcm.hidden = true; docm.hidden = true; menu.hidden = !menu.hidden; }
+function docs(){ atcm.hidden = true; menu.hidden = true; docm.hidden = !docm.hidden; }
 /* Reset flight (Nic, 2026-12-14): Setup's "Reset · new flight", from the ⚙ menu. A menu is easy to
    brush, so the first tap arms it and the second, within 4 s, resets. */
 let rstArm = 0;
 function rstLabel(on){ const b = menu.querySelector('[data-reset]'); if (b) { b.textContent = on ? 'Tap again to reset' : 'Reset flight'; b.classList.toggle('armed', on); } }
-menu.addEventListener('click', e => {
+function menuClick(e){
   if (e.target.closest('[data-reset]')) {
     if (Date.now() - rstArm < 4000) { rstArm = 0; rstLabel(false); closeMenu(); document.getElementById('reset').click(); }
     else { rstArm = Date.now(); rstLabel(true); setTimeout(() => { if (Date.now() - rstArm >= 3990) rstLabel(false); }, 4000); }
@@ -3405,9 +3487,11 @@ menu.addEventListener('click', e => {
     refs.forEach(x => { x.dataset.open = x === c ? 'true' : 'false'; });
     c.scrollIntoView({block:'start'});
   }
-});
+}
+menu.addEventListener('click', menuClick);
+docm.addEventListener('click', e => { menuClick(e); if (e.target.closest('[data-go],[data-ref-i]')) docm.hidden = true; });
 document.addEventListener('click', e => {
-  if (!menu.hidden && !e.target.closest('.sh-menu') && !e.target.closest('[data-more]')) closeMenu();
+  if ((!menu.hidden || !docm.hidden) && !e.target.closest('.sh-menu') && !e.target.closest('[data-more]') && !e.target.closest('[data-docs]')) closeMenu();
 }, true);
 
 /* The chart layer starts below the header and the strip, so the strip stays usable. */
@@ -4391,10 +4475,10 @@ const VIEWS = {
   DATIS: {pads:['ATIS', 'SCDATIS'], h:'Departure ATIS', sub: () => ap(st.plan.dep) + ' · copied before the clearance',
     blocks: () => [
       ['sec', 'ATIS · ' + ap(st.plan.dep), 'broadcast order · heavy = read back' + wxNote('dep')], ['rows', 'ATIS'],
-      ['hint', DULL + ' The ATIS runway predicts the clearance runway.'] , ['rows', 'SCDATIS']]},
-  CLR: {pads:['CLR', 'SCCLR'], h:'Clearance', sub: () => ap(st.plan.dep) + ' · the airways clearance, by voice or by PDC',
+      ['rows', 'SCDATIS']]},
+  CLR: {pads:['CLR', 'SCCLR'], h:'Clearance', sub: () => ap(st.plan.dep) + ' · voice or PDC',
     blocks: () => [
-      ['sec', 'Request', 'by voice · CTAF: from Centre'],
+      ['sec', 'Request', 'voice · CTAF: Centre'],
       /* The request calls (Reference/ATC-Australia-Real-World.md §2a). Known slots fill in green (K5). */
       ['say', 'DEL · CALL', '[ACFT], [TYPE], IFR for [DEST], information [ATIS], request clearance.'],
       /* The whole clearance in ATC's order, then the bay, then the callsign (Neil forgot the bay,
@@ -4406,39 +4490,44 @@ const VIEWS = {
       ['hr'],      // the calls in three groups: DEL, CTAF, PDC (Neil, 2026-10-13)
       ['say', 'CTAF · TAXI', '[ACFT], [TYPE], IFR, taxiing [DEPT] for [DEST], runway [RWY].'],
       ['say', 'CTAF · AIRBORNE', '[ACFT], [DIST] miles [DIR] [DEPT], passing [ALT], climbing to [ALT:CLIMB], estimating [FIX] [TIME], request clearance.'],
-      ['sec', 'Clearance', 'in the order ATC says it, or as the PDC prints it'],
+      ['sec', 'Clearance', 'in ATC&rsquo;s order'],
       ['rows', 'CLR'],
       /* PDC prompts (Neil, 2026-10-13). AIP ENR 1.1 §2.2.9 and CASA Fig. 93 via
          Reference/ATC-Entry-Pads-Australia.md §2; the Hoppie airports and the OzStrips text are
          VATPAC's; the readback order is CASA's, with VATPAC's transition (Vatsim/Milk-Run-Monday.md). */
-      ['sec', 'PDC', 'a text clearance · still read back by voice'],
-      ['do', 'GET IT', 'By datalink (Hoppie) at YMML, YSSY, YPAD, YPPH, YBBN, YSCB, YPDN, YBCG, YBCS, YBTL and YWLM; elsewhere on VATSIM it comes as a private message. No later than 15 min before off-blocks.'],
-      ['do', 'COPY', 'Runway, SID, transition, CLIMB VIA SID TO, DEP FREQ and squawk into the boxes above, so the PF can crosscheck them.'],
-      ['do', 'SET', 'SID and transition against the FMS · CLIMB VIA SID TO in the altitude preselector · squawk in the transponder · DEP FREQ on standby.'],
-      ['do', 'NOT IN IT', 'A route amendment never comes by PDC: that is a voice clearance. Don&rsquo;t log on to CPDLC until the PDC is in.'],
+      ['sec', 'PDC', 'read back by voice'],
+      ['do', 'GET IT', 'Hoppie: YMML YSSY YPAD YPPH YBBN YSCB YPDN YBCG YBCS YBTL YWLM · else a PM · by &minus;15 min.'],
+      ['do', 'COPY', 'Into the boxes above.'],
+      ['do', 'SET', 'SID/trans in FMS · ALT preselect · squawk · DEP FREQ standby.'],
+      ['do', 'NOT IN IT', 'Route amendments: voice only. No CPDLC logon before the PDC.'],
       ['hr'],
       ['say', 'PDC · CALL', 'Delivery, [ACFT], PDC readback.'],
       ['say', 'PDC · READBACK', '[ACFT], [SID] departure, [TRANS] transition, squawk [SQ], bay [BAY], information [ATIS].'],
-      ['hint', 'On Delivery, or Ground if there is none, before asking for push or taxi. Read back only the SID (with its runway or transition), the squawk, the bay, and anything the PDC asks for. ' + DULL] , ['rows', 'SCCLR']]},
+      /* CPDLC (Nic, 2026-12-18; he has the Hoppie plugin on the G5000). The order is from the AIP via
+         Reference/ATC-Entry-Pads-Australia.md: no logon before the PDC is in. The logon codes YMMM and
+         YBBB are the two Australian FIRs, inferred from memory, not yet checked against VATPAC's docs. */
+      ['sec', 'CPDLC', 'after the PDC'],
+      ['do', 'HOPPIE', 'Logged on, same callsign as vPilot.'],
+      ['do', 'LOG ON', 'Centre: YMMM (Melbourne) or YBBB (Brisbane) · voice stays primary.'],
+      ['hint', 'DEL, else GND · before push.'] , ['rows', 'SCCLR']]},
   STAR: {pads:['ARR', 'SCSTAR'], part:0, h:'STAR clearance', sub: () => ap(st.plan.arr) + ' · from Centre, at cruise',
     blocks: () => [
       ['sec', 'STAR clearance · Centre', 'at cruise · STAR → transition → runway → level'], ['rows', 'ARR', 0],
-      ['hint', 'No level is predicted on arrival: an empty LEVEL means not cleared below the current level. WR = when ready, VIA = via the STAR. The arrival ATIS runway predicts the STAR runway.'] , ['rows', 'SCSTAR']]},
+      ['rows', 'SCSTAR']]},
   AATIS: {pads:['AATIS', 'SCAATIS'], h:'Destination ATIS', sub: () => ap(st.plan.arr) + ' · copied before descent',
     blocks: () => [
       ['sec', 'ATIS · ' + ap(st.plan.arr), 'broadcast order · heavy = read back' + wxNote('arr')], ['rows', 'AATIS'],
-      ['hint', DULL + ' The QNH here predicts the approach QNH.'] , ['rows', 'SCAATIS']]},
+      ['rows', 'SCAATIS']]},
   IAP: {pads:['ARR', 'SCIAP'], part:1, h:'Approach', sub: () => ap(st.plan.arr) + ' · the first altitude below transition, from Approach',
     blocks: () => [
       ['sec', 'First altitude · Approach', 'level → QNH → approach → frequency'],
       ['say', 'APPROACH', '[ACFT], descending to [ALT], received [ATIS:AATIS].'],
       ['say', 'IF NEEDED', '[ACFT], require [APPROACH] runway [RWY:ARWY].'],
       ['rows', 'ARR', 1],
-      ['hint', 'The QNH is predicted from the destination ATIS and never completed by the page: key it as heard.'] , ['rows', 'SCIAP']]},
+      ['rows', 'SCIAP']]},
   XATIS: {pads:['XATIS'], h:'Alternate ATIS', sub: () => st.plan.altn ? ap(st.plan.altn) + ' · the alternate' : 'No alternate in the plan: SimBrief&rsquo;s, or type one on DISPATCH',
     blocks: () => [
-      ['sec', 'ATIS · ' + ap(st.plan.altn), 'broadcast order · heavy = read back' + wxNote('alt')], ['rows', 'XATIS'],
-      ['hint', DULL] ]},
+      ['sec', 'ATIS · ' + ap(st.plan.altn), 'broadcast order · heavy = read back' + wxNote('alt')], ['rows', 'XATIS'] ]},
   HOLD: {pads:['HOLD'], h:'Hold', sub: () => 'Fix, inbound course, turns, leg, level, expect further clearance',
     blocks: () => [['rows', 'HOLD']]},
   OTHER: {pads:['OTHER'], h:'Scratchpad', sub: () => 'Whatever the other pads have no box for',
@@ -5804,7 +5893,7 @@ function paint(){
       const c1 = com && same(r.f, com.com1), c2 = com && same(r.f, com.com2);
       const cls = [same(r.f, ans.first.f) ? 'hit' : '', c1 ? 'com1' : ''].filter(Boolean).join(' ');
       return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="f">' + esc(show(r.f)) + '</td>' +
-      '<td class="w">' + (c1 ? '<span class="vf-com">COM1</span>' : '') + (c2 ? '<span class="vf-com c2">COM2</span>' : '') + esc(r.cs) + (r.lab ? ' <span class="x">' + esc(r.lab) + '</span>' : '') +
+      '<td class="w">' + esc(r.cs) + (r.lab ? ' <span class="x">' + esc(r.lab) + '</span>' : '') + (c1 ? ' <span class="vf-com">COM1</span>' : '') + (c2 ? ' <span class="vf-com c2">COM2</span>' : '') +
         (r.atis != null ? ' <span class="x">' + (r.atis ? 'info ' + esc(r.atis) : '') + '</span>' : '') +
         (r.info ? '<button type="button" class="vf-i" data-i="' + esc(k) + '" aria-expanded="' + on + '">INFO</button>' : '') + '</td>' +
       /* nm from the aeroplane to that frequency's nearest transceiver */
@@ -6642,6 +6731,7 @@ css.textContent = `
   .ins .pb-x{margin-top:12px;min-height:34px;padding:0 16px;font-size:13px;background:transparent;border:1px solid var(--line);color:var(--ink-dim)}
   .ins button.in-tab{border-radius:0}
   .ins button.in-tab[aria-selected="true"]{background:transparent;color:var(--ink);box-shadow:inset 0 -3px 0 var(--pm)}
+  .ins .in-tabs button.in-tab + button.in-tab{background-image:linear-gradient(var(--line),var(--line));background-position:left center;background-size:1px 46%;background-repeat:no-repeat}   /* dividers, as on the other strips (Nic, 2026-12-18) */
   .ins .in-tab .in-n{position:absolute;top:5px;right:6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--warn);
     color:var(--bg);font-size:11px;line-height:18px;letter-spacing:0}
   .ins .in-res{margin:0 0 10px;font-size:14px;color:var(--comm);font-weight:600;min-height:20px}
@@ -6813,6 +6903,13 @@ css.textContent = `
   .ins th{color:var(--ink-faint);font-weight:600;font-size:12.5px}
   .ins .in-rig{border-color:var(--warn)}
   .ins button.in-rigb{border-color:var(--warn);color:var(--warn);font-weight:700;min-height:64px}
+  .ins .fs-apps{display:flex;flex-wrap:wrap;gap:6px 8px}
+  .ins .fs-apps span{padding:5px 10px;border-radius:12px;font-size:13px;border:1px solid var(--line);color:var(--ink-dim)}
+  .ins .fs-apps span.on{border-color:#2fbf71;color:#2fbf71}
+  .ins .fs-apps span.off{opacity:.55;text-decoration:line-through}
+  .ins .fs-all{display:flex;margin-top:10px} .ins .fs-all button{flex:1}
+  .ins .fs-all button.in-rigb{min-height:72px;font-size:18px;letter-spacing:.08em;background:rgba(229,72,77,.16);border:2px solid #e5484d;color:#ff8a8d}
+  .ins .fs-all button.in-rigb.in-arm2{background:#e5484d;color:#fff}
   .ins button.in-rigb.in-arm2{background:var(--warn);color:var(--bg)}
   .ins label.in-note{display:flex;align-items:center;gap:10px;margin:8px 0 0;min-height:44px}
   .ins label.in-note input{width:24px;min-height:0;height:24px;flex:0 0 auto}
@@ -6905,18 +7002,19 @@ function draw(){
       cf('fsuipc', 'fsuipc', 'Restart app', 'fsuipc-restart', {}, 'fs-cau') + '</div>' +
     lbl('Sim PCs') + '<div class="fs-r fs-3">' + cf('pcs', 'fs01', 'FS01 shut down', 'pc', {pc: 'FS01', act: 'shutdown'}, 'fs-dng') +
       cf('pcs', 'fs02', 'FS02 shut down', 'pc', {pc: 'FS02', act: 'shutdown'}, 'fs-dng') +
-      cf('pcs', 'fs03', 'FS03 lock', 'pc', {pc: 'FS03', act: 'lock'}, 'fs-cau') + '</div>' +
+      cf('pcs', 'fs03', 'FS03 shut down', 'pc', {pc: 'FS03', act: 'shutdown'}, 'fs-dng') + '</div>' +
+    /* Shut down all (Nic, 2026-12-18): the old Rig panel's "Shut down the rig", made prominent here; the panel is gone. */
+    '<div class="fs-r fs-all">' + rigBtn('1', 'Shut down all') + '</div>' +
+    '<p class="in-note"><b>First, on FS01: Esc › Main menu › Yes.</b> Then tap twice: FS03 and FS02 shut down, MSFS closes, FS01 follows 30 s later.</p>' +
+    (asking() ? '<p class="in-note"><b>The bridge thinks MSFS still has a flight loaded.</b> If FS01 really shows the main menu, this goes ahead anyway:</p>' +
+      '<div class="fs-r fs-all">' + rigBtn('menu', 'At the main menu: shut down all') + '</div>' : '') +
+    (cancelling() ? '<div class="fs-r fs-all"><button type="button" class="fs-cau" data-rigcancel="1"' + (rigOff ? ' disabled' : '') + '>Cancel FS01 power-off</button></div>' : '') +
+    /* FS01's sim programs, from the board (RigBridge 0.32+; Nic, 2026-12-18). Green running, grey not. */
+    (board && Array.isArray(board.apps) ? lbl('Running on FS01') + '<div class="fs-apps">' + board.apps.map(a =>
+      '<span class="' + (a.running ? 'on' : 'off') + '">' + esc(a.name) + '</span>').join('') + '</div>' : '') +
     (greyed ? '<p class="in-note">Greyed: needs a newer RigBridge on FS01.</p>' : '') + '</div>' +
 
-    '<div class="in-card in-rig"><h3>Rig</h3>' +
-    '<p class="in-note" style="margin-top:0"><b>First, on FS01: Esc › Main menu › Yes.</b> Then tap twice. FS03 locks, FS02 and MSFS shut down, FS01 follows 30 s later.</p>' +
-    '<div class="in-row"><div class="in-seg">' + rigBtn('1', 'Shut down the rig') + '</div></div>' +
-    '<div class="in-row"><div class="in-seg"><button type="button" data-rigcancel="1"' + (rigOff ? ' disabled' : '') + '>Cancel FS01 power-off</button></div></div>' +
-    (asking() ? '<p class="in-note"><b>The bridge thinks MSFS still has a flight loaded.</b> If FS01 really shows the main menu, this goes ahead anyway:</p>' +
-      '<div class="in-row"><div class="in-seg">' + rigBtn('menu', 'At the main menu: shut down') + '</div></div>' : '') +
-    '<label class="in-note"><input type="checkbox" data-force="1"' + (get('c700-rig-force') === '1' ? ' checked' : '') + (rigOff ? ' disabled' : '') + '>' +
-    '<span>Force-close MSFS after 3 min</span></label>' +
-    '<p class="in-note">' + (mine ? 'On the ground only.' : 'Only on the sim-key tablet.') + '</p></div>');   /* one column at every width: two left the status line alone on the left (Nic, 2026-12-08) */
+    '');   /* the Rig panel is gone (Nic, 2026-12-18): Shut down all sits under Sim PCs */   /* one column at every width: two left the status line alone on the left (Nic, 2026-12-08) */
 
   /* AIRCRAFT, laid out to Nic's mockup (2026-11-29, slide 2): quick start and chocks, park brake and external
      power, fuel, and pushback (moved here from Position). Teal sets on, orange sets off. A direction still
@@ -6926,7 +7024,7 @@ function draw(){
   h += panel('config', '<div class="fs">' +
     '<div class="fs-r fs-2">' + fx('chocks', 'Remove chocks &amp; covers', 'simctl', {op: 'key', k: 'chocks'}, 'fs-ctl') +
       fx('quickstart', 'APU &amp; engines quick start', 'simctl', {op: 'key', k: 'quickstart'}, 'fs-ctl') + '</div>' +
-    '<div class="fs-pair"><div>' + lbl('Park brake' + onOff(b.parkBrake, 'On', 'Off')) + '<div class="fs-r fs-2">' +
+    '<div class="fs-pair"><div>' + lbl('Park brake <small style="font-weight:400;opacity:.7">(backup switch only)</small>' + onOff(b.parkBrake, 'On', 'Off')) + '<div class="fs-r fs-2">' +
         fx('parkbrake', 'Set on', 'ground', {op: 'parkbrake', on: true}, 'fs-tl ' + cur(b.parkBrake === true)) +
         fx('parkbrake', 'Set off', 'ground', {op: 'parkbrake', on: false}, 'fs-cau ' + cur(b.parkBrake === false)) + '</div></div>' +
       '<div>' + lbl('External power' + onOff(b.extPower, 'On', 'Off')) + '<div class="fs-r fs-2">' +
@@ -7350,10 +7448,15 @@ async function rig(verb, args, confirm){
   busy = '';
   last = {ok: !!(r && r.ok), at: Date.now(), line: r && r.ok ? (r.result && r.result.did ? String(r.result.did) : 'Done.') : 'Not done: ' + ((r && r.error) || 'no answer')};
   if (verb === 'shutdown') menuAsk = !(r && r.ok) && /still has a flight loaded/.test(String(r && r.error)) ? Date.now() : 0;
+  /* Cancel FS01 power-off is offered for 5 minutes after a shutdown went out (the Rig panel that held it is gone). */
+  if (r && r.ok && (verb === 'shutdown' || (verb === 'pc' && args && args.pc === 'FS01'))) shutAt = Date.now();
+  if (verb === 'shutdown-cancel' && r && r.ok) shutAt = 0;
   paint();
 }
 /* The second button stays offered for 5 minutes after the bridge said a flight was still loaded. */
 function asking(){ return !!menuAsk && Date.now() - menuAsk < 300000; }
+let shutAt = 0;
+function cancelling(){ return !!shutAt && Date.now() - shutAt < 300000; }
 /* First tap asks; a second tap on the same button within 5 s sends. Anything else lets it lapse. */
 function rigTap(k){
   clearTimeout(rigAskT);
@@ -8376,7 +8479,7 @@ css.textContent = `
   .sh-menu button.cogp.rec-b.on{color:#e5484d}
   .sh-menu button.cogp.rec-b[disabled]{opacity:.5}
   body.efb-rec .pg-tab.cog{position:relative}
-  body.efb-rec .pg-tab.cog::after{content:'';position:absolute;top:7px;right:9px;width:9px;height:9px;border-radius:50%;background:#e5484d}
+  body.efb-rec .pg-tab.cog:not(.doc)::after{content:'';position:absolute;top:7px;right:9px;width:9px;height:9px;border-radius:50%;background:#e5484d}
 `;
 document.head.appendChild(css);
 const b = document.createElement('button');
@@ -8572,24 +8675,43 @@ function cleanMsg(m){
   return {n: m.n, utc: str(m.utc, 40), kind: KINDS.includes(m.kind) ? m.kind : 'system', from: str(m.from, 20), text: str(m.text, 400),
     freqs: Array.isArray(m.freqs) ? m.freqs.filter(f => typeof f === 'string' && /^\d{3}\.\d{3}$/.test(f)).slice(0, 4) : []};
 }
+/* A message to this aircraft (Nic, 2026-12-18): a PM or SELCAL, or a radio message naming our callsign.
+   A fresh one switches to ATC › VATSIM and is highlighted, unless someone is typing; each only once (c700-vpme). */
+let meN = +(get('c700-vpme') || 0), flashN = new Set();
+function forMe(m){
+  const c = board && board.callsign;
+  if (!c || m.kind === 'system' || m.kind === 'broadcast' || (m.from || '').toUpperCase() === c.toUpperCase()) return false;
+  if (m.kind === 'pm' || m.kind === 'selcal') return true;
+  return new RegExp('(^|[^A-Z0-9])' + c.replace(/[^A-Z0-9]/gi, '') + '([^A-Z0-9]|$)', 'i').test(m.text || '');
+}
+function toMe(m){
+  if (m.n <= meN) return;
+  meN = m.n; put('c700-vpme', String(m.n));
+  setTimeout(() => { flashN.delete(m.n); const li = log.querySelector('li[data-n="' + m.n + '"]'); if (li) li.classList.remove('flash'); }, 12000);
+  const a = document.activeElement, typing = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !pg.contains(a);
+  if (!typing && window.efbShell && window.efbShell.cur() !== 'VPILOT') { try { window.efbShell.show('VPILOT'); } catch(e){} }
+  setTimeout(() => { const li = log.querySelector('li[data-n="' + m.n + '"]'); if (li) li.scrollIntoView({block: 'nearest'}); }, 120);
+}
 function take(list){
-  let selcal = null;
+  let selcal = null, mine1 = null;
   (Array.isArray(list) ? list : []).slice(-60).map(cleanMsg).filter(Boolean).forEach(m => {
     if (msgs.some(x => x.n === m.n)) return;
     msgs.push(m);
     if (m.n > seq) seq = m.n;
     if (m.kind === 'selcal' && Date.now() - Date.parse(m.utc) < 120000) selcal = m;
     if (STUCK_RE.test(m.text || '') && m.kind !== 'system' && Date.now() - Date.parse(m.utc) < 120000) stuckMsg(m);
+    if (forMe(m) && Date.now() - Date.parse(m.utc) < 120000 && m.n > meN) { mine1 = m; flashN.add(m.n); }
   });
   msgs.sort((a, b) => a.n - b.n);
   if (msgs.length > 60) msgs = msgs.slice(-60);
   if (selcal) alertSelcal(selcal);
+  if (mine1) { drawnSeq = -1; setTimeout(() => toMe(mine1), 0); }
 }
 function absorb(raw, at){
   const b = clean(raw);
   if (!b) return;
   /* a new session on FS02 (bridge restart): its numbers start again */
-  if (typeof raw.seq === 'number' && raw.seq < seq) { msgs = []; seq = 0; }
+  if (typeof raw.seq === 'number' && raw.seq < seq) { msgs = []; seq = 0; meN = 0; put('c700-vpme', '0'); }
   board = b; got = at || Date.now();
   take(raw.messages);
   paint();
@@ -8668,7 +8790,12 @@ css.textContent = `
   .vp-log .k.pm{border-color:var(--pm);color:var(--pm)} .vp-log .k.selcal{background:#f5a524;border-color:#f5a524;color:#1a1300}
   .vp-log .k.broadcast{border-color:var(--both);color:var(--both)}
   .vp-log .m b{color:var(--ink)} .vp-log .m small{color:var(--ink-faint)} .vp-log .m{color:var(--ink-dim);word-break:break-word}
-  .vp-log li.system{background:transparent;padding:1px 8px} .vp-log li.system .m{color:var(--ink-faint);font-style:italic}
+  .vp-log li.system{background:transparent;padding:1px 8px}
+  /* to this aircraft (Nic, 2026-12-18): an amber bar always, and a few seconds' flash when it arrives */
+  .vp-log li.me{box-shadow:inset 4px 0 0 #f5a524;background:rgba(245,165,36,.12)} .vp-log li.me .m{color:var(--ink)}
+  .vp-log li.me.flash{animation:vpme 1s steps(2) 6}
+  @keyframes vpme{50%{background:rgba(245,165,36,.45)}}
+  @media (prefers-reduced-motion:reduce){.vp-log li.me.flash{animation:none;background:rgba(245,165,36,.35)}} .vp-log li.system .m{color:var(--ink-faint);font-style:italic}
   .vp-log button.from{all:unset;cursor:pointer;color:var(--ink);font-weight:700;text-decoration:underline dotted}
   .vp-empty{color:var(--ink-faint);font-size:13.5px}
   .vp-ptt{display:block;width:100%;margin:0 0 12px;padding:20px 12px;border-radius:14px;border:2px solid var(--line);background:var(--panel-2);
@@ -8824,7 +8951,7 @@ function msgHtml(m){
   const lab = {radio: 'RADIO', pm: 'PM', broadcast: 'BCAST', selcal: 'SELCAL', system: ''}[m.kind];
   if (m.kind === 'system') return '<li class="system"><span class="t">' + esc(zt(m.utc)) + '</span><span></span><span class="m">' + esc(m.text) + '</span></li>';
   const from = m.kind === 'pm' ? '<button type="button" class="from" data-to="' + esc(m.from) + '">' + esc(m.from) + '</button>' : '<b>' + esc(m.from) + '</b>';
-  return '<li class="' + m.kind + '"><span class="t">' + esc(zt(m.utc)) + '</span><span class="k ' + m.kind + '">' + lab + '</span><span class="m">' + from +
+  return '<li data-n="' + m.n + '" class="' + m.kind + (forMe(m) ? ' me' : '') + (flashN.has(m.n) ? ' flash' : '') + '"><span class="t">' + esc(zt(m.utc)) + '</span><span class="k ' + m.kind + '">' + lab + '</span><span class="m">' + from +
     (m.freqs.length ? ' <small>' + esc(m.freqs.join(' ')) + '</small>' : '') + (m.text ? ' ' + esc(m.text) : m.kind === 'selcal' ? ' calls you on SELCAL' : '') + '</span></li>';
 }
 let drawnSeq = -1;
