@@ -664,6 +664,7 @@
   .titlebar #pos .pgo{display:none}
   .titlebar #pos .pwhat::after{content:' \203A';color:var(--ink-faint)}   /* a small arrow says it's tappable; no room for words */
   .titlebar #pos{justify-content:center} .titlebar #pos .pwhat{flex:0 1 auto}   /* centred in the gap, not hard against the version (Nic, 2026-12-08) */
+  #pos .pwho:empty{display:none} #pos .pwhat{color:var(--comm)}   /* no CREW; the phase in the same dull green (Nic, 2026-12-18) */
   body.shell header .titlebar > h1{flex:0 0 auto}
   header .titlebar #crewbtn{min-height:32px;height:32px;padding:2px 10px;border-radius:8px}   /* as low as the tail box (Nic, 2026-12-01) */
   /* Both tab rows raised off the page (Nic, 2026-12-01): a lighter band, a lit top edge, a shadow under. */
@@ -1113,7 +1114,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v141</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v142</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -3848,7 +3849,7 @@ const linkOf = card => links.find(x => x.listCard === card);
 function showPhase(label, by){
   phase = label || null;
   if (!phase) { pos.hidden = true; return; }
-  pos.querySelector('.pwho').textContent  = (by && by !== 'BOTH') ? by : 'CREW';
+  pos.querySelector('.pwho').textContent  = (by && by !== 'BOTH') ? by : '';   /* no CREW (Nic, 2026-12-18) */
   pos.querySelector('.pwhat').textContent = phase;
   pos.hidden = false;
   measure();                       // the pill changes the sticky header's height
