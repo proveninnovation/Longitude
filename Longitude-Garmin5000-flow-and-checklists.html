@@ -770,6 +770,9 @@
     background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;
     font:700 10px/1.15 system-ui,-apple-system,sans-serif;letter-spacing:.05em;text-transform:uppercase;text-align:center;
     color:var(--ink-dim);touch-action:manipulation}
+  /* ATC: the radio tabs (VATSIM, Controllers, Audio), a rule, then the pads (Nic, 2026-12-17) */
+  .sh-tab.atc[data-k="DATIS"]{position:relative;margin-left:10px}
+  .sh-tab.atc[data-k="DATIS"]::before{content:'';position:absolute;left:-6px;top:22%;bottom:22%;width:2px;border-radius:1px;background:var(--line)}
   .sh-tab:active{transform:none}
   /* The second row drawn like the top row: square, no fill, the current tab underlined in the top row's blue.
      Its own text size and colours stay (Nic, 2026-11-29). */
@@ -942,6 +945,7 @@
   .kb.inkable canvas{pointer-events:auto;touch-action:none}
   .kb.ink{border-style:dashed}
   .kb.tall{height:150px}
+  .kb.scr{height:420px}   /* the tab's scratchpad, where the idle tray used to sit (Nic, 2026-12-17) */
   body.pen .kb{height:84px}
   body.pen .kb.tall{height:180px}
   body.pen .kb .v{font-size:20px}
@@ -1037,10 +1041,14 @@
   .vf-list tr.com1 td.f{font-weight:800;color:#2fbf71;box-shadow:inset 4px 0 0 #2fbf71;padding-left:22px}
   .vf-com{display:inline-block;margin-right:7px;padding:1px 7px;border-radius:6px;background:#2fbf71;color:#03140a;font:800 11px system-ui,sans-serif;letter-spacing:.06em;vertical-align:1px}
   .vf-com.c2{background:transparent;color:var(--ink-dim);border:1px solid var(--ink-faint)}
-  .vf-hcom{display:inline-flex;align-items:baseline;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink-dim);
-    font:700 14px ui-monospace,monospace;white-space:nowrap;flex:0 0 auto}
-  .vf-hcom small{font:800 10.5px system-ui,sans-serif;letter-spacing:.08em;color:var(--ink-faint)}
-  .vf-hcom.on{border-color:#2fbf71;color:#2fbf71} .vf-hcom b{color:var(--ink);font-family:system-ui,sans-serif}
+  .vf-hcom{display:inline-flex;align-items:baseline;gap:4px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--ink-dim);
+    font:700 12px ui-monospace,monospace;white-space:nowrap;flex:0 0 auto}
+  .vf-hcom small{font:800 9px system-ui,sans-serif;letter-spacing:.08em;color:var(--ink-faint)}
+  .vf-hcom[hidden]{display:none}
+  .vf-hcom.off{border-color:#e5484d} /* Not on VATSIM: the word struck through and a red cross, to save room (Nic). */
+  .vf-hcom i{font:700 10.5px system-ui,sans-serif;font-style:normal;letter-spacing:.06em;color:var(--ink-dim);text-decoration:line-through;text-decoration-color:#e5484d;text-decoration-thickness:2px}
+  .vf-hcom .vx{color:#e5484d;font:900 13px system-ui,sans-serif;margin-left:-3px}
+  .vf-hcom.on{border-color:#2fbf71;color:#2fbf71} .vf-hcom b{color:var(--ink);font:700 12px system-ui,sans-serif}   /* smaller, so the header holds everything (Nic) */
   .vf-list .x{color:var(--ink-faint);font-size:13.5px}
   /* The controller's own information, one button a row (Nic, #27, 2026-10-11; a vPilot feature). */
   .vf-list .vf-i{min-height:34px;margin-left:8px;padding:5px 14px;border-radius:8px;border:1px solid var(--line);background:transparent;
@@ -1083,7 +1091,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v139</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v140</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -3163,8 +3171,25 @@ su.innerHTML =
     '<div class="st-row"><span class="st-k">Theme</span><div class="st-seg" id="stTheme"><button type="button" data-th="dark">Dark</button><button type="button" data-th="light">Light</button></div></div>' +
     '<div class="st-row"><span class="st-k">Review</span><div class="st-seg" id="stDev"><button type="button" data-dev="off">Off</button><button type="button" data-dev="on">On</button></div>' +
       '<span class="st-v">Numbers every line and shows its sourcing, for reporting changes.</span></div>' +
+    '<div class="st-row"><span class="st-k">Handwriting reader</span><span class="st-v" id="stHw">checking…</span></div>' +
   '</div></details>' +
   '<details class="fl cfg" id="stAbout"><summary><span class="fchev">▸</span>About this page</summary><div class="st-in st-about"></div></details>';
+/* Can this tablet's Chrome read handwriting on the device (Nic, 2026-12-17)? If so the scratchpads could fill
+   the boxes above them for free and offline; if not, reading them would go through the rig instead. */
+(async () => {
+  const o = su.querySelector('#stHw'), cv = (/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1];
+  const say = (t, ok) => { o.textContent = t + (cv ? ' · Chrome ' + cv : ''); o.style.color = ok ? '#2fbf71' : ''; };
+  try {
+    if (!('createHandwritingRecognizer' in navigator)) return say('Not on this tablet', false);
+    if (navigator.queryHandwritingRecognizer) {
+      const q = await navigator.queryHandwritingRecognizer({languages: ['en']});
+      if (!q) return say('Built in, but not for English here', false);
+    }
+    const r = await navigator.createHandwritingRecognizer({languages: ['en']});
+    try { r.finish && r.finish(); } catch(e){}
+    say('Available (English)', true);
+  } catch(e){ say('Built in, but it refused: ' + String(e && e.message || e).slice(0, 60), false); }
+})();
 const about = su.querySelector('.st-about');
 intro.forEach(p => about.appendChild(p));
 const foot = document.querySelector('body > footer');
@@ -4342,6 +4367,13 @@ const SPEC = {
     [ {id:'lvl', l:'LEVEL', k:'level', heavy:1, w:1.4},
       {id:'efc', l:'EFC', k:'time', w:1} ],
     [ {id:'notes', l:'NOTES · INK', k:'ink', w:1, tall:1} ] ]},
+  /* A handwriting scratchpad at the foot of each of ATC's pad tabs, one per tab (Nic, 2026-12-17).
+     New pads: an older page ignores their keys. */
+  SCDATIS: {rows: [[ {id:'ink', l:'SCRATCHPAD · INK', k:'ink', w:1, scr:1} ]]},
+  SCCLR: {rows: [[ {id:'ink', l:'SCRATCHPAD · INK', k:'ink', w:1, scr:1} ]]},
+  SCSTAR: {rows: [[ {id:'ink', l:'SCRATCHPAD · INK', k:'ink', w:1, scr:1} ]]},
+  SCAATIS: {rows: [[ {id:'ink', l:'SCRATCHPAD · INK', k:'ink', w:1, scr:1} ]]},
+  SCIAP: {rows: [[ {id:'ink', l:'SCRATCHPAD · INK', k:'ink', w:1, scr:1} ]]},
   /* Anything the others have no box for. */
   OTHER: {rows: [[ {id:'line', l:'ANYTHING ELSE · INK', k:'ink', w:1, tall:1} ]]},
   /* The alternate's ATIS (Neil, 2026-10-13). A new pad: an older page ignores its keys. */
@@ -4356,11 +4388,11 @@ NAMES.forEach(n => { FD[n] = {}; SPEC[n].rows.forEach(r => r.forEach(F => { FD[n
    part: the page shows only that row of its pad, so Clear empties only that row. */
 const DULL = 'Dull = predicted: tap the box again, or its chip, to take it.';
 const VIEWS = {
-  DATIS: {pads:['ATIS'], h:'Departure ATIS', sub: () => ap(st.plan.dep) + ' · copied before the clearance',
+  DATIS: {pads:['ATIS', 'SCDATIS'], h:'Departure ATIS', sub: () => ap(st.plan.dep) + ' · copied before the clearance',
     blocks: () => [
       ['sec', 'ATIS · ' + ap(st.plan.dep), 'broadcast order · heavy = read back' + wxNote('dep')], ['rows', 'ATIS'],
-      ['hint', DULL + ' The ATIS runway predicts the clearance runway.'] ]},
-  CLR: {pads:['CLR'], h:'Clearance', sub: () => ap(st.plan.dep) + ' · the airways clearance, by voice or by PDC',
+      ['hint', DULL + ' The ATIS runway predicts the clearance runway.'] , ['rows', 'SCDATIS']]},
+  CLR: {pads:['CLR', 'SCCLR'], h:'Clearance', sub: () => ap(st.plan.dep) + ' · the airways clearance, by voice or by PDC',
     blocks: () => [
       ['sec', 'Request', 'by voice · CTAF: from Centre'],
       /* The request calls (Reference/ATC-Australia-Real-World.md §2a). Known slots fill in green (K5). */
@@ -4387,22 +4419,22 @@ const VIEWS = {
       ['hr'],
       ['say', 'PDC · CALL', 'Delivery, [ACFT], PDC readback.'],
       ['say', 'PDC · READBACK', '[ACFT], [SID] departure, [TRANS] transition, squawk [SQ], bay [BAY], information [ATIS].'],
-      ['hint', 'On Delivery, or Ground if there is none, before asking for push or taxi. Read back only the SID (with its runway or transition), the squawk, the bay, and anything the PDC asks for. ' + DULL] ]},
-  STAR: {pads:['ARR'], part:0, h:'STAR clearance', sub: () => ap(st.plan.arr) + ' · from Centre, at cruise',
+      ['hint', 'On Delivery, or Ground if there is none, before asking for push or taxi. Read back only the SID (with its runway or transition), the squawk, the bay, and anything the PDC asks for. ' + DULL] , ['rows', 'SCCLR']]},
+  STAR: {pads:['ARR', 'SCSTAR'], part:0, h:'STAR clearance', sub: () => ap(st.plan.arr) + ' · from Centre, at cruise',
     blocks: () => [
       ['sec', 'STAR clearance · Centre', 'at cruise · STAR → transition → runway → level'], ['rows', 'ARR', 0],
-      ['hint', 'No level is predicted on arrival: an empty LEVEL means not cleared below the current level. WR = when ready, VIA = via the STAR. The arrival ATIS runway predicts the STAR runway.'] ]},
-  AATIS: {pads:['AATIS'], h:'Destination ATIS', sub: () => ap(st.plan.arr) + ' · copied before descent',
+      ['hint', 'No level is predicted on arrival: an empty LEVEL means not cleared below the current level. WR = when ready, VIA = via the STAR. The arrival ATIS runway predicts the STAR runway.'] , ['rows', 'SCSTAR']]},
+  AATIS: {pads:['AATIS', 'SCAATIS'], h:'Destination ATIS', sub: () => ap(st.plan.arr) + ' · copied before descent',
     blocks: () => [
       ['sec', 'ATIS · ' + ap(st.plan.arr), 'broadcast order · heavy = read back' + wxNote('arr')], ['rows', 'AATIS'],
-      ['hint', DULL + ' The QNH here predicts the approach QNH.'] ]},
-  IAP: {pads:['ARR'], part:1, h:'Approach', sub: () => ap(st.plan.arr) + ' · the first altitude below transition, from Approach',
+      ['hint', DULL + ' The QNH here predicts the approach QNH.'] , ['rows', 'SCAATIS']]},
+  IAP: {pads:['ARR', 'SCIAP'], part:1, h:'Approach', sub: () => ap(st.plan.arr) + ' · the first altitude below transition, from Approach',
     blocks: () => [
       ['sec', 'First altitude · Approach', 'level → QNH → approach → frequency'],
       ['say', 'APPROACH', '[ACFT], descending to [ALT], received [ATIS:AATIS].'],
       ['say', 'IF NEEDED', '[ACFT], require [APPROACH] runway [RWY:ARWY].'],
       ['rows', 'ARR', 1],
-      ['hint', 'The QNH is predicted from the destination ATIS and never completed by the page: key it as heard.'] ]},
+      ['hint', 'The QNH is predicted from the destination ATIS and never completed by the page: key it as heard.'] , ['rows', 'SCIAP']]},
   XATIS: {pads:['XATIS'], h:'Alternate ATIS', sub: () => st.plan.altn ? ap(st.plan.altn) + ' · the alternate' : 'No alternate in the plan: SimBrief&rsquo;s, or type one on DISPATCH',
     blocks: () => [
       ['sec', 'ATIS · ' + ap(st.plan.altn), 'broadcast order · heavy = read back' + wxNote('alt')], ['rows', 'XATIS'],
@@ -4413,7 +4445,7 @@ const VIEWS = {
     blocks: () => [['rows', 'OTHER']]}
 };
 /* The boxes a page shows, per pad: a page with a part shows one row of its pad. */
-const viewRows = (vk, n) => { const V = VIEWS[vk]; return V && V.part !== undefined ? [SPEC[n].rows[V.part]] : SPEC[n].rows; };
+const viewRows = (vk, n) => { const V = VIEWS[vk]; return V && V.part !== undefined && n === V.pads[0] ? [SPEC[n].rows[V.part]] : SPEC[n].rows; };   // the part cuts only the shared pad, not the tab's scratchpad
 const ap = s => esc(s || '····');
 
 /* ---- state ---------------------------------------------------- */
@@ -4990,7 +5022,7 @@ function boxHtml(n, F){
   const stale = now && held && held !== now ? '<span class="src warn">NOW ' + esc(now) + '</span>' : '';
   if (stale) src = '';
   const ink = inkable(n, F);
-  return '<div class="kb' + (F.heavy ? ' heavy' : '') + (F.tall ? ' tall' : '') + (F.k === 'ink' ? ' ink' : '') + (foc ? ' focus' : '') +
+  return '<div class="kb' + (F.heavy ? ' heavy' : '') + (F.tall ? ' tall' : '') + (F.scr ? ' scr' : '') + (F.k === 'ink' ? ' ink' : '') + (foc ? ' focus' : '') +
     (ink ? ' inkable' : '') + '" style="flex-grow:' + (F.w || 1) + '" data-p="' + n + '" data-f="' + F.id + '">' +
     (F.l ? '<label>' + esc(F.l) + '</label>' : '') + (src ? '<span class="src">' + esc(src) + '</span>' : '') + stale +
     h + (g ? '<span class="gh">' + esc(g) + '</span>' : '') + '<canvas data-p="' + n + '" data-f="' + F.id + '"></canvas></div>';
@@ -5072,7 +5104,7 @@ const blank = '<button type="button" class="k blank" tabindex="-1"></button>';
    up only while a choice is open. */
 function renderTray(){
   const vk = view(), hasKeys = vk && vk !== 'OTHER';
-  const on = !!hasKeys && (mode === 'keys' || !!focus);
+  const on = !!hasKeys && !!focus;   // no empty tray: it comes up only for a selected box (Nic, 2026-12-17; was always there in Keys mode, P9)
   tray.hidden = !on;
   const el = vk && host(vk);
   const pad_ = () => { if (el) el.style.paddingBottom = on ? (tray.offsetHeight + 12) + 'px' : ''; };
@@ -5240,13 +5272,13 @@ document.addEventListener('click', e => {
       /* Half a pad (STAR, IAP): empty this page's boxes key by key, as one undoable gesture,
          so the other half and the other tablet's copy of it are left alone. */
       close();
-      const n = VIEWS[vk].pads[0];
-      gesture(vk, () => viewRows(vk, n).flat().forEach(F => {
+      /* and the tab's own scratchpad with it (2026-12-17) */
+      gesture(vk, () => VIEWS[vk].pads.forEach(n => viewRows(vk, n).flat().forEach(F => {
         const f = fs(n, F.id);
         ['v', 'sel', 'x', 'chart'].forEach(k => { if (f[k]) op(fk(n, F.id, k), null); });
         Object.keys(f.ch || {}).forEach(c => { if (f.ch[c]) op(fk(n, F.id, 'ch|' + c), null); });
         f.s.slice().forEach(t => op(fk(n, F.id, 's|' + t.id), null));
-      }));
+      })));
     }
     else if (a.dataset.a === 'clear') {
       close();
@@ -5788,13 +5820,25 @@ hcom.className = 'vf-hcom'; hcom.hidden = true;
 { const c = document.querySelector('.ep-cs'); if (c) c.insertAdjacentElement('afterend', hcom); }
 function paintCom(){
   const com = window.efbCom ? window.efbCom() : null;
-  if (!com || com.com1 == null) { hcom.hidden = true; return; }
-  const r = state === 'live' && ans ? ans.list.find(x => same(x.f, com.com1)) : null;
+  /* Not on VATSIM (Nic, 2026-12-17): vPilot on FS02 says it isn't connected, or the feed has no such callsign
+     (and vPilot doesn't say otherwise). A frozen feed is not "not connected". */
+  const vb = window.efbVpilot ? window.efbVpilot.board() : null;
+  const feedAge = feedAt ? (Date.now() - Date.parse(feedAt)) / 1000 : 0;
+  const off = !!(vb && vb.link === 'up' && !vb.connected) || (!!cs && state === 'wait' && feedAge <= STALE_S && !(vb && vb.connected));
+  if ((!com || com.com1 == null) && !off) { hcom.hidden = true; window.efbCom1Station = () => null; return; }
+  const r = !off && com && com.com1 != null && state === 'live' && ans ? ans.list.find(x => same(x.f, com.com1)) : null;
+  /* for the VATSIM tab's HOLD TO TALK label */
+  window.efbCom1Station = () => (com && com.com1 != null ? {f: com.com1, cs: r ? r.cs : ''} : null);
   hcom.hidden = false;
   hcom.classList.toggle('on', !!r);
-  hcom.innerHTML = '<small>COM1</small> ' + esc(com.com1.toFixed(3)) + (r ? ' <b>' + esc(r.cs) + '</b>' : '');
-  hcom.title = r ? 'COM1 is on ' + r.cs + ' (' + Math.round(r.d) + ' nm)' : 'COM1: no VATSIM station in the list is on this frequency';
+  hcom.classList.toggle('off', off);
+  const keep = hcom.querySelector('.au-hv');   // the ATC volume buttons live in the pill: keep them across a redraw
+  hcom.innerHTML = (com && com.com1 != null ? '<small>COM1</small> ' + esc(com.com1.toFixed(3)) + ' ' : '') +
+    (off ? '<i>VATSIM</i><span class="vx" aria-hidden="true">✕</span>' : r ? '<b>' + esc(r.cs) + '</b>' : '');
+  if (keep) hcom.appendChild(keep);
+  hcom.title = off ? 'Not connected to VATSIM' : r ? 'COM1 is on ' + r.cs + ' (' + Math.round(r.d) + ' nm)' : 'COM1: no VATSIM station in the list is on this frequency';
 }
+setInterval(() => { try { paintCom(); } catch(e){} }, 2000);
 window.addEventListener('efb-com', () => { paint(); if (cs && !timer && !busy) tick(true); });
 
 async function tick(force){
@@ -7688,6 +7732,55 @@ document.addEventListener('visibilitychange', () => { if (shown()) poll(); });
 /* A level set from the other tablet: its board comes through the room. */
 window.addEventListener('efb-audio', e => { const v = e.detail || {}, b = v.ok ? clean(v.board) : null; if (b && !drag) { adopt(b); paint(); } });
 
+/* ---- ATC at half, and back (Nic, 2026-12-17): two small buttons in the header beside COM1's station,
+   shown while COM1 is on a VATSIM station and this tablet's headset seat is set. ½ remembers this seat's
+   ATC level and drops it 6 dB (half the signal); FULL puts back exactly what was remembered. The memory is
+   per seat and survives a reload, so FULL still knows the level after one. ---- */
+const HALF_DB = 6, halfKey = s => 'c700-atchalf-' + s;
+let hvRead = 0;
+const atcCtl = () => { const s = side(); return s ? ctlOf('atc.' + s) : null; };
+const spk = waves => '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>' +
+  (waves > 0 ? '<path d="M16 9.5a3.5 3.5 0 0 1 0 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>' : '') +
+  (waves > 1 ? '<path d="M18.5 7a7 7 0 0 1 0 10" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>' : '') + '</svg>';
+const vb = document.createElement('span');
+vb.className = 'au-hv'; vb.hidden = true;
+vb.innerHTML = '<button type="button" data-hv="half" title="ATC at half, in my headset">' + spk(1) + '<b>½</b></button>' +
+  '<button type="button" data-hv="full" title="ATC back to its level, in my headset">' + spk(2) + '</button>';
+const hvCss = document.createElement('style');
+hvCss.textContent = '.au-hv{display:inline-flex;gap:2px;flex:0 0 auto;align-self:center;margin-left:4px;padding-left:6px;border-left:1px solid var(--line)}.au-hv[hidden]{display:none}' +
+  '.au-hv button{display:inline-flex;align-items:center;gap:1px;height:22px;min-height:0;padding:0 4px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--ink-dim);touch-action:manipulation}' +
+  '.au-hv button:disabled{opacity:.35}' +
+  '.au-hv button b{font:800 11px system-ui,sans-serif}.au-hv svg{width:15px;height:15px}' +
+  '.au-hv button.on{border-color:#f5a524;color:#f5a524;animation:auhv 1s steps(2) infinite}' +   /* flashes while ATC is at half (Nic) */
+  '@keyframes auhv{50%{background:#f5a524;color:#1a1300}}' +
+  '@media (prefers-reduced-motion: reduce){.au-hv button.on{animation:none;background:#f5a524;color:#1a1300}}';
+document.head.appendChild(hvCss);
+function hvPaint(){
+  { const h = document.querySelector('.vf-hcom'); if (h && vb.parentElement !== h) h.appendChild(vb); }   // inside the pill (Nic)
+  const st = document.querySelector('.vf-hcom.on'), s = side();
+  /* the levels are otherwise read only while ATC → Audio is open */
+  if (st && !st.hidden && s && Date.now() - hvRead > 30000) { hvRead = Date.now(); try { read(); } catch(e){} }
+  const c = atcCtl();
+  vb.hidden = !(st && !st.hidden && c && c.db != null);
+  const halved = !!(s && get(halfKey(s)));
+  vb.querySelector('[data-hv="half"]').classList.toggle('on', halved);
+  vb.querySelector('[data-hv="full"]').disabled = !halved;
+}
+vb.addEventListener('click', e => {
+  const b = e.target.closest('[data-hv]'), c = atcCtl(), s = side();
+  if (!b || !c || c.db == null || !s) return;
+  const k = keyOf(c), saved = get(halfKey(s));
+  if (b.dataset.hv === 'half') {
+    if (saved) return;                                   // already at half: a second tap doesn't halve again
+    put(halfKey(s), String(c.db));
+    send(k, Math.max(c.min, c.db - HALF_DB));
+  } else if (saved) {
+    const v = Number(saved); put(halfKey(s), '');
+    if (isFinite(v)) send(k, Math.max(c.min, Math.min(c.max, v)));
+  }
+  hvPaint();
+});
+setInterval(() => { try { hvPaint(); } catch(e){} }, 1000);
 window.efbAudio = { side, setSide, board: () => board, read };
 paintSide(); paint();
 if (shown()) poll();
@@ -7981,8 +8074,8 @@ window.efbSlate = { open, close, mark, taps: () => taps.slice(), spec: {hz: TONE
 })();
 /* NOTES (Nic, 2026-11-28): a scrollable notes pane opened from the cog, with its OWN keyboard under it.
    It starts below the header (--shtop), so the page row stays visible; tapping the header closes it.
-   The keyboard is the page's, not the tablet's: inputmode="none" keeps the system keyboard away, so
-   the two never stack, and a physical keyboard still types. Private to this tablet: it never crosses
+   It types with the tablet's own keyboard (Nic, 2026-12-17; it had a keyboard of its own until then). The
+   pane's foot follows the visual viewport, so the keyboard never covers the line being typed. Private to this tablet: it never crosses
    the room. Saved to c700-notes, so a reload keeps it. */
 (function notesPane(){
 try {
@@ -7992,56 +8085,25 @@ st.textContent = '.notes{position:fixed;left:0;right:0;top:var(--shtop,0px);bott
   '.notes[hidden]{display:none}' +
   '.notes .nt-top{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;font-weight:700;letter-spacing:.08em}' +
   '.notes .nt-x{min-height:40px;padding:0 14px}' +
-  '.notes textarea{flex:1;min-height:0;width:100%;box-sizing:border-box;resize:none;overflow-y:auto;border:0;border-top:1px solid var(--line,#3a4658);border-radius:0;padding:10px 14px;background:transparent;color:inherit;font:16px/1.45 system-ui,sans-serif;outline:none;-webkit-overflow-scrolling:touch}' +
-  '.notes .nkb{flex:none;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));background:var(--kt-bg,#0f1620);border-top:1px solid var(--kt-edge,#3a4658);display:flex;flex-direction:column;gap:6px;user-select:none;-webkit-user-select:none}' +
-  '.notes .nkr{display:flex;gap:6px;justify-content:center}' +
-  '.notes .nkb button{flex:1 1 0;min-width:0;height:var(--key-h,48px);min-height:0;padding:0;border-radius:9px;background:var(--kt-key,#24303f);border:1px solid var(--kt-key-line,#3a4658);color:var(--kt-txt,#f2f7fc);font:600 20px system-ui,sans-serif;touch-action:manipulation}' +
-  '.notes .nkb button.w15{flex-grow:1.5}.notes .nkb button.w6{flex-grow:6}.notes .nkb button.fn{font-size:15px;color:var(--kt-lab,#cfe2f7)}' +
-  '.notes .nkb button.on{background:var(--kt-lab,#cfe2f7);color:var(--kt-bg,#0f1620)}' +
-  '.notes .nkb button:active{filter:brightness(1.35)}';
+  '.notes textarea{flex:1;min-height:0;width:100%;box-sizing:border-box;resize:none;overflow-y:auto;border:0;border-top:1px solid var(--line,#3a4658);border-radius:0;padding:10px 14px;background:transparent;color:inherit;font:16px/1.45 system-ui,sans-serif;outline:none;-webkit-overflow-scrolling:touch}';
 document.head.appendChild(st);
 const ov = document.createElement('section');
 ov.className = 'notes'; ov.hidden = true; ov.setAttribute('aria-label', 'Notes');
-const ROWS = [['1','2','3','4','5','6','7','8','9','0','⌫'], ['q','w','e','r','t','y','u','i','o','p','-'],
-  ['a','s','d','f','g','h','j','k','l','/','↵'], ['⇧','z','x','c','v','b','n','m',',','.','?'], [':','\'','space','(',')']];
-const keyHtml = k => k === 'space' ? '<button type="button" class="w6" data-nk=" " aria-label="Space"></button>'
-  : '<button type="button" class="' + (k === '⌫' || k === '↵' || k === '⇧' ? 'w15 fn' : '') + '" data-nk="' + (k === '⌫' ? 'BS' : k === '↵' ? 'ENTER' : k === '⇧' ? 'SHIFT' : k) + '">' + k + '</button>';
 ov.innerHTML = '<div class="nt-top"><span>NOTES</span><button type="button" class="nt-x" aria-label="Close notes">&#x2715;</button></div>' +
-  '<textarea placeholder="Notes…" spellcheck="false" inputmode="none" aria-label="Notes"></textarea>' +
-  '<div class="nkb" role="group" aria-label="Keyboard">' + ROWS.map(r => '<div class="nkr">' + r.map(keyHtml).join('') + '</div>').join('') + '</div>';
+  '<textarea placeholder="Notes…" spellcheck="true" autocapitalize="sentences" aria-label="Notes"></textarea>';
 document.body.appendChild(ov);
-const ta = ov.querySelector('textarea'), kb = ov.querySelector('.nkb');
-let shift = false;
-const paintShift = () => kb.querySelectorAll('[data-nk]').forEach(b => {
-  const k = b.dataset.nk;
-  if (k === 'SHIFT') b.classList.toggle('on', shift);
-  else if (k.length === 1 && /[a-z]/.test(k)) b.textContent = shift ? k.toUpperCase() : k;
-});
-function type(k){
-  const s = ta.selectionStart, e = ta.selectionEnd;
-  if (k === 'SHIFT') { shift = !shift; paintShift(); return; }
-  if (k === 'BS') { if (s !== e) ta.setRangeText('', s, e, 'end'); else if (s > 0) ta.setRangeText('', s - 1, s, 'end'); }
-  else { let c = k === 'ENTER' ? '\n' : k; if (shift && /[a-z]/.test(c)) c = c.toUpperCase(); ta.setRangeText(c, s, e, 'end'); if (shift && k !== 'ENTER') { shift = false; paintShift(); } }
-  ta.dispatchEvent(new Event('input'));
-}
-/* pointerdown, and preventDefault, so a key never takes the focus (and the caret) away from the text.
-   Holding ⌫ repeats, as on a real keyboard. */
-let rep = 0, repT = 0;
-const stopRep = () => { clearTimeout(repT); clearInterval(rep); repT = rep = 0; };
-kb.addEventListener('pointerdown', e => {
-  const b = e.target.closest('[data-nk]'); if (!b) return;
-  e.preventDefault(); stopRep(); type(b.dataset.nk);
-  if (b.dataset.nk === 'BS') repT = setTimeout(() => { rep = setInterval(() => type('BS'), 70); }, 450);
-});
-['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => kb.addEventListener(ev, stopRep));
-kb.addEventListener('click', e => e.preventDefault());
+const ta = ov.querySelector('textarea');
+/* Keep the pane above the tablet's keyboard: Chrome on Android lays the keyboard over the page. */
+const vv = window.visualViewport;
+const fit = () => { if (!vv || ov.hidden) return; ov.style.bottom = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) + 'px'; };
+if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
 try { ta.value = localStorage.getItem(KEY) || ''; } catch(e){}
 let t = 0;
 const save = () => { try { localStorage.setItem(KEY, ta.value); } catch(e){} };
 ta.addEventListener('input', () => { clearTimeout(t); t = setTimeout(save, 400); });
 window.addEventListener('pagehide', save);
-function open(){ ov.hidden = false; try { ta.focus(); } catch(e){} }
-function close(){ save(); stopRep(); ov.hidden = true; try { ta.blur(); } catch(e){} }
+function open(){ ov.hidden = false; fit(); try { ta.focus(); } catch(e){} }
+function close(){ save(); ov.hidden = true; ov.style.bottom = ''; try { ta.blur(); } catch(e){} }
 ov.querySelector('.nt-x').addEventListener('click', close);
 /* A tap anywhere in the header (a page tab, the cog) leaves the notes. */
 document.addEventListener('click', e => { if (!ov.hidden && e.target.closest('header') && !e.target.closest('[data-notes]')) close(); }, true);
@@ -8550,7 +8612,7 @@ async function poll(){
 }
 function share(b){
   if (!L || !L.room()) return;
-  L.send({t: 'pad', k: {'SIM|vpl': {b: Object.assign({}, b, {messages: msgs.slice(-20)}), at: Date.now()}}});
+  L.send({t: 'pad', k: {'SIM|vpl': {b: Object.assign({}, b, {messages: msgs.slice(-40)}), at: Date.now()}}});
 }
 if (L) L.on(m => {
   if (m.t === 'pad' && m.k && typeof m.k === 'object' && 'SIM|vpl' in m.k && !mine()) {
@@ -8597,16 +8659,28 @@ css.textContent = `
   .vp-b:disabled{opacity:.4}
   .vp-b.off{border-color:var(--warn);color:var(--warn)} .vp-b.off.ask{background:var(--warn);color:#fff}
   .vp-line{margin:10px 2px 0;font-size:13.5px;color:var(--comm)} .vp-line.bad{color:var(--warn)}
-  .vp-log{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto;margin:0;padding:0;list-style:none}
-  .vp-log li{display:grid;grid-template-columns:auto auto 1fr;gap:4px 10px;align-items:baseline;padding:7px 10px;border-radius:9px;background:var(--panel-2);font-size:14.5px;line-height:1.4}
+  /* Compact rows, more of them (Nic, 2026-12-17): a hairline between rows instead of a card each. */
+  .vp-log{display:flex;flex-direction:column;gap:0;max-height:64vh;overflow:auto;margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+  .vp-log li{display:grid;grid-template-columns:auto auto 1fr;gap:4px 10px;align-items:baseline;padding:3px 8px;border-radius:0;background:transparent;border-bottom:1px solid var(--line);font-size:14px;line-height:1.3}
+  .vp-log li:nth-child(even){background:var(--panel-2)}
   .vp-log .t{color:var(--ink-faint);font:600 12px ui-monospace,monospace}
-  .vp-log .k{font:800 11px system-ui,sans-serif;letter-spacing:.08em;padding:2px 7px;border-radius:6px;border:1px solid var(--line);color:var(--ink-dim)}
+  .vp-log .k{font:800 10px system-ui,sans-serif;letter-spacing:.06em;padding:0 5px;border-radius:6px;border:1px solid var(--line);color:var(--ink-dim)}
   .vp-log .k.pm{border-color:var(--pm);color:var(--pm)} .vp-log .k.selcal{background:#f5a524;border-color:#f5a524;color:#1a1300}
   .vp-log .k.broadcast{border-color:var(--both);color:var(--both)}
   .vp-log .m b{color:var(--ink)} .vp-log .m small{color:var(--ink-faint)} .vp-log .m{color:var(--ink-dim);word-break:break-word}
-  .vp-log li.system{background:transparent;padding:2px 10px} .vp-log li.system .m{color:var(--ink-faint);font-style:italic}
+  .vp-log li.system{background:transparent;padding:1px 8px} .vp-log li.system .m{color:var(--ink-faint);font-style:italic}
   .vp-log button.from{all:unset;cursor:pointer;color:var(--ink);font-weight:700;text-decoration:underline dotted}
   .vp-empty{color:var(--ink-faint);font-size:13.5px}
+  .vp-ptt{display:block;width:100%;margin:0 0 12px;padding:20px 12px;border-radius:14px;border:2px solid var(--line);background:var(--panel-2);
+    color:var(--ink);font:800 19px system-ui,sans-serif;letter-spacing:.08em;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .vp-ptt.on{background:#b4232a;border-color:#e5484d;color:#fff}
+  .vp-ptt .to{color:#2fbf71} .vp-ptt.on .to{color:#fff} .vp-ptt small{font-size:13px;font-weight:600;letter-spacing:.04em;opacity:.8}
+  .vp-ptt:disabled{opacity:.45;font-size:15px}
+  .vp-unstick{display:none;padding:2px 9px;border-radius:999px;border:2px solid #fff;background:#ffd23f;color:#3a0000;font:800 12.5px system-ui,sans-serif;letter-spacing:.06em;flex:0 0 auto;touch-action:manipulation}
+  body.efb-txstuck .vp-unstick{display:inline-flex;align-items:center}
+  /* Everything in one header line at 768 px (Nic, 2026-12-17): STUCK MIC may take others' room, so while it
+     shows the CLR readout and the clock step aside. */
+  body.efb-txstuck header .sh-ro, body.efb-txstuck header .hclock{display:none}
 `;
 document.head.appendChild(css);
 const badge = document.createElement('span');
@@ -8624,6 +8698,20 @@ function stuckMsg(m){
   chime(); paintTx();
 }
 badge.addEventListener('click', () => { if (told) { told = null; paintTx(); } });
+/* UNSTICK (Nic, 2026-12-17): beside the badge whenever STUCK MIC shows. On FS02 the plugin releases vPilot's PTT
+   and lets go of F12, the rig's PTT key, in case its key-up was lost on the way from FS01. Either tablet. */
+const unB = document.createElement('button');
+unB.type = 'button'; unB.className = 'vp-unstick'; unB.textContent = 'UNSTICK';
+if (tb) tb.appendChild(unB);
+unB.addEventListener('click', async () => {
+  unB.disabled = true; unB.textContent = 'SENDING…';
+  let r = null;
+  try { r = await S.call('vpilot', {op: 'unstick'}); } catch(e){}
+  told = null; paintTx();
+  unB.textContent = r && r.ok ? 'SENT' : 'FAILED';
+  unB.title = r && r.ok ? 'vPilot PTT released and F12 let go on FS02' : String((r && r.error) || 'no answer');
+  setTimeout(() => { unB.disabled = false; unB.textContent = 'UNSTICK'; }, 2500);
+});
 function paintTx(){
   if (told && Date.now() > told.until) told = null;
   const tx = !!(board && board.link === 'up' && board.tx), s = txS(), on = tx || !!told, stuck = (tx && s >= STUCK) || !!told;
@@ -8631,7 +8719,7 @@ function paintTx(){
   document.body.classList.toggle('efb-tx', on);
   document.body.classList.toggle('efb-txstuck', stuck);
   document.body.classList.toggle('efb-txq', q && !on);
-  badge.textContent = told ? 'STUCK MIC · ' + told.from + (tx ? ' · TX ' + mmss(s) : '') + ' ✕' : stuck ? 'STUCK MIC? TX ' + mmss(s) : on ? 'TX ' + mmss(s) : q ? 'TX ?' : '';
+  badge.textContent = told ? 'STUCK MIC · ' + told.from + ' ✕' : stuck ? 'STUCK MIC ' + mmss(s) : on ? 'TX ' + mmss(s) : q ? 'TX ?' : '';
   if (told) badge.title = told.from + ' says there is a stuck mic. Tap to clear.';
   else
   badge.title = q ? 'vPilot is connected, but this version of it doesn’t show whether it is transmitting' : stuck ? 'vPilot has transmitted for ' + mmss(s) + ' without a break: check the PTT' : '';
@@ -8676,6 +8764,7 @@ pg.innerHTML =
     '<button type="button" class="vp-b" data-vp="connect">CONNECT</button></div><p class="vp-line" hidden></p></section>' +
   '<section class="vp-sec vp-msgs"><div class="vp-h">Messages</div><ul class="vp-log"></ul></section>' +
   '<section class="vp-sec vp-send"><div class="vp-h">Send</div>' +
+    '<button type="button" class="vp-ptt" disabled>HOLD TO TALK</button>' +
     '<div class="vp-row"><input class="txt vp-rt" maxlength="250" placeholder="Radio text, on the transmit frequency" enterkeyhint="send">' +
       '<button type="button" class="vp-b" data-vp="radio">SEND RADIO</button></div>' +
     '<div class="vp-row" style="margin-top:10px"><input class="vp-to" maxlength="16" placeholder="TO" autocapitalize="characters" spellcheck="false">' +
@@ -8684,6 +8773,36 @@ pg.innerHTML =
 const $ = s => pg.querySelector(s);
 const cs = $('.vp-cs'), ty = $('.vp-ty'), sc = $('.vp-sc'), conB = $('[data-vp="connect"]'), log = $('.vp-log');
 ty.value = get('c700-vptype') || 'C700';
+
+/* ---- PTT from the tablet (Nic, 2026-12-17). Held only while the finger is down: "on" goes every 250 ms,
+   and the plugin lets go by itself 700 ms after the last one, so a lost release can't key the mic for good. ---- */
+const pttB = $('.vp-ptt');
+/* "to ML_CTR 133.700", from COM1 and the Controllers list (Nic, 2026-12-17); just the frequency when no station is on it */
+function pttTo(){
+  const t = window.efbCom1Station ? window.efbCom1Station() : null;
+  return t ? ' <span class="to">to ' + (t.cs ? esc(t.cs) + ' ' : '') + esc(t.f.toFixed(3)) + '</span>' : '';
+}
+let pttT = 0, pttHeld = false;
+const pttSay = on => { try { Promise.resolve(S.call('vpilot', {op: 'ptt', on})).catch(() => {}); } catch(e){} };
+function pttDown(e){
+  if (pttB.disabled) return;
+  e.preventDefault();
+  try { pttB.setPointerCapture(e.pointerId); } catch(x){}
+  if (pttHeld) return;
+  pttHeld = true; pttB.classList.add('on'); pttB.innerHTML = 'TALKING' + pttTo() + ' <small>· let go to stop</small>';
+  pttSay(true); clearInterval(pttT); pttT = setInterval(() => pttSay(true), 250);
+}
+function pttUp(){
+  if (!pttHeld) return;
+  pttHeld = false; clearInterval(pttT); pttB.classList.remove('on'); pttB.innerHTML = 'HOLD TO TALK' + pttTo();
+  pttSay(false);
+}
+pttB.addEventListener('pointerdown', pttDown);
+setInterval(() => { if (!pttHeld && !pttB.disabled) pttB.innerHTML = 'HOLD TO TALK' + pttTo(); }, 2000);   // COM1 changes between polls
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(k => pttB.addEventListener(k, pttUp));
+pttB.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('blur', pttUp);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') pttUp(); });
 sc.value = get('c700-vpselcal');
 function planCs(){ try { const p = window.efbPlan && window.efbPlan(); return String((p && p.cs) || '').trim().toUpperCase(); } catch(e){ return ''; } }
 function fillCs(){ if (!cs.value || cs.dataset.auto === '1') { const p = planCs(); if (p) { cs.value = p; cs.dataset.auto = '1'; } } }
@@ -8721,6 +8840,9 @@ function paint(){
   [cs, ty, sc].forEach(i => { i.disabled = con || !mine(); });
   pg.querySelectorAll('[data-vp="radio"],[data-vp="pm"]').forEach(b => { b.disabled = !can || !con; });
   pg.querySelectorAll('.vp-rt,.vp-pt,.vp-to').forEach(i => { i.disabled = !mine() || !con; });
+  pttB.disabled = !mine() || !con;
+  if (pttB.disabled && pttHeld) pttUp();
+  pttB.innerHTML = pttHeld ? 'TALKING' + pttTo() + ' <small>· let go to stop</small>' : mine() ? 'HOLD TO TALK' + pttTo() : 'HOLD TO TALK <small>· on the tablet with the sim key</small>';
   const l = $('.vp-con .vp-line'); l.hidden = !line; if (line) { l.textContent = line.text; l.className = 'vp-line' + (line.ok ? '' : ' bad'); }
   const sl = $('.vp-sline'); sl.hidden = !sline; if (sline) { sl.textContent = sline.text; sl.className = 'vp-line vp-sline' + (sline.ok ? '' : ' bad'); }
   if (seq !== drawnSeq) {
