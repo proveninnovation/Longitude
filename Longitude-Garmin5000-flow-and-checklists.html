@@ -78,6 +78,8 @@
   .wrap{max-width:860px;margin:0 auto;padding:0 14px}
 
   /* ---------- header ---------- */
+  /* The seat and link button is off the header (Nic, 2026-12-17): Setup carries both controls. Hidden, not removed, so its code runs unchanged. */
+  header .crew{display:none !important}
   header{
     position:sticky; top:0; z-index:20; background:var(--bg);
     border-bottom:1px solid var(--line); padding-top:10px;
@@ -1030,6 +1032,15 @@
   .vf-list td.w{white-space:normal;width:100%}
   .vf-list td.d{text-align:right;color:var(--ink-dim);font-weight:600}
   .vf-list tr.hit td{color:var(--comm)}
+  /* The station COM1 is on (Nic, 2026-12-17): unmistakable, in the list and the header. */
+  .vf-list tr.com1 td{background:rgba(47,191,113,.18);color:var(--ink)}
+  .vf-list tr.com1 td.f{font-weight:800;color:#2fbf71;box-shadow:inset 4px 0 0 #2fbf71;padding-left:12px}
+  .vf-com{display:inline-block;margin-right:7px;padding:1px 7px;border-radius:6px;background:#2fbf71;color:#03140a;font:800 11px system-ui,sans-serif;letter-spacing:.06em;vertical-align:1px}
+  .vf-com.c2{background:transparent;color:var(--ink-dim);border:1px solid var(--ink-faint)}
+  .vf-hcom{display:inline-flex;align-items:baseline;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink-dim);
+    font:700 14px ui-monospace,monospace;white-space:nowrap;flex:0 0 auto}
+  .vf-hcom small{font:800 10.5px system-ui,sans-serif;letter-spacing:.08em;color:var(--ink-faint)}
+  .vf-hcom.on{border-color:#2fbf71;color:#2fbf71} .vf-hcom b{color:var(--ink);font-family:system-ui,sans-serif}
   .vf-list .x{color:var(--ink-faint);font-size:13.5px}
   /* The controller's own information, one button a row (Nic, #27, 2026-10-11; a vPilot feature). */
   .vf-list .vf-i{min-height:34px;margin-left:8px;padding:5px 14px;border-radius:8px;border:1px solid var(--line);background:transparent;
@@ -1072,7 +1083,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v137</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v138</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -5725,6 +5736,7 @@ let cs = '', state = 'idle', ans = null, msg = '', feedAt = '', timer = null, bu
 function visible(){ return !!el.offsetParent && document.visibilityState === 'visible'; }
 function paint(){
   const own = ownPage();
+  try { paintCom(); } catch(e){}
   if (own) open = true;
   el.hidden = !cs && !own;
   if (!cs) {
@@ -5754,10 +5766,13 @@ function paint(){
   }
   h += '</div>';
   if (state === 'live' && ans && open) {
+    const com = window.efbCom ? window.efbCom() : null;
     h += '<table class="vf-list">' + (ans.list.length ? ans.list.map(r => {
       const k = r.cs + '|' + r.f, on = infoOpen.has(k);
-      return '<tr' + (same(r.f, ans.first.f) ? ' class="hit"' : '') + '><td class="f">' + esc(show(r.f)) + '</td>' +
-      '<td class="w">' + esc(r.cs) + (r.lab ? ' <span class="x">' + esc(r.lab) + '</span>' : '') +
+      const c1 = com && same(r.f, com.com1), c2 = com && same(r.f, com.com2);
+      const cls = [same(r.f, ans.first.f) ? 'hit' : '', c1 ? 'com1' : ''].filter(Boolean).join(' ');
+      return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="f">' + esc(show(r.f)) + '</td>' +
+      '<td class="w">' + (c1 ? '<span class="vf-com">COM1</span>' : '') + (c2 ? '<span class="vf-com c2">COM2</span>' : '') + esc(r.cs) + (r.lab ? ' <span class="x">' + esc(r.lab) + '</span>' : '') +
         (r.atis != null ? ' <span class="x">' + (r.atis ? 'info ' + esc(r.atis) : '') + '</span>' : '') +
         (r.info ? '<button type="button" class="vf-i" data-i="' + esc(k) + '" aria-expanded="' + on + '">INFO</button>' : '') + '</td>' +
       /* nm from the aeroplane to that frequency's nearest transceiver */
@@ -5767,11 +5782,25 @@ function paint(){
   }
   el.innerHTML = h;
 }
+/* The header: COM1's frequency and the station on it (Nic, 2026-12-17). */
+const hcom = document.createElement('span');
+hcom.className = 'vf-hcom'; hcom.hidden = true;
+{ const c = document.querySelector('.ep-cs'); if (c) c.insertAdjacentElement('afterend', hcom); }
+function paintCom(){
+  const com = window.efbCom ? window.efbCom() : null;
+  if (!com || com.com1 == null) { hcom.hidden = true; return; }
+  const r = state === 'live' && ans ? ans.list.find(x => same(x.f, com.com1)) : null;
+  hcom.hidden = false;
+  hcom.classList.toggle('on', !!r);
+  hcom.innerHTML = '<small>COM1</small> ' + esc(com.com1.toFixed(3)) + (r ? ' <b>' + esc(r.cs) + '</b>' : '');
+  hcom.title = r ? 'COM1 is on ' + r.cs + ' (' + Math.round(r.d) + ' nm)' : 'COM1: no VATSIM station in the list is on this frequency';
+}
+window.addEventListener('efb-com', () => { paint(); if (cs && !timer && !busy) tick(true); });
 
 async function tick(force){
   clearTimeout(timer); timer = null;
   if (!cs) return;
-  if (!force && !visible()) return;               // resumed when the panel is shown
+  if (!force && !visible() && !(window.efbCom && window.efbCom())) return;   // resumed when shown; the header's station keeps it going
   if (busy) return; busy = true;
   try {
     await loadSpy();
@@ -8399,6 +8428,50 @@ window.efbTicks = { queue: () => q.slice(), flush, sent: () => sent, dropped: ()
 } catch(e){ try { console.warn('flight ticks disabled:', e); } catch(_){} }
 })();
 /* ================================================================
+   COM1 and COM2 from the sim (Nic, 2026-12-17; RigBridge 0.30 'radios' on FS01). The tablet holding the
+   sim key reads them every 3 s and shares them through the room as the pad key SIM|com; either tablet then
+   has window.efbCom() and an 'efb-com' event, which the Controllers list uses to mark the station COM1 is
+   on, and to name it in the header. With no bridge offering 'radios', nothing polls and nothing shows.
+   ================================================================ */
+(function comRadios(){
+'use strict';
+try {
+const S = window.efbSim, L = window.efbLink;
+if (!S) return;
+let com = null, at = 0, last = '';
+const f = v => typeof v === 'number' && isFinite(v) && v > 100 && v < 140 ? Math.round(v * 1000) / 1000 : null;
+function set(r, when){
+  const c = r && typeof r === 'object' ? {com1: f(r.com1), com1sb: f(r.com1sb), com2: f(r.com2), com2sb: f(r.com2sb)} : null;
+  const k = JSON.stringify(c);
+  com = c; at = when || Date.now();
+  if (k !== last) { last = k; window.dispatchEvent(new CustomEvent('efb-com', {detail: c})); }
+}
+window.efbCom = () => (com && Date.now() - at < 30000 ? com : null);
+const mine = () => S.holds() && (S.bridges ? S.bridges() : []).some(b => Array.isArray(b.verbs) && b.verbs.includes('radios'));
+let t = 0;
+async function poll(){
+  if (mine() && document.visibilityState !== 'hidden') {
+    let r = null;
+    try { r = await S.call('radios', {}); } catch(e){}
+    if (r && r.ok && r.result) {
+      set(r.result);
+      if (L && L.room()) L.send({t: 'pad', k: {'SIM|com': {c: com, at: Date.now()}}});
+    }
+  }
+  clearTimeout(t); t = setTimeout(poll, 3000);
+}
+if (L) L.on(m => {
+  if (m.t === 'pad' && m.k && typeof m.k === 'object' && 'SIM|com' in m.k && !mine()) {
+    const v = m.k['SIM|com'];
+    if (v && typeof v === 'object') set(v.c, Math.min(Date.now(), +v.at || Date.now()));
+  }
+});
+t = setTimeout(poll, 2500);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { clearTimeout(t); t = setTimeout(poll, 200); } });
+} catch(e){ console.warn('comRadios', e); }
+})();
+
+/* ================================================================
    ATC → vPilot (Nic, 2026-12-17; RigBridge 0.29 'vpilot' on FS02, through the RigBridge plugin inside vPilot).
    Connect and disconnect, radio and private text, SELCAL alerts, and TX: while vPilot transmits, the whole
    header turns red, and 15 s of unbroken TX flashes STUCK MIC (Nic: a mic sometimes sticks with TX on).
@@ -8444,6 +8517,7 @@ function take(list){
     msgs.push(m);
     if (m.n > seq) seq = m.n;
     if (m.kind === 'selcal' && Date.now() - Date.parse(m.utc) < 120000) selcal = m;
+    if (STUCK_RE.test(m.text || '') && m.kind !== 'system' && Date.now() - Date.parse(m.utc) < 120000) stuckMsg(m);
   });
   msgs.sort((a, b) => a.n - b.n);
   if (msgs.length > 60) msgs = msgs.slice(-60);
@@ -8539,13 +8613,27 @@ const badge = document.createElement('span');
 badge.className = 'vp-tx'; badge.setAttribute('role', 'status');
 const tb = document.querySelector('header .titlebar');
 if (tb) tb.appendChild(badge);
+/* "stuck mic" in any new message (Nic, 2026-12-17): ATC or another pilot saying so flags the header at once,
+   red and flashing as for 15 s of TX, until someone taps the badge, or for 3 minutes. */
+const STUCK_RE = /stuck\W{0,3}mic/i;
+let toldN = Number(get('c700-vpstuck')) || 0, told = null;
+function stuckMsg(m){
+  if (m.n <= toldN) return;
+  toldN = m.n; put('c700-vpstuck', String(m.n));
+  told = {from: m.from || 'ATC', until: Date.now() + 180000};
+  chime(); paintTx();
+}
+badge.addEventListener('click', () => { if (told) { told = null; paintTx(); } });
 function paintTx(){
-  const on = !!(board && board.link === 'up' && board.tx), s = txS(), stuck = on && s >= STUCK;
+  if (told && Date.now() > told.until) told = null;
+  const tx = !!(board && board.link === 'up' && board.tx), s = txS(), on = tx || !!told, stuck = (tx && s >= STUCK) || !!told;
   const q = !!(board && board.connected && board.tx === null);
   document.body.classList.toggle('efb-tx', on);
   document.body.classList.toggle('efb-txstuck', stuck);
   document.body.classList.toggle('efb-txq', q && !on);
-  badge.textContent = stuck ? 'STUCK MIC? TX ' + mmss(s) : on ? 'TX ' + mmss(s) : q ? 'TX ?' : '';
+  badge.textContent = told ? 'STUCK MIC · ' + told.from + (tx ? ' · TX ' + mmss(s) : '') + ' ✕' : stuck ? 'STUCK MIC? TX ' + mmss(s) : on ? 'TX ' + mmss(s) : q ? 'TX ?' : '';
+  if (told) badge.title = told.from + ' says there is a stuck mic. Tap to clear.';
+  else
   badge.title = q ? 'vPilot is connected, but this version of it doesn’t show whether it is transmitting' : stuck ? 'vPilot has transmitted for ' + mmss(s) + ' without a break: check the PTT' : '';
 }
 setInterval(paintTx, 500);
