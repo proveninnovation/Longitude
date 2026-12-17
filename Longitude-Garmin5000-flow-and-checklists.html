@@ -1072,7 +1072,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v136</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v137</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -3042,9 +3042,10 @@ const PGS = [['DISPATCH', 'Dispatch'], ['FLIGHT-PLAN', 'Plan'], ['CHECKLISTS', '
 const LAYER = {'DISPATCH': 'PLAN', 'FLIGHT-PLAN': 'OFP'};
 /* ATC's strip. Controllers is the chart layer's VATSIM page; the rest are the pads, CLR and ARR
    each cut in three. The entryPads VIEWS carry the same keys. sub: under the strip's Other menu
-   rather than a tab of its own (Neil, 2026-10-13); OTHER's page is the Scratchpad. */
-const ATCT = [{k:'CTL', label:'Controllers'}, {k:'DATIS', label:'Dept ATIS'}, {k:'CLR', label:'Clearance'}, {k:'STAR', label:'STAR'},
-  {k:'AATIS', label:'Dest ATIS'}, {k:'IAP', label:'IAP'}, {k:'AUDIO', label:'Audio'}, {k:'VPILOT', label:'vPilot'}, {k:'HOLD', label:'Hold', sub:1}, {k:'XATIS', label:'Alt ATIS', sub:1}, {k:'OTHER', label:'Scratchpad', sub:1}];
+   rather than a tab of its own (Neil, 2026-10-13); OTHER's page is the Scratchpad.
+   Order: VATSIM (the vPilot tab, renamed the same day), Controllers, Audio, then the rest (Nic, 2026-12-17). */
+const ATCT = [{k:'VPILOT', label:'VATSIM'}, {k:'CTL', label:'Controllers'}, {k:'AUDIO', label:'Audio'}, {k:'DATIS', label:'Dept ATIS'}, {k:'CLR', label:'Clearance'}, {k:'STAR', label:'STAR'},
+  {k:'AATIS', label:'Dest ATIS'}, {k:'IAP', label:'IAP'}, {k:'HOLD', label:'Hold', sub:1}, {k:'XATIS', label:'Alt ATIS', sub:1}, {k:'OTHER', label:'Scratchpad', sub:1}];
 const ATCK = ATCT.map(t => t.k), COG = ['setup', 'ref', 'qref'];
 function arrows(){
   const m = strip.scrollWidth - strip.clientWidth;
