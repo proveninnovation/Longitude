@@ -1072,7 +1072,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v135</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v136</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -3044,7 +3044,7 @@ const LAYER = {'DISPATCH': 'PLAN', 'FLIGHT-PLAN': 'OFP'};
    each cut in three. The entryPads VIEWS carry the same keys. sub: under the strip's Other menu
    rather than a tab of its own (Neil, 2026-10-13); OTHER's page is the Scratchpad. */
 const ATCT = [{k:'CTL', label:'Controllers'}, {k:'DATIS', label:'Dept ATIS'}, {k:'CLR', label:'Clearance'}, {k:'STAR', label:'STAR'},
-  {k:'AATIS', label:'Dest ATIS'}, {k:'IAP', label:'IAP'}, {k:'AUDIO', label:'Audio'}, {k:'HOLD', label:'Hold', sub:1}, {k:'XATIS', label:'Alt ATIS', sub:1}, {k:'OTHER', label:'Scratchpad', sub:1}];
+  {k:'AATIS', label:'Dest ATIS'}, {k:'IAP', label:'IAP'}, {k:'AUDIO', label:'Audio'}, {k:'VPILOT', label:'vPilot'}, {k:'HOLD', label:'Hold', sub:1}, {k:'XATIS', label:'Alt ATIS', sub:1}, {k:'OTHER', label:'Scratchpad', sub:1}];
 const ATCK = ATCT.map(t => t.k), COG = ['setup', 'ref', 'qref'];
 function arrows(){
   const m = strip.scrollWidth - strip.clientWidth;
@@ -3122,6 +3122,8 @@ page('instructor').innerHTML =
 /* ATC → Audio (#10): the crewAudio IIFE fills it. This is what shows if that can't run. */
 page('AUDIO').innerHTML = '<div class="tp-h"><h2>Crew audio</h2></div>' +
   '<p class="tp-sub">Sets the headset and speaker levels through RigBridge on FS02 (#10). It needs the sim link, which isn&rsquo;t available here.</p>';
+/* ATC → vPilot (2026-12-17): the vpilotDeck IIFE fills it. This is what shows if that can't run. */
+page('VPILOT').innerHTML = '<p class="tp-sub">Connects vPilot on FS02 and sends its text, through RigBridge. It needs the sim link, which isn&rsquo;t available here.</p>';
 /* VIDEO (V40): the videoDeck IIFE fills it. This is what shows if that can't run. */
 page('video').innerHTML = '<div class="tp-h"><h2>Video</h2></div>' +
   '<p class="tp-sub">ARM, START and talk to camera, through RigBridge on FS01. It needs the sim link, which isn&rsquo;t available here.</p>';
@@ -8395,6 +8397,297 @@ window.addEventListener('efb-checklist-view', e => {
 window.efbTicks = { queue: () => q.slice(), flush, sent: () => sent, dropped: () => dropped };
 } catch(e){ try { console.warn('flight ticks disabled:', e); } catch(_){} }
 })();
+/* ================================================================
+   ATC → vPilot (Nic, 2026-12-17; RigBridge 0.29 'vpilot' on FS02, through the RigBridge plugin inside vPilot).
+   Connect and disconnect, radio and private text, SELCAL alerts, and TX: while vPilot transmits, the whole
+   header turns red, and 15 s of unbroken TX flashes STUCK MIC (Nic: a mic sometimes sticks with TX on).
+   - The tablet holding the sim key polls 'vpilot' status (1.5 s while connected, 10 s otherwise) and shares
+     the board through the room as the pad key SIM|vpl, so the other tablet shows TX, SELCAL and the messages.
+   - Only the key tablet sends: the bridge refuses anything but status through the room, since it carries text.
+   - With no FS02 bridge offering 'vpilot', nothing polls and the header never changes.
+   ================================================================ */
+(function vpilotDeck(){
+'use strict';
+try {
+const S = window.efbSim, L = window.efbLink, pg = document.querySelector('section.tp[data-tab="VPILOT"]');
+if (!S || !pg) return;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+const two = n => String(n).padStart(2, '0');
+const zt = iso => { const d = new Date(iso); return iso && !isNaN(d) ? two(d.getUTCHours()) + two(d.getUTCMinutes()) + 'Z' : ''; };
+const mmss = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + two(s % 60); };
+const get = k => { try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } };
+const put = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch(e){} };
+const STUCK = 15;                                  // seconds of unbroken TX (Nic, 2026-12-17)
+const KINDS = ['radio', 'pm', 'broadcast', 'selcal', 'system'];
+const bridge = () => (S.bridges ? S.bridges() : []).find(b => Array.isArray(b.verbs) && b.verbs.includes('vpilot')) || null;
+const mine = () => S.holds() && !!bridge();
+
+/* ---- the board. It can arrive through the room, so every field is coerced and nothing else is drawn. ---- */
+let board = null, got = 0, msgs = [], seq = 0;
+function clean(b){
+  if (!b || typeof b !== 'object') return null;
+  return {link: b.link === 'up' ? 'up' : 'down', connected: b.connected === true, callsign: str(b.callsign, 12), type: str(b.type, 6),
+    selcal: str(b.selcal, 6), observer: b.observer === true, tx: b.tx === true ? true : b.tx === false ? false : null,
+    tx_s: typeof b.tx_s === 'number' && isFinite(b.tx_s) ? Math.max(0, b.tx_s) : null, host: str(b.host, 40)};
+}
+function cleanMsg(m){
+  if (!m || typeof m !== 'object' || typeof m.n !== 'number') return null;
+  return {n: m.n, utc: str(m.utc, 40), kind: KINDS.includes(m.kind) ? m.kind : 'system', from: str(m.from, 20), text: str(m.text, 400),
+    freqs: Array.isArray(m.freqs) ? m.freqs.filter(f => typeof f === 'string' && /^\d{3}\.\d{3}$/.test(f)).slice(0, 4) : []};
+}
+function take(list){
+  let selcal = null;
+  (Array.isArray(list) ? list : []).slice(-60).map(cleanMsg).filter(Boolean).forEach(m => {
+    if (msgs.some(x => x.n === m.n)) return;
+    msgs.push(m);
+    if (m.n > seq) seq = m.n;
+    if (m.kind === 'selcal' && Date.now() - Date.parse(m.utc) < 120000) selcal = m;
+  });
+  msgs.sort((a, b) => a.n - b.n);
+  if (msgs.length > 60) msgs = msgs.slice(-60);
+  if (selcal) alertSelcal(selcal);
+}
+function absorb(raw, at){
+  const b = clean(raw);
+  if (!b) return;
+  /* a new session on FS02 (bridge restart): its numbers start again */
+  if (typeof raw.seq === 'number' && raw.seq < seq) { msgs = []; seq = 0; }
+  board = b; got = at || Date.now();
+  take(raw.messages);
+  paint();
+}
+const txS = () => board && board.tx && board.tx_s != null ? board.tx_s + (Date.now() - got) / 1000 : 0;
+
+/* ---- polling, on the key tablet; the room carries the board to the other ---- */
+let pollT = 0, polling = false;
+function kick(ms){ clearTimeout(pollT); pollT = setTimeout(poll, ms != null ? ms : board && board.connected ? 1500 : 10000); }
+async function poll(){
+  if (mine() && !polling && document.visibilityState !== 'hidden') {
+    polling = true;
+    let r = null;
+    try { r = await S.call('vpilot', {op: 'status', since: seq}); } catch(e){}
+    polling = false;
+    if (r && r.ok && r.result) { const b = Object.assign({}, r.result, {host: r.host || (bridge() || {}).host || ''}); absorb(b); share(b); }
+    else if (r && !r.ok) { board = null; paint(); }
+  }
+  kick();
+}
+function share(b){
+  if (!L || !L.room()) return;
+  L.send({t: 'pad', k: {'SIM|vpl': {b: Object.assign({}, b, {messages: msgs.slice(-20)}), at: Date.now()}}});
+}
+if (L) L.on(m => {
+  if (m.t === 'pad' && m.k && typeof m.k === 'object' && 'SIM|vpl' in m.k && !mine()) {
+    const v = m.k['SIM|vpl'];
+    if (!v || typeof v !== 'object' || !v.b) return;
+    const age = Math.min(Math.max(0, Date.now() - (+v.at || Date.now())), 600000);
+    if (age > 30000) { v.b.tx = null; v.b.tx_s = null; }       // an old snapshot says nothing about TX now
+    absorb(v.b, Date.now() - age);
+  }
+});
+kick(3000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') kick(200); });
+
+/* ---- TX: the header goes red; 15 s unbroken flashes STUCK MIC ---- */
+const css = document.createElement('style');
+css.textContent = `
+  body.efb-tx header{background:#b4232a;border-bottom-color:#e5484d}
+  body.efb-tx header .ver, body.efb-tx header h1{color:#fff}
+  .vp-tx{display:none;align-items:center;gap:8px;padding:3px 12px;border-radius:999px;font:800 15px system-ui,sans-serif;letter-spacing:.08em;
+    background:#fff;color:#b4232a;white-space:nowrap;flex:0 0 auto;border:0;touch-action:manipulation}
+  body.efb-tx .vp-tx{display:inline-flex}
+  body.efb-txstuck .vp-tx{animation:vpflash .6s steps(2) infinite}
+  body.efb-txq .vp-tx{display:inline-flex;background:transparent;color:var(--ink-faint);border:1px solid var(--line);font-size:12px;letter-spacing:.04em}
+  @keyframes vpflash{50%{background:#ffd23f;color:#3a0000}}
+  @media (prefers-reduced-motion: reduce){body.efb-txstuck .vp-tx{animation:none;background:#ffd23f;color:#3a0000}}
+  .vp-sel{display:none}
+  body.efb-selcal .vp-sel{display:flex;align-items:center;gap:12px;margin:0 -8px;padding:8px 14px;background:#f5a524;color:#1a1300;
+    font:800 16px system-ui,sans-serif;letter-spacing:.06em;animation:vpsel 1s steps(2) infinite}
+  .vp-sel span{flex:1}
+  .vp-sel button{min-height:38px;padding:0 18px;border-radius:8px;border:2px solid #1a1300;background:transparent;color:#1a1300;font:800 14px system-ui,sans-serif}
+  @keyframes vpsel{50%{background:#ffc95c}}
+  @media (prefers-reduced-motion: reduce){body.efb-selcal .vp-sel{animation:none}}
+  .vp-st{margin:12px 0 12px;color:var(--ink-faint);font-size:13.5px;line-height:1.45} .vp-st b{color:var(--ink)}
+  .vp-sec{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px 14px;margin:0 0 14px}
+  .vp-h{font:700 16px system-ui,sans-serif;color:var(--ink-dim);margin:0 0 10px;letter-spacing:.02em}
+  .vp-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .vp-row label{display:flex;flex-direction:column;gap:4px;font:600 12px system-ui,sans-serif;color:var(--ink-faint)}
+  .vp-row input{min-height:44px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);
+    font:600 16px ui-monospace,monospace;text-transform:uppercase}
+  .vp-row input.txt{text-transform:none;font:500 16px system-ui,sans-serif;flex:1;min-width:200px}
+  .vp-cs{width:9.5em} .vp-ty{width:5em} .vp-sc{width:6em} .vp-to{width:9.5em}
+  .vp-b{min-height:46px;padding:0 18px;border-radius:10px;border:2px solid var(--pm);background:transparent;color:var(--pm);
+    font:800 14px system-ui,sans-serif;letter-spacing:.08em;touch-action:manipulation;align-self:flex-end}
+  .vp-b:disabled{opacity:.4}
+  .vp-b.off{border-color:var(--warn);color:var(--warn)} .vp-b.off.ask{background:var(--warn);color:#fff}
+  .vp-line{margin:10px 2px 0;font-size:13.5px;color:var(--comm)} .vp-line.bad{color:var(--warn)}
+  .vp-log{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto;margin:0;padding:0;list-style:none}
+  .vp-log li{display:grid;grid-template-columns:auto auto 1fr;gap:4px 10px;align-items:baseline;padding:7px 10px;border-radius:9px;background:var(--panel-2);font-size:14.5px;line-height:1.4}
+  .vp-log .t{color:var(--ink-faint);font:600 12px ui-monospace,monospace}
+  .vp-log .k{font:800 11px system-ui,sans-serif;letter-spacing:.08em;padding:2px 7px;border-radius:6px;border:1px solid var(--line);color:var(--ink-dim)}
+  .vp-log .k.pm{border-color:var(--pm);color:var(--pm)} .vp-log .k.selcal{background:#f5a524;border-color:#f5a524;color:#1a1300}
+  .vp-log .k.broadcast{border-color:var(--both);color:var(--both)}
+  .vp-log .m b{color:var(--ink)} .vp-log .m small{color:var(--ink-faint)} .vp-log .m{color:var(--ink-dim);word-break:break-word}
+  .vp-log li.system{background:transparent;padding:2px 10px} .vp-log li.system .m{color:var(--ink-faint);font-style:italic}
+  .vp-log button.from{all:unset;cursor:pointer;color:var(--ink);font-weight:700;text-decoration:underline dotted}
+  .vp-empty{color:var(--ink-faint);font-size:13.5px}
+`;
+document.head.appendChild(css);
+const badge = document.createElement('span');
+badge.className = 'vp-tx'; badge.setAttribute('role', 'status');
+const tb = document.querySelector('header .titlebar');
+if (tb) tb.appendChild(badge);
+function paintTx(){
+  const on = !!(board && board.link === 'up' && board.tx), s = txS(), stuck = on && s >= STUCK;
+  const q = !!(board && board.connected && board.tx === null);
+  document.body.classList.toggle('efb-tx', on);
+  document.body.classList.toggle('efb-txstuck', stuck);
+  document.body.classList.toggle('efb-txq', q && !on);
+  badge.textContent = stuck ? 'STUCK MIC? TX ' + mmss(s) : on ? 'TX ' + mmss(s) : q ? 'TX ?' : '';
+  badge.title = q ? 'vPilot is connected, but this version of it doesn’t show whether it is transmitting' : stuck ? 'vPilot has transmitted for ' + mmss(s) + ' without a break: check the PTT' : '';
+}
+setInterval(paintTx, 500);
+
+/* ---- SELCAL: an amber strip under the header and a chime, until someone taps it ---- */
+const sel = document.createElement('div');
+sel.className = 'vp-sel'; sel.setAttribute('role', 'alert');
+const hw = document.querySelector('header > .wrap') || document.querySelector('header');
+if (hw) hw.appendChild(sel);
+let selN = Number(get('c700-vpsel')) || 0;
+function alertSelcal(m){
+  if (m.n <= selN) return;
+  selN = m.n; put('c700-vpsel', String(m.n));
+  sel.innerHTML = '<span>SELCAL · ' + esc(m.from || 'ATC') + (m.freqs.length ? ' · ' + esc(m.freqs.join(' ')) : '') + '</span><button type="button">ACK</button>';
+  document.body.classList.add('efb-selcal');
+  chime();
+}
+sel.addEventListener('click', e => { if (e.target.closest('button')) document.body.classList.remove('efb-selcal'); });
+function chime(){
+  try {
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    const a = new A(), t0 = a.currentTime;
+    [[0, 659], [0.35, 523], [0.8, 659], [1.15, 523]].forEach(([t, f]) => {
+      const o = a.createOscillator(), g = a.createGain();
+      o.frequency.value = f; o.connect(g); g.connect(a.destination);
+      g.gain.setValueAtTime(0.0001, t0 + t); g.gain.exponentialRampToValueAtTime(0.25, t0 + t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t0 + t + 0.32);
+      o.start(t0 + t); o.stop(t0 + t + 0.34);
+    });
+    setTimeout(() => { try { a.close(); } catch(e){} }, 2000);
+  } catch(e){}
+}
+
+/* ---- the page: built once, so typing is never repainted away; the parts update ---- */
+pg.innerHTML =
+  '<p class="vp-st"></p>' +
+  '<section class="vp-sec vp-con"><div class="vp-h">Connection</div><div class="vp-row">' +
+    '<label>Callsign<input class="vp-cs" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10"></label>' +
+    '<label>Type<input class="vp-ty" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="4"></label>' +
+    '<label>SELCAL<input class="vp-sc" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="5" placeholder="AB-CD"></label>' +
+    '<button type="button" class="vp-b" data-vp="connect">CONNECT</button></div><p class="vp-line" hidden></p></section>' +
+  '<section class="vp-sec vp-msgs"><div class="vp-h">Messages</div><ul class="vp-log"></ul></section>' +
+  '<section class="vp-sec vp-send"><div class="vp-h">Send</div>' +
+    '<div class="vp-row"><input class="txt vp-rt" maxlength="250" placeholder="Radio text, on the transmit frequency" enterkeyhint="send">' +
+      '<button type="button" class="vp-b" data-vp="radio">SEND RADIO</button></div>' +
+    '<div class="vp-row" style="margin-top:10px"><input class="vp-to" maxlength="16" placeholder="TO" autocapitalize="characters" spellcheck="false">' +
+      '<input class="txt vp-pt" maxlength="250" placeholder="Private message" enterkeyhint="send">' +
+      '<button type="button" class="vp-b" data-vp="pm">SEND PM</button></div><p class="vp-line vp-sline" hidden></p></section>';
+const $ = s => pg.querySelector(s);
+const cs = $('.vp-cs'), ty = $('.vp-ty'), sc = $('.vp-sc'), conB = $('[data-vp="connect"]'), log = $('.vp-log');
+ty.value = get('c700-vptype') || 'C700';
+sc.value = get('c700-vpselcal');
+function planCs(){ try { const p = window.efbPlan && window.efbPlan(); return String((p && p.cs) || '').trim().toUpperCase(); } catch(e){ return ''; } }
+function fillCs(){ if (!cs.value || cs.dataset.auto === '1') { const p = planCs(); if (p) { cs.value = p; cs.dataset.auto = '1'; } } }
+cs.addEventListener('input', () => { cs.dataset.auto = ''; });
+window.addEventListener('efb-plan', () => setTimeout(fillCs, 0));
+fillCs();
+
+let busy = '', line = null, sline = null, offAsk = 0;
+function status(){
+  if (!board) return S.holds() ? (bridge() ? 'Asking vPilot on <b>' + esc(bridge().host) + '</b>…' : 'No vPilot link: FS02&rsquo;s RigBridge doesn&rsquo;t offer it (&lsquo;RigBridge enable vpilot&rsquo; there).')
+    : 'Shown from the tablet that holds the sim key. Only that tablet can connect or send.';
+  const on = board.host ? ' on <b>' + esc(board.host) + '</b>' : '';
+  if (board.link !== 'up') return 'vPilot isn&rsquo;t running' + on + ', or its RigBridge plugin isn&rsquo;t installed.';
+  if (!board.connected) return 'vPilot' + on + ' is running, not connected to VATSIM.';
+  return 'Connected as <b>' + esc(board.callsign) + '</b>' + (board.type ? ' · ' + esc(board.type) : '') + (board.selcal ? ' · SELCAL ' + esc(board.selcal) : '') +
+    (board.observer ? ' · observer' : '') + on + (mine() ? '' : ' · <i>sending is on the tablet with the sim key</i>');
+}
+function msgHtml(m){
+  const lab = {radio: 'RADIO', pm: 'PM', broadcast: 'BCAST', selcal: 'SELCAL', system: ''}[m.kind];
+  if (m.kind === 'system') return '<li class="system"><span class="t">' + esc(zt(m.utc)) + '</span><span></span><span class="m">' + esc(m.text) + '</span></li>';
+  const from = m.kind === 'pm' ? '<button type="button" class="from" data-to="' + esc(m.from) + '">' + esc(m.from) + '</button>' : '<b>' + esc(m.from) + '</b>';
+  return '<li class="' + m.kind + '"><span class="t">' + esc(zt(m.utc)) + '</span><span class="k ' + m.kind + '">' + lab + '</span><span class="m">' + from +
+    (m.freqs.length ? ' <small>' + esc(m.freqs.join(' ')) + '</small>' : '') + (m.text ? ' ' + esc(m.text) : m.kind === 'selcal' ? ' calls you on SELCAL' : '') + '</span></li>';
+}
+let drawnSeq = -1;
+function paint(){
+  $('.vp-st').innerHTML = status();
+  const can = mine() && !busy, up = !!(board && board.link === 'up'), con = !!(board && board.connected);
+  if (con) {
+    const ask = Date.now() - offAsk < 4000;
+    conB.textContent = ask ? 'TAP AGAIN' : 'DISCONNECT'; conB.dataset.vp = 'disconnect';
+    conB.className = 'vp-b off' + (ask ? ' ask' : '');
+  } else { conB.textContent = 'CONNECT'; conB.dataset.vp = 'connect'; conB.className = 'vp-b'; }
+  conB.disabled = !can || !up;
+  [cs, ty, sc].forEach(i => { i.disabled = con || !mine(); });
+  pg.querySelectorAll('[data-vp="radio"],[data-vp="pm"]').forEach(b => { b.disabled = !can || !con; });
+  pg.querySelectorAll('.vp-rt,.vp-pt,.vp-to').forEach(i => { i.disabled = !mine() || !con; });
+  const l = $('.vp-con .vp-line'); l.hidden = !line; if (line) { l.textContent = line.text; l.className = 'vp-line' + (line.ok ? '' : ' bad'); }
+  const sl = $('.vp-sline'); sl.hidden = !sline; if (sline) { sl.textContent = sline.text; sl.className = 'vp-line vp-sline' + (sline.ok ? '' : ' bad'); }
+  if (seq !== drawnSeq) {
+    drawnSeq = seq;
+    const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 30;
+    log.innerHTML = msgs.length ? msgs.map(msgHtml).join('') : '<li class="system"><span></span><span></span><span class="vp-empty">No messages yet.</span></li>';
+    if (atEnd) log.scrollTop = log.scrollHeight;
+  }
+  paintTx();
+}
+
+async function send(args, what, toSend){
+  if (!mine() || busy) return null;
+  busy = what; paint();
+  let r = null;
+  try { r = await S.call('vpilot', Object.assign({since: seq}, args)); } catch(e){ r = {ok: false, error: String(e && e.message || e)}; }
+  busy = '';
+  const res = {ok: !!(r && r.ok), text: what + ': ' + (r && r.ok ? (r.result && r.result.did) || 'done' : (r && r.error) || 'no answer')};
+  if (toSend) sline = res; else line = res;
+  if (r && r.ok && r.result) { const b = Object.assign({}, r.result, {host: r.host || ''}); absorb(b); share(b); }
+  kick(500); paint();
+  return r;
+}
+pg.addEventListener('click', async e => {
+  const f = e.target.closest('button.from');
+  if (f) { $('.vp-to').value = f.dataset.to; $('.vp-pt').focus(); return; }
+  const b = e.target.closest('[data-vp]'); if (!b || b.disabled) return;
+  const k = b.dataset.vp;
+  if (k === 'connect') {
+    const selc = sc.value.trim().toUpperCase();
+    put('c700-vptype', ty.value.trim().toUpperCase()); put('c700-vpselcal', selc);
+    await send({op: 'connect', callsign: cs.value.trim().toUpperCase(), type: ty.value.trim().toUpperCase(), selcal: selc}, 'Connect');
+  } else if (k === 'disconnect') {
+    if (Date.now() - offAsk > 4000) { offAsk = Date.now(); paint(); setTimeout(paint, 4100); return; }
+    offAsk = 0;
+    await send({op: 'disconnect'}, 'Disconnect');
+  } else if (k === 'radio') {
+    const t = $('.vp-rt'), v = t.value.trim(); if (!v) return;
+    const r = await send({op: 'radio', text: v}, 'Radio', true);
+    if (r && r.ok) t.value = '';
+  } else if (k === 'pm') {
+    const to = $('.vp-to').value.trim().toUpperCase(), t = $('.vp-pt'), v = t.value.trim(); if (!to || !v) return;
+    const r = await send({op: 'pm', to, text: v}, 'PM to ' + to, true);
+    if (r && r.ok) t.value = '';
+  }
+});
+pg.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (e.target.matches('.vp-rt')) pg.querySelector('[data-vp="radio"]').click();
+  else if (e.target.matches('.vp-pt')) pg.querySelector('[data-vp="pm"]').click();
+});
+paint();
+window.efbVpilot = {board: () => board, absorb, debug: {clean, cleanMsg}};
+} catch(e){ console.warn('vpilotDeck', e); }
+})();
+
 /* ================================================================
    VIDEO — added 2026-11-03 (SimVideo V40, part E5). Design: the SimVideo
    repo's Build-Plan.md §V40; the messages: Reference/EFB-Sim-Bridge.md
