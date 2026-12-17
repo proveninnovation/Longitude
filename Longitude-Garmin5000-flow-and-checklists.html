@@ -1114,7 +1114,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v143</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v144</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -2970,6 +2970,9 @@ function measure(){
 }
 measure();
 window.addEventListener('resize', measure);
+/* The header grows and shrinks with the page's second tab row, so measure again whenever it changes height;
+   a stale height left a gap above SIM's tab row (Nic, 2026-12-18). */
+if (window.ResizeObserver) new ResizeObserver(measure).observe(hdr);
 
 const jumpBtn = document.getElementById('jump');
 const sheet = document.getElementById('sheet');
@@ -6719,7 +6722,7 @@ css.textContent = `
   /* Styled as the CHECKLISTS strip: no box, a line under it, the same tab type and current-tab marks (Nic, 2026-11-28). */
   .ins .in-tabs{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin:7px 0 8px;padding:0;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0}
   /* Sub-tabs stay put under the header while the page scrolls (Nic, 2026-12-08). Opaque, so the page does not show through. */
-  html body .ins .in-tabs{position:sticky;top:calc(var(--hdr) - 10px);z-index:6;margin-top:0;background:linear-gradient(to bottom, rgba(255,255,255,.07), rgba(255,255,255,.025)),var(--bg)}
+  html body .ins .in-tabs{position:sticky;top:calc(var(--hdr) - 10px);z-index:6;margin-top:0;margin-left:-8px;margin-right:-8px;   /* edges under the page row's (Nic, 2026-12-18) */ background:linear-gradient(to bottom, rgba(255,255,255,.07), rgba(255,255,255,.025)),var(--bg)}
   .ins button.in-tab{height:50px;min-height:0;padding:0 2px 3px;border:0;border-radius:9px 9px 0 0;background:transparent;color:var(--ink-dim);box-shadow:none;
     font:700 10px/1.15 system-ui,-apple-system,sans-serif;letter-spacing:.05em;text-transform:uppercase;position:relative}
   .ins button.in-tab:active{transform:none}
@@ -9680,6 +9683,8 @@ css.textContent = `
   .cv-s[hidden],.cv-v[hidden]{display:none}
   .cv-v{flex:1 1 auto;overflow:auto;padding:4px 12px 20px}
   .cv-v .vf{border-bottom:0;font-size:14px}
+  .cv-v .vf{padding-left:2px;padding-right:2px}   /* on the 14 px line, as DISPATCH (Nic, 2026-12-18) */
+  .cv-v .vf-list tr.com1 td.f{box-shadow:-10px 0 0 rgba(47,191,113,.18)} .cv-v .vf-list tr.com1 td.f::before{left:-10px}
   .cv-h a.ext{display:inline-flex;align-items:center;min-height:34px;padding:3px 12px;border-radius:7px;border:1px solid var(--pm);
     color:var(--pm);font-weight:700;font-size:13px;text-decoration:none;touch-action:manipulation}
   .cv-p .rc{border-top:0}
