@@ -1114,7 +1114,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v145</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v146</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6352,14 +6352,17 @@ function fill(verb, a, by){
   if (verb === 'talk') return talk(a);
   if (verb !== 'flight') return a;
   if (a.op === 'status') return {op: 'status'};
-  /* V40: START from the button may pass amber and red lights ("start anyway"); ARM, DISARM, PRODUCE */
+  /* #181 (v146): every video press names the tablet it was pressed on ('from', its seat setting), for FS01's log
+     only. START from the button always carries anyway:true: RigBridge 0.33 starts everything regardless and ignores
+     it, and a bridge before 0.33 then never refuses a START for a light that isn't green. */
+  const from = ['PF', 'PM', 'BOTH'].includes(by) ? {from: by} : {};
   if (a.op === 'start' && ['prep', 'simbrief', 'button'].includes(a.trigger))
-    return Object.assign({op: 'start', trigger: a.trigger}, route(), a.trigger === 'button' && a.anyway === true ? {anyway: true} : {});
-  if (a.op === 'end' && ['shutdown', 'button'].includes(a.trigger)) return {op: 'end', trigger: a.trigger};
+    return Object.assign({op: 'start', trigger: a.trigger}, route(), a.trigger === 'button' ? Object.assign({anyway: true}, from) : {});
+  if (a.op === 'end' && ['shutdown', 'button'].includes(a.trigger)) return Object.assign({op: 'end', trigger: a.trigger}, a.trigger === 'button' ? from : {});
   /* V22: ARM names this room, so RigBridge points the office PC's checklist view (an OBS browser source) at it */
-  if (a.op === 'arm') return L.room && /^[A-Z0-9][A-Z0-9-]{1,23}$/.test(L.room() || '') ? {op: 'arm', room: L.room()} : {op: 'arm'};
-  if (a.op === 'disarm') return {op: a.op};
-  if (a.op === 'produce') return typeof a.flight_id === 'string' && FID.test(a.flight_id) ? {op: 'produce', flight_id: a.flight_id} : {op: 'produce'};
+  if (a.op === 'arm') return Object.assign(L.room && /^[A-Z0-9][A-Z0-9-]{1,23}$/.test(L.room() || '') ? {op: 'arm', room: L.room()} : {op: 'arm'}, from);
+  if (a.op === 'disarm') return Object.assign({op: a.op}, from);
+  if (a.op === 'produce') return Object.assign(typeof a.flight_id === 'string' && FID.test(a.flight_id) ? {op: 'produce', flight_id: a.flight_id} : {op: 'produce'}, from);
   return null;
 }
 
@@ -6515,7 +6518,7 @@ async function instrRelayed(v){
     if (a) tickGone(await direct('mark', a, {via: 'room'}));
     return;
   }
-  const a = FLOG.includes(v.verb) ? fill(v.verb, v.a) : v.a;
+  const a = FLOG.includes(v.verb) ? fill(v.verb, v.a, v.verb === 'flight' ? v.by : undefined) : v.a;
   const bad = !WITHARGS.includes(v.verb) ? '“' + v.verb + '” cannot be relayed.'
     : (!a || typeof a !== 'object' || Array.isArray(a) || JSON.stringify(a).length > 2000) ? 'bad arguments' : '';
   const r = bad ? {ok: false, error: bad} : await direct(v.verb, a, {via: 'room'});
@@ -8551,7 +8554,10 @@ const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
 const phaseOf = {};
 (() => { let n = 0; PHASES.forEach(p => { if (p.kind === 'flow') n++; else if (p.kind === 'list') phaseOf[p.title] = n; }); })();
 const PREP = [phaseOf['Cockpit Inspection'], phaseOf['Cockpit Preparation']].filter(Boolean);
-const SHUT = phaseOf['Shutdown'];
+const SHUT = phaseOf['Shutdown'], BSTART = phaseOf['Before Start'];
+/* #181: at cockpit preparation and again at Before Start, the VIDEO page asks "Start recording?" if nothing
+   records yet. It only asks: nothing starts by itself (Nic, 16 Dec), so the buttons stay the crew's. */
+const ask = why => { try { window.dispatchEvent(new CustomEvent('efb-recask', {detail: why})); } catch(e){} };
 const phase = el => +String(el.dataset.ref || '').split('.')[0];
 const complete = card => { const it = card.querySelectorAll('.item'); return it.length > 0 && Array.from(it).every(e => e.classList.contains('done')); };
 
@@ -8594,7 +8600,10 @@ onTick = function(row, card){
     const n = phase(row);
     if (PREP.includes(n)) {
       const before = Array.from(document.querySelectorAll('.item.done, .row.done')).filter(e => e !== row && PREP.includes(phase(e)));
-      if (!before.length) start('prep', 'Cockpit preparation begun');
+      if (!before.length) { start('prep', 'Cockpit preparation begun'); ask('Cockpit preparation has begun'); }
+    } else if (n === BSTART) {
+      const before = Array.from(document.querySelectorAll('.item.done')).filter(e => e !== row && phase(e) === BSTART);
+      if (!before.length) ask('The Before Start checklist has begun');
     } else if (n === SHUT && row.classList.contains('item') && complete(card)) end('shutdown', 'Shutdown complete');
   } catch(e){}
 };
@@ -9189,9 +9198,10 @@ window.efbVpilot = {board: () => board, absorb, debug: {clean, cleanMsg}};
                 and answers with a row of lights: sim, bridge, OBS, each
                 camera, sound, disk, clock, NAS. DISARM withdraws it.
      START      flight {op:start, trigger:button}: amber on the press, green
-                when RigBridge hears OBS recording. With a light amber or red
-                (or ARM still checking) it reads START ANYWAY and sends
-                anyway:true, because video never blocks a flight.
+                when RigBridge hears OBS recording. Since #181 (v146, RigBridge
+                0.33) there is no START ANYWAY: START always starts everything
+                that can start, arming first if no ARM is in force, and the
+                recording board then says what is and isn't recording.
      STOP       flight {op:end, trigger:button}, a second tap within 4 s to
                 confirm (no modal on a tablet). Once the flight has closed the
                 same button is PRODUCE: flight {op:produce}, the office PC's
@@ -9211,6 +9221,20 @@ window.efbVpilot = {board: () => board, absorb, debug: {clean, cleanMsg}};
      talk state in the room as the pad key SIM|vid, so both pages agree.
    - Inert with no sim link: no tab, no strip, nothing sent. The checklists
      never wait on any of it. Not a PHASES row, so no c:/ev:.
+   - #181 (Nic, 16 Dec: a whole flight went uncaptured; Neil's decision, 18 Dec):
+     * The tab shows on any linked tablet. One that can't reach FS01 still shows
+       every button, says why at the top, and a press says so on the spot.
+     * Every press is answered on screen: FS01's answer, "no answer yet" after
+       6 s, or a red "didn't reach FS01" with the reason.
+     * No button is ever greyed without a reason under it.
+     * The lights are RigBridge's named sources (status.video.sources, awaiting
+       Nic's confirmation), FS02's tracks read from FS02's recorder, and a
+       reminder row with a tick for a camera that records on its own (Mini-4K).
+     * While a flight records, a recording board gives each source's state,
+       and a source that isn't recording turns the banner and a strip under the
+       header (on every page) red: NOT RECORDING.
+     * At cockpit preparation and Before Start the page asks "Start recording?"
+       (efb-recask) if nothing records. Nothing ever starts by itself.
 ================================================================ */
 (function videoDeck(){
 'use strict';
@@ -9228,20 +9252,44 @@ const POS = ['FL', 'FR', 'RL', 'RR'];
 const LSTATES = ['green', 'amber', 'red', 'unknown'];
 const VSTATES = ['idle', 'arming', 'armed', 'starting', 'recording', 'stopped', 'producing'];
 const PSTATES = ['requested', 'copying', 'preparing', 'ready', 'failed'];
+const SKINDS = ['obs', 'network', 'fs02', 'manual'], RSTATES = ['recording', 'starting', 'not'];
 const can = () => S.holds() || (S.linked() && !!S.op());
+/* #181: the tab shows on any linked tablet (or one with the key), so a tablet that can't reach FS01 can say why. */
+const shown = () => S.holds() || S.linked();
+const noLink = () => S.linked()
+  ? 'no tablet in this room holds the sim link. On the tablet with the sim key, check ⚙ Setup → Link shows this room, or type the sim key on this one (⚙ Setup → This tablet → Sim key).'
+  : 'this tablet isn&rsquo;t linked and holds no sim key. Link it to the tablet that operates the sim (⚙ Setup → Link), or type the sim key here (⚙ Setup → This tablet → Sim key).';
+/* The bridge's version, to talk to one from before #181 (0.33) the old way. */
+const bridgeVer = () => { const b = S.holds() ? S.bridgeFor('flight') : S.op(); const m = /^(\d+)\.(\d+)/.exec(String((b && b.ver) || ''));
+  return m ? +m[1] * 1000 + +m[2] : 0; };
+const before181 = () => { const v = bridgeVer(); return v > 0 && v < 33; };
 
 /* ---- the state. It can arrive through the room, which anyone with its code can write to,
    so every field is coerced to its type here and nothing else is ever drawn. ---- */
 let video = null, talk = null, got = 0;      // got: when talk's elapsed_s was true here
+let armSeen = 0;                              // #181: when this tablet first saw 'arming' (a stale one stops greying ARM)
+const ARM_STALE = 45000;
+const armStale = () => !!armSeen && Date.now() - armSeen > ARM_STALE;
+let askWhy = '', askNo = false;               // #181: "Start recording?", and whether the crew said not now
 function cleanVideo(v){
   if (!v || typeof v !== 'object') return null;
   const o = {state: VSTATES.includes(v.state) ? v.state : 'idle', start_ready: v.start_ready === true, flight: str(v.flight, 80),
     error: str(v.error, 300), recording_utc: str(v.recording_utc, 40), auto_disarm_utc: str(v.auto_disarm_utc, 40),
-    lights: [], grid: {}, produce: null};
+    lights: [], grid: {}, produce: null, sources: [], has_sources: Array.isArray(v.sources), sources_confirmed: v.sources_confirmed === true,
+    recording: null, lapsed_utc: str(v.lapsed_utc, 40), armed_by_start: v.armed_by_start === true};
   if (Array.isArray(v.lights)) v.lights.slice(0, 24).forEach(l => {
     if (l && typeof l === 'object' && typeof l.id === 'string')
-      o.lights.push({id: str(l.id, 60), state: LSTATES.includes(l.state) ? l.state : 'unknown', detail: str(l.detail, 200)});
+      o.lights.push({id: str(l.id, 60), state: LSTATES.includes(l.state) ? l.state : 'unknown', detail: str(l.detail, 200),
+        name: str(l.name, 24), kind: l.kind === 'manual' ? 'manual' : ''});
   });
+  /* #181: the named sources, and what each that FS01 can see is doing while the flight records */
+  if (Array.isArray(v.sources)) v.sources.slice(0, 16).forEach(x => {
+    if (x && typeof x === 'object' && typeof x.id === 'string' && SKINDS.includes(x.kind))
+      o.sources.push({id: str(x.id, 40), name: str(x.name, 24) || str(x.id, 40), kind: x.kind, where: str(x.where, 120), reminder: str(x.reminder, 120),
+        tracks: Array.isArray(x.tracks) ? x.tracks.filter(t => typeof t === 'string' && /^[1-8]$/.test(t)).slice(0, 8) : []});
+  });
+  if (Array.isArray(v.recording)) o.recording = v.recording.slice(0, 16).filter(x => x && typeof x === 'object' && typeof x.id === 'string')
+    .map(x => ({id: str(x.id, 40), name: str(x.name, 40) || str(x.id, 40), state: RSTATES.includes(x.state) ? x.state : 'not', detail: str(x.detail, 200)}));
   if (v.grid && typeof v.grid === 'object') POS.forEach(p => {
     const c = v.grid[p];
     if (c && typeof c === 'object') o.grid[p] = {label: str(c.label, 16) || p, role: str(c.role, 40)};
@@ -9296,7 +9344,7 @@ function absorb(r){
   const v = st && st.video && typeof st.video === 'object' && st.video.state ? st.video
     : rv && rv.state ? rv : rv && rv.video && typeof rv.video === 'object' && rv.video.state ? rv.video : null;
   const t = st && st.talk && typeof st.talk === 'object' ? st.talk : r.talk && typeof r.talk === 'object' ? r.talk : null;
-  if (v) video = cleanVideo(v);
+  if (v) { video = cleanVideo(v); if (video.state === 'arming') { if (!armSeen) armSeen = Date.now(); } else armSeen = 0; }
   if (t) setTalk(cleanTalk(t));
   if (v || t) { share(); paint(); }
   return !!(v || t);
@@ -9306,10 +9354,11 @@ function absorb(r){
 let shared = '';
 function share(){
   if (!S.holds() || !L || !L.room()) return;
-  const s = JSON.stringify({video, talk: talk ? Object.assign({}, talk, {elapsed_s: 0}) : null});
+  const fs = fs02();
+  const s = JSON.stringify({video, talk: talk ? Object.assign({}, talk, {elapsed_s: 0}) : null, fs});
   if (s === shared) return;
   shared = s;
-  L.send({t: 'pad', k: {'SIM|vid': {video, talk: talk ? Object.assign({}, talk, {elapsed_s: liveS()}) : null, at: Date.now()}}});
+  L.send({t: 'pad', k: {'SIM|vid': {video, talk: talk ? Object.assign({}, talk, {elapsed_s: liveS()}) : null, fs, at: Date.now()}}});
 }
 if (L) L.on(m => {
   if (m.t === 'snap' || m.t === 'reset') { shared = ''; return; }
@@ -9319,6 +9368,8 @@ if (L) L.on(m => {
     if (!v || typeof v !== 'object') { video = null; setTalk(null); paint(); return; }
     const age = Math.min(Math.max(0, Date.now() - (+v.at || Date.now())), 3600000);
     video = cleanVideo(v.video);
+    fsRoom = cleanFs(v.fs);
+    if (video && video.state === 'arming' && !armSeen) armSeen = Date.now() - age;
     const t = cleanTalk(v.talk);
     if (t && t.live && t.elapsed_s + age / 1000 > t.max_s + 60) t.live = false;     // an old snapshot: that stretch has ended
     setTalk(t, Date.now() - age);
@@ -9339,24 +9390,40 @@ const SEATK = () => { const r = document.body.dataset.role;
   if (r === 'PF' || r === 'PM') return r;
   const s = window.efbAudio && window.efbAudio.side ? window.efbAudio.side() : '';
   return s === 'R' ? 'R' : 'L'; };
-let busy = '', line = null, tbusy = '', tline = null;
+let busy = '', busyAt = 0, line = null, tbusy = '', tline = null;
+const ACK_MS = 6000;                          // #181: no answer by then says so, in red
+const TRANSPORT = /no answer|not connected|not reachable|not linked|could not send|does not operate/i;
 const didOf = (verb, a, res) => {
   if (!res) return 'done';
   if (verb === 'flight' && a.op === 'start') return (res.video && res.video.did) || res.did || 'done';
   return res.did || 'done';
 };
 async function send(args, what){
-  if (!can() || busy) return null;
-  busy = what; paint();
+  if (busy) return null;
+  /* #181: a tablet that can't reach FS01 says so on the spot, with the fix, instead of a press that does nothing */
+  if (!can()) { line = {ok: false, at: Date.now(), html: true, text: esc(what) + ' didn&rsquo;t reach FS01: ' + noLink()}; paint(); return null; }
+  busy = what; busyAt = Date.now(); paint();
+  const ackT = setTimeout(paint, ACK_MS + 50);
   let r = null;
-  try { r = await S.call('flight', args); } catch(e){ r = {ok: false, error: String(e && e.message || e)}; }
+  try {
+    /* a bridge before 0.33 records only after ARM: START with none in force arms first (its START then passes, with anyway) */
+    if (args.op === 'start' && before181() && !(video && ['arming', 'armed'].includes(video.state))) {
+      const ra = await S.call('flight', {op: 'arm'});
+      if (ra && ra.ok) absorb(ra.result);
+    }
+    r = await S.call('flight', args);
+  } catch(e){ r = {ok: false, error: String(e && e.message || e)}; }
+  clearTimeout(ackT);
   busy = '';
   if (r && r.ok) absorb(r.result);
-  line = {ok: !!(r && r.ok), at: Date.now(), text: what + ': ' + (r && r.ok ? didOf('flight', args, r.result) : (r && r.error) || 'no answer')};
+  const err = (r && r.error) || 'no answer';
+  line = {ok: !!(r && r.ok), at: Date.now(), text: r && r.ok ? what + ': ' + didOf('flight', args, r.result)
+    : TRANSPORT.test(err) ? what + ' didn\u2019t reach FS01: ' + err : what + ': FS01 said no: ' + err};
   kick(400); paint(); return r;
 }
 async function tsend(args, what){
-  if (!can() || tbusy) return null;
+  if (tbusy) return null;
+  if (!can()) { tline = {ok: false, at: Date.now(), text: what + ' didn\u2019t reach FS01: this tablet can\u2019t reach it (see the top of the page).'}; paint(); return null; }
   tbusy = args.op === 'begin' || args.op === 'switch' ? (args.position || 'any') : 'end'; paint();
   let r = null;
   try { r = await S.call('talk', args); } catch(e){ r = {ok: false, error: String(e && e.message || e)}; }
@@ -9369,7 +9436,7 @@ async function tsend(args, what){
 }
 const posOf = role => POS.find(p => video && video.grid[p] && video.grid[p].role === role) || '';
 async function tapCam(pos){
-  if (!can() || tbusy) return;
+  if (tbusy) return;
   if (!(talk && talk.live)) {
     const a = {op: 'begin', seat: SEATK()};
     if (pos) a.position = pos;
@@ -9385,7 +9452,7 @@ async function tapCam(pos){
    key acts, on every status it reads; FS02's bridge answers 'already recording' or 'not recording' to a
    repeat, and stops only a recording it started. An FS01 bridge restart (idle mid-flight) never stops it.
    ARM also reads it, for the FS02 audio light. With no FS02 bridge offering the verbs, nothing happens. */
-let recDone = '', recBusy = false, recNext = 0, recLight = null, recNote = null, recArmed = '';
+let recDone = '', recBusy = false, recNext = 0, recLight = null, recNote = null, recArmed = '', recStat = null, recStatAt = 0, recAsked = 0, fsRoom = null;
 const recBridge = () => (S.bridges ? S.bridges() : []).find(b => Array.isArray(b.verbs) && b.verbs.includes('recorder-start')) || null;
 const recBad = () => !!(recLight && recLight.state === 'red');
 function cleanLight(l){ return l && typeof l === 'object' ? {id: 'rec', state: LSTATES.includes(l.state) ? l.state : 'unknown', detail: str(l.detail, 200)} : null; }
@@ -9402,6 +9469,8 @@ async function recFollow(){
   catch(e){ r = {ok: false, error: String(e && e.message || e)}; }
   recBusy = false;
   const did = r && r.ok && r.result && typeof r.result.did === 'string' ? str(r.result.did, 120) : '';
+  if (want !== 'stop') recAsked = Date.now();
+  recStatAt = 0;                                     // read the recorder again now, for the board
   if (r && r.ok) { recDone = want; recNext = 0; }
   else recNext = Date.now() + 60000;                 // a refusal (no mic, no space) is retried a minute later, not every poll
   recNote = {ok: !!(r && r.ok), at: Date.now(), text: 'FS02 audio: ' + (r && r.ok ? did || 'done' : (r && r.error) || 'no answer')};
@@ -9416,9 +9485,34 @@ async function recCheck(){
   let r = null;
   try { r = await S.call('recorder', {}); } catch(e){ r = null; }
   recLight = r && r.ok && r.result ? cleanLight(r.result.light) : {id: 'rec', state: 'amber', detail: 'FS02 did not answer about its recorder: ' + str(r && r.error, 160)};
-  paint();
+  recStat = r && r.ok && r.result ? cleanStat(r.result) : null; recStatAt = Date.now();
+  share(); paint();
 }
-window.addEventListener('efb-flight', () => { if (video && video.state === 'arming') recLight = null; recFollow(); recCheck(); });
+/* #181: while the flight records, the recorder is read every 30 s, so a recorder that stops shows on the board. */
+async function recPoll(){
+  if (!S.holds() || recBusy || !video || !['starting', 'recording'].includes(video.state) || !recBridge() || Date.now() - recStatAt < 30000) return;
+  recStatAt = Date.now();
+  let r = null;
+  try { r = await S.call('recorder', {}); } catch(e){ r = null; }
+  recStat = r && r.ok && r.result ? cleanStat(r.result) : {recording: null, tracks: [], why: 'FS02 did not answer: ' + str(r && r.error, 160)};
+  share(); paint();
+}
+function cleanStat(x){
+  if (!x || typeof x !== 'object') return null;
+  const t = Array.isArray(x.tracks) ? x.tracks.slice(0, 8).filter(k => k && typeof k === 'object' && typeof k.track === 'string' && /^[1-8]$/.test(k.track))
+    .map(k => ({track: k.track, db: typeof k.db === 'number' && isFinite(k.db) ? Math.round(k.db) : null})) : [];
+  return {recording: x.recording === true ? true : x.recording === false ? false : null, tracks: t, why: ''};
+}
+function cleanFs(f){
+  if (!f || typeof f !== 'object') return null;
+  return {bridge: f.bridge === true, light: cleanLight(f.light), stat: cleanStat(f.stat), asked: +f.asked || 0};
+}
+/* FS02 as this tablet knows it: its own reads on the operating tablet, the room's copy on the other. */
+function fs02(){
+  if (!S.holds()) return fsRoom;
+  return {bridge: !!recBridge(), light: recLight, stat: recStat, asked: recAsked};
+}
+window.addEventListener('efb-flight', () => { if (video && video.state === 'arming') { recLight = null; recStat = null; } recFollow(); recCheck(); recPoll(); });
 
 /* ---- polling, on the operating tablet: fast while something is moving ---- */
 let pollT = 0;
@@ -9465,7 +9559,8 @@ css.textContent = `
   .vd-b:disabled{opacity:.42}
   .vd-b.arm{border-color:var(--pm);color:var(--pm)}
   .vd-b.ready{border-color:var(--vd-grn);color:var(--vd-grn)}
-  .vd-b.anyway{border-color:var(--vd-amb);color:var(--vd-amb)}
+  .vd-b.go{border-color:var(--ink-dim);color:var(--ink)}
+  .vd-b.wait{border-style:dashed}
   .vd-b.starting{background:var(--vd-amb);border-color:var(--vd-amb);color:#1a1300;opacity:1}
   .vd-b.recording{background:var(--vd-grn);border-color:var(--vd-grn);color:#03140a;opacity:1}
   .vd-b.starting small,.vd-b.recording small{color:inherit;opacity:.8}
@@ -9530,8 +9625,27 @@ css.textContent = `
   .vd-live .in{background:#f5a524;color:#1a1300;border-radius:5px;padding:1px 6px;margin-left:4px;font-size:12px;letter-spacing:.1em}
   .vd-live button{min-height:38px;padding:0 18px;border-radius:8px;border:2px solid #fff;background:transparent;color:#fff;
     font:800 14px system-ui,sans-serif;letter-spacing:.1em;touch-action:manipulation}
+  .vd-nolink{margin:0 0 14px;padding:12px 16px;border-radius:var(--radius);border:2px solid var(--vd-red);color:var(--ink);font-size:14px;line-height:1.45}
+  .vd-nolink b{color:var(--vd-red)}
+  .vd-rec.drop{background:var(--vd-red);border-color:#fff;color:#fff;box-shadow:0 0 0 4px var(--vd-red)}
+  .vd-rec.drop .dot{background:#fff;border-color:#fff;animation:vdblink .6s steps(2) infinite}
+  .vd-src{margin:-6px 0 10px;font-size:12px;color:var(--ink-faint)}
+  .vd-li.tick{cursor:pointer;touch-action:manipulation}
+  .vd-li.tick u{text-decoration:none;font-weight:800;margin-left:4px}
+  .vd-li .k{font:600 11px system-ui,sans-serif;color:var(--ink-faint);margin-left:2px}
+  .vd-alarm,.vd-ask{display:none}
+  body.efb-vid .vd-alarm.on{display:flex;align-items:center;gap:10px;margin:0 -8px;padding:7px 14px;background:#e5484d;color:#fff;
+    font:800 15px system-ui,sans-serif;letter-spacing:.06em}
+  .vd-alarm .dot{width:11px;height:11px;border-radius:50%;background:#fff;animation:vdblink .6s steps(2) infinite}
+  .vd-alarm .tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.efb-vid .vd-ask.on{display:flex;align-items:center;gap:10px;margin:0 -8px;padding:6px 8px 6px 14px;background:var(--panel-2);
+    border-bottom:2px solid var(--vd-amb);color:var(--ink);font:700 14px system-ui,sans-serif}
+  .vd-ask .tx{flex:1;min-width:0}
+  .vd-ask button,.vd-alarm button{min-height:36px;padding:0 14px;border-radius:8px;border:2px solid currentColor;background:transparent;color:inherit;
+    font:800 13px system-ui,sans-serif;letter-spacing:.08em;touch-action:manipulation}
+  .vd-ask button.y{border-color:var(--vd-amb);color:var(--vd-amb)}
   @keyframes vdblink{50%{opacity:.25}}
-  @media (prefers-reduced-motion: reduce){.vd-live .dot{animation:none}}
+  @media (prefers-reduced-motion: reduce){.vd-live .dot,.vd-alarm .dot,.vd-rec.drop .dot{animation:none}}
 `;
 document.head.appendChild(css);
 pg.classList.add('vd');
@@ -9541,9 +9655,19 @@ const strip = document.createElement('div');
 strip.className = 'vd-live'; strip.setAttribute('role', 'status');
 const hdr = document.querySelector('header > .wrap') || document.querySelector('header');
 if (hdr) hdr.appendChild(strip);
+/* #181: NOT RECORDING on every page while a source that should record isn't; and "Start recording?" when asked. */
+const alarm = document.createElement('div');
+alarm.className = 'vd-alarm'; alarm.setAttribute('role', 'alert');
+const askEl = document.createElement('div');
+askEl.className = 'vd-ask'; askEl.setAttribute('role', 'status');
+if (hdr) { hdr.appendChild(alarm); hdr.appendChild(askEl); }
 
-const LABEL = {sim: 'Sim', bridge: 'Bridge', obs: 'OBS', sound: 'OBS sound', disk: 'Disk', clock: 'Clock', nas: 'NAS', cam: 'Camera', rec: 'FS02 audio', glass: 'GlassOut'};
-function lightName(id){
+const LABEL = {sim: 'Sim', bridge: 'Bridge', obs: 'OBS', sound: 'OBS sound', disk: 'Disk', clock: 'Clock', nas: 'NAS', cam: 'Camera', rec: 'FS02 audio', glass: 'GlassOut',
+  rate: 'Frame rate', checklist: 'Checklist view'};
+function lightName(id, name){
+  if (name) return name;
+  const src = video && video.sources.find(x => x.id === id);
+  if (src) return src.name;
   if (LABEL[id]) return LABEL[id];
   const p = posOf(id);
   if (p) return video.grid[p].label;
@@ -9561,42 +9685,108 @@ function flightOpen(){
 }
 
 function runButtons(){
-  const st = video ? video.state : 'idle', op = can() && !busy;
-  /* ARM */
+  const st = video ? video.state : 'idle', w = busy, waited = w && Date.now() - busyAt > ACK_MS;
+  /* #181: never greyed without a reason under it; while a press waits for FS01, the others say so */
+  const dis = w ? ' disabled' : '';
+  const sub = (label, def) => w ? (w === label ? (waited ? 'no answer yet…' : 'waiting for FS01…') : 'wait for FS01&rsquo;s answer') : def;
   let arm;
-  if (st === 'arming') arm = '<button type="button" class="vd-b arm" data-vd="arm" disabled>ARM<small>checking…</small></button>';
-  else if (st === 'armed') arm = '<button type="button" class="vd-b" data-vd="disarm"' + (op ? '' : ' disabled') + '>DISARM<small>' +
-    (video.auto_disarm_utc ? 'lapses ' + esc(zt(video.auto_disarm_utc)) : 'withdraw ARM') + '</small></button>';
-  else if (st === 'starting' || st === 'recording') arm = '<button type="button" class="vd-b arm" disabled>ARMED<small>in use</small></button>';
-  else arm = '<button type="button" class="vd-b arm" data-vd="arm"' + (op ? '' : ' disabled') + '>ARM<small>check the rig</small></button>';
-  /* START: amber on the press, green when OBS reports recording */
+  if (st === 'arming' && !armStale()) arm = '<button type="button" class="vd-b arm" data-vd="arm" disabled>ARM<small>checking the rig…</small></button>';
+  else if (st === 'armed') arm = '<button type="button" class="vd-b" data-vd="disarm"' + dis + '>DISARM<small>' +
+    sub('DISARM', video.auto_disarm_utc ? 'lapses ' + esc(zt(video.auto_disarm_utc)) : 'withdraw ARM') + '</small></button>';
+  else if (st === 'starting' || st === 'recording') arm = '<button type="button" class="vd-b arm" disabled>ARMED<small>in use while recording</small></button>';
+  else arm = '<button type="button" class="vd-b arm' + (w === 'ARM' ? ' wait' : '') + '" data-vd="arm"' + dis + '>ARM<small>' +
+    sub('ARM', st === 'arming' ? 'no answer: check again' : 'check the rig') + '</small></button>';
+  /* START: amber on the press, green when OBS reports recording; it always starts what it can */
   let start;
+  const allGreen = st === 'armed' && video.lights.length > 0 && boardRows('arm').every(l => l.state === 'green' || l.state === 'unknown');
   if (st === 'starting') start = '<button type="button" class="vd-b starting" disabled>STARTING<small>waiting for OBS</small></button>';
   else if (st === 'recording') start = '<button type="button" class="vd-b recording" disabled>RECORDING<small>' +
     (video.recording_utc ? 'since ' + esc(zt(video.recording_utc)) : 'talk now') + '</small></button>';
-  else if (st === 'armed' && video.start_ready && !recBad()) start = '<button type="button" class="vd-b ready" data-vd="start"' + (op ? '' : ' disabled') + '>START<small>all green</small></button>';
-  else if (st === 'armed' || st === 'arming') start = '<button type="button" class="vd-b anyway" data-vd="anyway"' + (op ? '' : ' disabled') + '>START ANYWAY<small>' +
-    (st === 'arming' ? 'ARM is still checking' : 'a light isn&rsquo;t green') + '</small></button>';
-  /* FS02's recorder while the flight records: one line under the buttons (recNote) */
-  else start = '<button type="button" class="vd-b" disabled>START<small>ARM first</small></button>';
+  else start = '<button type="button" class="vd-b ' + (allGreen ? 'ready' : 'go') + (w === 'START' ? ' wait' : '') + '" data-vd="start"' + dis + '>START<small>' +
+    sub('START', allGreen ? 'all green' : st === 'armed' ? 'starts everything it can' : st === 'arming' ? 'starts now; ARM still checking' : 'arms and starts everything') + '</small></button>';
   /* STOP, then PRODUCE */
   let third;
-  if (flightOpen()) third = '<button type="button" class="vd-b stop' + (asking() ? ' ask' : '') + '" data-vd="stop"' + (op ? '' : ' disabled') + '>' +
-    (asking() ? 'TAP AGAIN<small>to stop the flight</small>' : 'STOP<small>ends the flight</small>') + '</button>';
+  if (flightOpen()) third = '<button type="button" class="vd-b stop' + (asking() ? ' ask' : '') + '" data-vd="stop"' + dis + '>' +
+    (asking() ? 'TAP AGAIN<small>to stop the flight</small>' : 'STOP<small>' + sub('STOP', 'ends the flight') + '</small>') + '</button>';
   else if (st === 'producing') third = '<button type="button" class="vd-b produce" disabled>PRODUCING<small>on the office PC</small></button>';
-  else third = '<button type="button" class="vd-b produce" data-vd="produce"' + (op ? '' : ' disabled') + '>PRODUCE<small>the last flight</small></button>';
+  else third = '<button type="button" class="vd-b produce" data-vd="produce"' + dis + '>PRODUCE<small>' + sub('PRODUCE', 'the last flight') + '</small></button>';
   return '<div class="vd-btns">' + arm + start + third + '</div>';
+}
+/* ---- #181: the board's rows. 'arm': ARM's lights (FS01's, FS02's tracks, the reminders). 'rec': each source while
+   the flight records (FS01's view of OBS and the office PC's cameras, FS02's recorder, the ticks). ---- */
+const MICS = ['audio.capt', 'audio.fo'];
+let ticks = {};                                // flight (or 'next') -> {source id: true}: a manual source's tick
+const tickKey = () => (video && video.flight && ['starting', 'recording'].includes(video.state)) ? video.flight : 'next';
+const ticked = id => !!(ticks[tickKey()] && ticks[tickKey()][id]);
+function fsRows(mode){
+  const f = fs02(), out = [];
+  if (!video) return out;
+  video.sources.filter(x => x.kind === 'fs02').forEach(x => {
+    const r = {id: x.id, name: x.name, kind: 'fs02'};
+    const heard = f && f.stat ? f.stat.tracks.filter(t => x.tracks.includes(t.track) && t.db != null).map(t => t.db) : [];
+    const db = heard.length ? ' (' + Math.max.apply(null, heard) + ' dB)' : '';
+    if (!f) Object.assign(r, mode === 'arm' ? {state: 'unknown', detail: 'FS02 is read by the tablet that operates the sim'} : {state: 'starting', detail: 'waiting for the operating tablet to read FS02'});
+    else if (!f.bridge) Object.assign(r, {state: mode === 'arm' ? 'red' : 'not', detail: 'FS02&rsquo;s RigBridge isn&rsquo;t connected, so its recorder can&rsquo;t start'});
+    else if (mode === 'arm') {
+      if (f.light && f.light.state === 'red') Object.assign(r, {state: 'red', detail: esc(f.light.detail)});
+      else if (!f.stat) Object.assign(r, {state: 'unknown', detail: 'checking FS02…'});
+      else if (heard.length) Object.assign(r, {state: 'green', detail: 'heard' + db});
+      else if (MICS.includes(x.id)) Object.assign(r, {state: 'amber', detail: 'not heard: say something into it, and ARM again'});
+      else Object.assign(r, {state: 'unknown', detail: 'silent now: fine until it plays'});
+    } else {
+      const s0 = f.stat;
+      if (s0 && s0.recording === true) Object.assign(r, {state: 'recording', detail: 'FS02 is recording' + (heard.length ? ', heard' + db : '')});
+      else if (Date.now() - (f.asked || 0) < 20000 || !s0) Object.assign(r, {state: 'starting', detail: 'asking FS02 to record'});
+      else Object.assign(r, {state: 'not', detail: esc(s0.why) || 'FS02&rsquo;s recorder isn&rsquo;t recording' + (recNote && !recNote.ok ? ': ' + esc(recNote.text) : '')});
+    }
+    out.push(r);
+  });
+  return out;
+}
+/* RigBridge's details open with the source's name ("Reolink FL: live"); the board already shows it */
+const unnamed = (d, name) => name && d.indexOf(name + ': ') === 0 ? d.slice(name.length + 2) : d;
+function boardRows(mode){
+  if (!video) return [];
+  if (mode === 'arm') {
+    const ls = video.lights.map(l => l.kind === 'manual'
+      ? {id: l.id, name: lightName(l.id, l.name), kind: 'manual', state: ticked(l.id) ? 'green' : 'unknown', detail: ticked(l.id) ? 'ticked: it&rsquo;s recording' : esc(l.detail)}
+      : {id: l.id, name: lightName(l.id, l.name), state: l.state, detail: esc(unnamed(l.detail, lightName(l.id, l.name)))});
+    if (!video.has_sources) return recLight ? ls.concat([{id: 'rec', name: 'FS02 audio', state: recLight.state, detail: esc(recLight.detail)}]) : ls;
+    return ls.concat(fsRows('arm'));
+  }
+  /* while recording: a bridge from before 0.33 has no board, so OBS's state stands for it */
+  const rows = video.recording ? video.recording.map(x => ({id: x.id, name: x.name, state: x.state, detail: esc(x.detail)}))
+    : [{id: 'obs', name: 'OBS', state: video.state === 'recording' ? 'recording' : 'starting', detail: video.state === 'recording' ? 'recording' : 'waiting for OBS'}];
+  return rows.concat(fsRows('rec'), video.sources.filter(x => x.kind === 'manual').map(x => ({id: x.id, name: x.name, kind: 'manual',
+    state: ticked(x.id) ? 'recording' : 'manual', detail: ticked(x.id) ? 'ticked: it&rsquo;s recording' : esc(x.reminder || 'start it by hand') + ', then tick it'})));
+}
+const RCLASS = {recording: 'green', starting: 'amber', not: 'red', manual: 'amber', green: 'green', amber: 'amber', red: 'red', unknown: 'unknown'};
+const dropped = () => video && ['starting', 'recording'].includes(video.state) ? boardRows('rec').filter(r => r.state === 'not') : [];
+function chips(rows, attr){
+  return '<div class="vd-lights">' + rows.map(l => '<span class="vd-li ' + RCLASS[l.state] + (l.kind === 'manual' ? ' tick' : '') + '" ' + attr + '="' + esc(l.id) + '"' +
+    (l.kind === 'manual' ? ' data-tick="' + esc(l.id) + '" role="button" tabindex="0"' : '') + ' title="' + l.detail + '"><i></i>' + esc(l.name) +
+    (l.kind === 'manual' ? '<u>' + (ticked(l.id) ? '&#10003;' : '&#9744;') + '</u>' : '') + '</span>').join('') + '</div>';
+}
+function srcNote(){
+  return video && video.has_sources && !video.sources_confirmed
+    ? '<p class="vd-src">Sources: RigBridge&rsquo;s defaults, awaiting Nic&rsquo;s confirmation. An OBS input or camera that isn&rsquo;t on the list is ignored.</p>' : '';
 }
 function lightsHtml(){
   const st = video ? video.state : 'idle';
-  if (!video || !video.lights.length) return '<div class="vd-lights"><span class="vd-hint">' + (st === 'arming' ? 'Checking the rig (about two seconds)…'
-    : st === 'starting' || st === 'recording' ? 'Recording. The lights come back at the next ARM.'
-    : 'ARM checks the sim, OBS, each camera, the sound, the disk, the clock and the NAS, and fixes what it can. START records.') + '</span></div>';
-  const all = recLight && (st === 'armed' || st === 'arming') ? video.lights.concat([recLight]) : video.lights;
-  const bad = all.filter(l => l.state === 'amber' || l.state === 'red');
-  return '<div class="vd-lights">' + all.map(l => '<span class="vd-li ' + l.state + '" data-light="' + esc(l.id) + '" title="' + esc(l.detail) + '"><i></i>' +
-      esc(lightName(l.id)) + '</span>').join('') + '</div>' +
-    (bad.length ? '<ul class="vd-why">' + bad.map(l => '<li class="' + l.state + '"><b>' + esc(lightName(l.id)) + '</b> ' + esc(l.detail || l.state) + '</li>').join('') + '</ul>' : '');
+  if (st === 'starting' || st === 'recording') {
+    const rows = boardRows('rec'), bad = rows.filter(r => r.state !== 'recording');
+    return chips(rows, 'data-rec') + (bad.length ? '<ul class="vd-why">' + bad.map(l => '<li class="' + RCLASS[l.state] + '"><b>' + esc(l.name) + '</b> ' +
+      (l.state === 'not' ? 'NOT RECORDING: ' : '') + l.detail + '</li>').join('') + '</ul>' : '') + srcNote();
+  }
+  if (!video || !video.lights.length) {
+    const lapse = video && video.lapsed_utc && st === 'idle' ? '<b>ARM lapsed at ' + esc(zt(video.lapsed_utc)) + '</b> (30 min with no START). START still records everything; ARM again to see the lights. ' : '';
+    return '<div class="vd-lights"><span class="vd-hint">' + (st === 'arming' ? (armStale() ? 'ARM has been checking for over 45 s: press ARM to check again.' : 'Checking the rig (a few seconds)…')
+      : lapse + 'ARM checks each of the rig&rsquo;s sources, the disk, the clock and the NAS, and fixes what it can. START records whatever can record, ARM or not.') + '</span></div>';
+  }
+  const all = boardRows('arm');
+  const bad = all.filter(l => l.state === 'amber' || l.state === 'red' || (l.kind === 'manual' && l.state !== 'green'));
+  return chips(all, 'data-light') +
+    (bad.length ? '<ul class="vd-why">' + bad.map(l => '<li class="' + RCLASS[l.state] + '"><b>' + esc(l.name) + '</b> ' + (l.detail || l.state) + '</li>').join('') + '</ul>' : '') + srcNote();
 }
 function produceHtml(){
   const p = video && video.produce;
@@ -9606,7 +9796,8 @@ function produceHtml(){
     '<span class="' + (failed ? '' : k === 'ready' && p.state === 'ready' ? 'ready' : j === i ? 'now' : j < i ? 'done' : '') + '">' + l + '</span>').join('<em>›</em>');
   let d = '', bad = false;
   if (failed) {
-    if (/^no video/i.test(p.detail)) d = 'No video: ARM wasn&rsquo;t pressed for that flight, so nothing was recorded. Nothing to review.';
+    if (/^no video/i.test(p.detail)) { const why = p.detail.replace(/^no video:?\s*/i, '');
+      d = 'No video: ' + (why ? esc(why.charAt(0).toUpperCase() + why.slice(1)).replace(/\.?$/, '.') : 'nothing was recorded for that flight.') + ' Nothing to review.'; }
     /* RigBridge 0.12.0 (de97520): the listener's 409 comes back with busy_with, the flight it is still on;
        its 404 with the listener's own detail. The older wording ("answered 409/404") is read too. */
     else if (p.busy_with || /answered 409/.test(p.detail) || /still (preparing|producing)/i.test(p.detail)) { bad = true;
@@ -9661,11 +9852,14 @@ const hms = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 3600) +
 const recS = () => { const t = video && Date.parse(video.recording_utc); return t ? (Date.now() - t) / 1000 : null; };
 function recHtml(){
   const st = video ? video.state : 'idle';
+  const drop = dropped();
+  if (drop.length) return '<div class="vd-rec drop" role="alert"><span class="dot"></span><b>NOT RECORDING</b><span class="tx">' +
+    drop.map(r => esc(r.name)).join(', ') + ' &mdash; see below</span>' + (st === 'recording' && recS() != null ? '<span class="tm" data-rectimer>' + hms(recS()) + '</span>' : '') + '</div>';
   if (st === 'recording') { const s = recS();
     return '<div class="vd-rec on" role="status"><span class="dot"></span><b>REC</b><span class="tx">Recording' +
       (video.recording_utc ? ' since ' + esc(zt(video.recording_utc)) : '') + '</span>' + (s != null ? '<span class="tm" data-rectimer>' + hms(s) + '</span>' : '') + '</div>'; }
   if (st === 'starting') return '<div class="vd-rec starting" role="status"><span class="dot"></span><b>STARTING</b><span class="tx">waiting for OBS to record</span></div>';
-  const why = {armed: 'armed, press START', arming: 'ARM is checking', stopped: 'the flight has stopped', producing: 'producing the last flight'}[st] || 'press ARM, then START';
+  const why = {armed: 'armed, press START', arming: 'ARM is checking', stopped: 'the flight has stopped', producing: 'producing the last flight'}[st] || 'press START (ARM first to see the lights)';
   return '<div class="vd-rec off" role="status"><span class="dot"></span><b>NOT RECORDING</b><span class="tx">' + why + '</span></div>';
 }
 function preHtml(){
@@ -9689,22 +9883,31 @@ function paint(){
   const on = can();
   /* START's "starting" has done its job once the button is green (from this tablet's poll or the room's
      SIM|vid alike): RECORDING · since … says the rest */
-  if (video && video.state === 'recording' && line && /: starting$/.test(line.text)) line = null;
-  document.body.classList.toggle('efb-vid', on);
+  if (video && video.state === 'recording' && line && /: starting/.test(line.text)) line = null;
+  if (video && video.flight && ticks.next && !ticks[video.flight] && ['starting', 'recording'].includes(video.state)) { ticks[video.flight] = ticks.next; delete ticks.next; }
+  document.body.classList.toggle('efb-vid', shown());
   const live = on && !!(talk && talk.live);
   document.body.classList.toggle('vd-on', live);
   strip.innerHTML = live ? '<span class="dot"></span><span class="tx">ON CAMERA' + (talk.intro ? '<span class="in">INTRO</span>' : '') +
     ' · ' + esc(lightName(talk.camera) || 'seat camera') + ' · <span data-timer>' + mmss(liveS()) + '</span>' +
     (talk.end_waiting ? ' <small>· the flight ends when this does</small>' : '') + '</span><button type="button" data-vdend="1">END</button>' : '';
-  if (!on) {
-    pg.innerHTML = '<p class="tp-sub">ARM, START and talk to camera, through RigBridge on FS01. ' +
-      'It needs the sim key on this tablet, or a linked tablet that holds it.</p>';
-    return;
-  }
-  const ln = line && Date.now() - line.at < 60000 ? '<p class="vd-line' + (line.ok && !/^[^:]+: not /.test(line.text) ? '' : ' bad') + '">' + esc(line.text) +
-    ' <small>' + esc(zt(new Date(line.at).toISOString())) + '</small></p>' : busy ? '<p class="vd-line">' + esc(busy) + '…</p>' : '';
+  const drop = on ? dropped() : [];
+  alarm.classList.toggle('on', drop.length > 0);
+  alarm.innerHTML = drop.length ? '<span class="dot"></span><span class="tx">NOT RECORDING: ' + drop.map(r => esc(r.name)).join(', ') + '</span>' +
+    (SH.cur() === 'video' ? '' : '<button type="button" data-vdgo="1">VIDEO</button>') : '';
+  const asks = on && askWhy && !askNo && !(video && ['starting', 'recording'].includes(video.state));
+  askEl.classList.toggle('on', !!asks);
+  askEl.innerHTML = asks ? '<span class="tx">Start recording? ' + esc(askWhy) + ', and nothing is recording yet.</span>' +
+    (SH.cur() === 'video' ? '' : '<button type="button" class="y" data-vdgo="1">VIDEO</button>') + '<button type="button" data-vdno="1">NOT NOW</button>' : '';
+  if (!shown()) { pg.innerHTML = ''; return; }
+  const waitLine = busy ? (Date.now() - busyAt > ACK_MS
+      ? '<p class="vd-line bad">' + esc(busy) + ': no answer from FS01 yet (' + Math.round((Date.now() - busyAt) / 1000) + ' s). It may not have got there; the answer, or why not, shows here.</p>'
+      : '<p class="vd-line">' + esc(busy) + ': sent, waiting for FS01…</p>') : '';
+  const ln = busy ? waitLine : line && Date.now() - line.at < 60000 ? '<p class="vd-line' + (line.ok && !/^[^:]+: not /.test(line.text) ? '' : ' bad') + '">' + (line.html ? line.text : esc(line.text)) +
+    ' <small>' + esc(zt(new Date(line.at).toISOString())) + '</small></p>' : '';
   const ti = !!(talk && talk.live);
-  pg.innerHTML = '<p class="vd-st">' + status() + '</p>' + recHtml() + preHtml() +
+  pg.innerHTML = (on ? '<p class="vd-st">' + status() + '</p>' : '<div class="vd-nolink" role="alert"><b>This tablet can&rsquo;t reach FS01:</b> ' + noLink() + ' The buttons say so when pressed.</div>') +
+    recHtml() + preHtml() +
     '<section class="vd-sec vd-run"><div class="vd-h">Recording<span class="sp"></span></div>' + lightsHtml() + runButtons() + ln +
     (recNote && Date.now() - recNote.at < 120000 ? '<p class="vd-line' + (recNote.ok && !/left running|didn|refused|not recording:/i.test(recNote.text) ? '' : ' bad') + '">' + esc(recNote.text) + '</p>' : '') + produceHtml() + '</section>' +
     '<section class="vd-sec vd-talk"><div class="vd-h">Talk to camera<span class="sp"></span><button type="button" class="vd-intro" aria-pressed="' + (intro || (ti && talk.intro)) + '"' +
@@ -9718,8 +9921,7 @@ pg.addEventListener('click', e => {
     const k = b.dataset.vd;
     if (k === 'arm') send({op: 'arm'}, 'ARM');
     else if (k === 'disarm') send({op: 'disarm'}, 'DISARM');
-    else if (k === 'start') send({op: 'start', trigger: 'button'}, 'START');
-    else if (k === 'anyway') send({op: 'start', trigger: 'button', anyway: true}, 'START anyway');
+    else if (k === 'start') { askNo = true; send({op: 'start', trigger: 'button'}, 'START'); }
     else if (k === 'produce') send({op: 'produce'}, 'PRODUCE');
     else if (k === 'stop') {
       if (!asking()) { stopAsk = Date.now(); paint(); setTimeout(paint, 4100); return; }
@@ -9727,16 +9929,30 @@ pg.addEventListener('click', e => {
     }
     return;
   }
+  const tk = e.target.closest('[data-tick]');
+  if (tk) { const k = tickKey(), id = tk.dataset.tick; ticks[k] = Object.assign({}, ticks[k], {[id]: !ticked(id)});
+    if (L) L.send({t: 'pad', k: {'SIM|vtick': {k, ids: ticks[k]}}}); paint(); return; }
   if (e.target.closest('.vd-intro')) { if (!(talk && talk.live)) { intro = !intro; introSent = false; paint(); } return; }
   const c = e.target.closest('button[data-pos]');
   if (c) tapCam(c.dataset.pos);
 });
 strip.addEventListener('click', e => { if (e.target.closest('[data-vdend]')) tsend({op: 'end'}, 'End'); });
+/* #181: the alarm and the ask, from any page */
+const goVideo = () => { const b = document.querySelector('.pg-tabs [data-pg="VIDEO"]'); if (b) b.click(); };
+alarm.addEventListener('click', e => { if (e.target.closest('[data-vdgo]')) goVideo(); });
+askEl.addEventListener('click', e => { if (e.target.closest('[data-vdgo]')) { goVideo(); paint(); } else if (e.target.closest('[data-vdno]')) { askNo = true; paint(); } });
+window.addEventListener('efb-recask', e => { askWhy = String(e.detail || 'The flight has begun').slice(0, 80); askNo = false; paint(); });
+/* the ticks are shared through the room (SIM|vtick, cleared by Reset like SIM|vid), so both tablets show the Mini-4K ticked */
+if (L) L.on(m => { if (m.t === 'pad' && m.k && typeof m.k === 'object' && 'SIM|vtick' in m.k) { const v = m.k['SIM|vtick'];
+  if (v && typeof v === 'object' && typeof v.k === 'string' && v.k.length <= 80 && v.ids && typeof v.ids === 'object') {
+    const ids = {}; Object.keys(v.ids).slice(0, 8).forEach(id => { if (/^[a-z][a-z0-9_.]{0,39}$/.test(id)) ids[id] = v.ids[id] === true; });
+    ticks[v.k] = ids; paint(); } } });
 /* The timers tick here; whether the deck shows at all follows the link (a tablet joining or leaving). */
 let wasOn = null;
 setInterval(() => {
-  const on = can();
+  const on = can() + '|' + shown();
   if (on !== wasOn) { wasOn = on; paint(); }
+  if (busy && Date.now() - busyAt > ACK_MS && (Date.now() - busyAt) % 3000 < 500) paint();
   if (talk && talk.live) document.querySelectorAll('[data-timer]').forEach(el => { el.textContent = mmss(liveS()); });
   const rs = recS();
   if (rs != null) document.querySelectorAll('[data-rectimer]').forEach(el => { el.textContent = hms(rs); });
