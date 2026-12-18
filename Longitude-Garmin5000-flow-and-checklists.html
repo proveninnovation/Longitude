@@ -1114,7 +1114,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v147</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v148</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6225,7 +6225,8 @@ const KEYK = 'c700-simkey', RELAYABLE = ['load', 'ping'], STALE = 14 * 3600 * 10
 const INSTR = ['instructor', 'fail', 'simctl', 'move', 'ground', 'fuel', 'landing', 'airport'];      // relayed WITH their args
 const AUDIO = ['audio', 'audio-set'];                                            // so is the crew audio (#10)
 const FLOG = ['flight', 'mark', 'talk'];                                         // the flight log (V13), talk to camera (V40): rebuilt by fill()
-const WITHARGS = INSTR.concat(AUDIO, FLOG), READS = ['instructor', 'audio', 'landing', 'airport'];
+const PTTV = ['ptt-release'];                                                   // UNSTICK on FS02's PTT key (#191, RigBridge 0.34): either tablet
+const WITHARGS = INSTR.concat(AUDIO, FLOG, PTTV), READS = ['instructor', 'audio', 'landing', 'airport'];
 /* Which bridge answers a verb: the one whose hello names it, else one that names nothing
    (a bridge before 0.6.0: FS01), else none. */
 const bridgeFor = v => bridges.find(b => Array.isArray(b.verbs) && b.verbs.includes(v)) || bridges.find(b => !Array.isArray(b.verbs)) || null;
@@ -6539,7 +6540,7 @@ function instrShare(id, verb, r, by){
 }
 function instrSeen(v){
   if (waiting[v.id]) waiting[v.id]({ok: v.ok, host: v.host, result: v.board, error: v.error});
-  try { window.dispatchEvent(new CustomEvent(AUDIO.includes(v.verb) ? 'efb-audio' : FLOG.includes(v.verb) ? 'efb-flight' : 'efb-instructor', {detail: v})); } catch(e){}
+  try { window.dispatchEvent(new CustomEvent(AUDIO.includes(v.verb) ? 'efb-audio' : FLOG.includes(v.verb) ? 'efb-flight' : PTTV.includes(v.verb) ? 'efb-ptt' : 'efb-instructor', {detail: v})); } catch(e){}
 }
 
 L.on(m => {
@@ -8808,6 +8809,10 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
      the board through the room as the pad key SIM|vpl, so the other tablet shows TX, SELCAL and the messages.
    - Only the key tablet sends: the bridge refuses anything but status through the room, since it carries text.
    - With no bridge offering 'vpilot', nothing polls and the header never changes.
+   - TX from FS02's PTT key (#191, RigBridge 0.34): FS01's plugin can't see TX (voice is in FS02's Remote vPilot, so it read
+     "TX ?" throughout Nic's test on 18 Dec). When a bridge offers 'ptt', the key tablet polls it every second and shares it
+     as SIM|ptt; the header's TX, STUCK MIC and UNSTICK then come from that key (F12 held is transmitting), plus this
+     tablet's own HOLD TO TALK. Unknown stays "TX ?". With no such bridge (FS02 older than 0.34), it falls back to vPilot's TX.
    ================================================================ */
 (function vpilotDeck(){
 'use strict';
@@ -8880,7 +8885,44 @@ function absorb(raw, at){
   take(raw.messages);
   paint();
 }
-const txS = () => board && board.tx && board.tx_s != null ? board.tx_s + (Date.now() - got) / 1000 : 0;
+/* ---- FS02's PTT key (#191): the TX that the header shows, when a bridge offers it ---- */
+const keyBr = () => (S.bridges ? S.bridges() : []).find(b => Array.isArray(b.verbs) && b.verbs.includes('ptt')) || null;
+let kb = null, kbAt = 0, kbPolling = false, kbT = 0;
+function cleanKey(b){
+  if (!b || typeof b !== 'object') return null;
+  return {tx: b.tx === true ? true : b.tx === false ? false : null, tx_s: typeof b.tx_s === 'number' && isFinite(b.tx_s) ? Math.max(0, b.tx_s) : null,
+    key: str(b.key, 8) || 'F12', why: str(b.why, 160), host: str(b.host, 40)};
+}
+/* The key's word, if fresh: 5 s on the key tablet (it asks every second), 30 s through the room. */
+const keyNow = () => kb && Date.now() - kbAt < (S.holds() ? 5000 : 30000) ? kb : null;
+async function kbPoll(){
+  clearTimeout(kbT);
+  if (S.holds() && keyBr() && !kbPolling && document.visibilityState !== 'hidden') {
+    kbPolling = true;
+    let r = null;
+    try { r = await S.call('ptt', {}); } catch(e){}
+    kbPolling = false;
+    if (r && r.ok && r.result) {
+      kb = cleanKey(Object.assign({}, r.result, {host: r.host || (keyBr() || {}).host || ''})); kbAt = Date.now();
+      if (L && L.room()) L.send({t: 'pad', k: {'SIM|ptt': {b: kb, at: kbAt}}});
+    } else if (r) kb = null;
+    paintTx();
+  }
+  kbT = setTimeout(kbPoll, 1000);
+}
+if (L) L.on(m => {
+  if (m.t === 'pad' && m.k && typeof m.k === 'object' && 'SIM|ptt' in m.k && !S.holds()) {
+    const v = m.k['SIM|ptt'];
+    const b = v && typeof v === 'object' ? cleanKey(v.b) : null;
+    if (!b) return;
+    const age = Math.min(Math.max(0, Date.now() - (+v.at || Date.now())), 600000);
+    kb = b; kbAt = Date.now() - age; paintTx();
+  }
+});
+setTimeout(kbPoll, 2000);
+const txS = () => { const k = keyNow();
+  if (k) return k.tx && k.tx_s != null ? k.tx_s + (Date.now() - kbAt) / 1000 : 0;
+  return board && board.tx && board.tx_s != null ? board.tx_s + (Date.now() - got) / 1000 : 0; };
 
 /* ---- polling, on the key tablet; the room carries the board to the other ---- */
 let pollT = 0, polling = false;
@@ -8989,32 +9031,45 @@ function stuckMsg(m){
   chime(); paintTx();
 }
 badge.addEventListener('click', () => { if (told) { told = null; paintTx(); } });
-/* UNSTICK (Nic, 2026-12-17): beside the badge whenever STUCK MIC shows. The plugin releases vPilot's PTT and lets go
-   of F12, the rig's PTT key, on the PC it runs on. Written for FS02, where WideClient presses F12; on FS01's Host
-   (#191) that key-up stays on FS01 (SimRig EFB-Sim-Bridge.md "Host and Remote"). Either tablet. */
+/* UNSTICK (Nic, 2026-12-17): beside the badge whenever STUCK MIC shows. Since #191 (RigBridge 0.34) it asks the bridge that
+   offers 'ptt-release' (FS02's) to let go of F12 where WideClient holds it, through the room from the other tablet; and the
+   key tablet also asks vPilot's plugin (FS01's Host) to drop vPilot's PTT. With no 'ptt' bridge, only the plugin's unstick,
+   whose F12 key-up lands on FS01 and can't free FS02's key (SimRig EFB-Sim-Bridge.md "Host and Remote"). Either tablet. */
 const unB = document.createElement('button');
 unB.type = 'button'; unB.className = 'vp-unstick'; unB.textContent = 'UNSTICK';
 if (tb) tb.appendChild(unB);
 unB.addEventListener('click', async () => {
   unB.disabled = true; unB.textContent = 'SENDING…';
-  let r = null;
-  try { r = await S.call('vpilot', {op: 'unstick'}); } catch(e){}
+  let r = null, rv = null;
+  const viaKey = !!(keyBr() || (!S.holds() && kb));
+  try {
+    [r, rv] = await Promise.all([
+      viaKey ? S.call('ptt-release', {}) : Promise.resolve(null),
+      S.holds() && bridge() ? S.call('vpilot', {op: 'unstick'}) : Promise.resolve(null)]);
+  } catch(e){}
+  if (!viaKey) { r = rv; rv = null; }
   told = null; paintTx();
   unB.textContent = r && r.ok ? 'SENT' : 'FAILED';
-  unB.title = r && r.ok ? 'vPilot PTT released and F12 let go on ' + ((board && board.host) || r.host || 'the vPilot PC') : String((r && r.error) || 'no answer');
+  unB.title = !r ? 'no answer'
+    : !r.ok ? String(r.error || 'refused')
+    : viaKey ? String((r.result && r.result.did) || 'F12 let go') + (rv ? (rv.ok ? '; vPilot PTT released' : '; vPilot: ' + String(rv.error || 'no answer')) : '')
+    : 'vPilot PTT released and F12 let go on ' + ((board && board.host) || r.host || 'the vPilot PC');
+  setTimeout(kbPoll, 300);
   setTimeout(() => { unB.disabled = false; unB.textContent = 'UNSTICK'; }, 2500);
 });
 function paintTx(){
   if (told && Date.now() > told.until) told = null;
-  const tx = !!(board && board.link === 'up' && board.tx), s = txS(), on = tx || !!told, stuck = (tx && s >= STUCK) || !!told;
-  const q = !!(board && board.connected && board.tx === null);
+  const k = keyNow(), mineHeld = typeof pttHeld !== 'undefined' && pttHeld;
+  const tx = k ? k.tx === true || mineHeld : !!(board && board.link === 'up' && board.tx);
+  const s = txS(), on = tx || !!told, stuck = (tx && s >= STUCK) || !!told;
+  const q = k ? k.tx === null && !mineHeld : !!(board && board.connected && board.tx === null);
   document.body.classList.toggle('efb-tx', on);
   document.body.classList.toggle('efb-txstuck', stuck);
   document.body.classList.toggle('efb-txq', q && !on);
   badge.textContent = told ? 'STUCK MIC · ' + told.from + ' ✕' : stuck ? 'STUCK MIC ' + mmss(s) : on ? 'TX ' + mmss(s) : q ? 'TX ?' : '';
   if (told) badge.title = told.from + ' says there is a stuck mic. Tap to clear.';
   else
-  badge.title = q ? 'vPilot is connected, but this version of it doesn’t show whether it is transmitting' : stuck ? 'vPilot has transmitted for ' + mmss(s) + ' without a break: check the PTT' : '';
+  badge.title = q ? (k ? k.key + ' on ' + (k.host || 'FS02') + ' can’t be read' + (k.why ? ': ' + k.why : '') : 'vPilot is connected, but this version of it doesn’t show whether it is transmitting') : stuck ? 'vPilot has transmitted for ' + mmss(s) + ' without a break: check the PTT' : '';
 }
 setInterval(paintTx, 500);
 
