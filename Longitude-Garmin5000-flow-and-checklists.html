@@ -1114,7 +1114,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v146</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v147</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -3221,7 +3221,7 @@ page('instructor').innerHTML =
 page('AUDIO').innerHTML = '<div class="tp-h"><h2>Crew audio</h2></div>' +
   '<p class="tp-sub">Sets the headset and speaker levels through RigBridge on FS02 (#10). It needs the sim link, which isn&rsquo;t available here.</p>';
 /* ATC → vPilot (2026-12-17): the vpilotDeck IIFE fills it. This is what shows if that can't run. */
-page('VPILOT').innerHTML = '<p class="tp-sub">Connects vPilot on FS02 and sends its text, through RigBridge. It needs the sim link, which isn&rsquo;t available here.</p>';
+page('VPILOT').innerHTML = '<p class="tp-sub">Connects vPilot (the Host instance, on FS01) and sends its text, through RigBridge. It needs the sim link, which isn&rsquo;t available here.</p>';
 /* VIDEO (V40): the videoDeck IIFE fills it. This is what shows if that can't run. */
 page('video').innerHTML = '<div class="tp-h"><h2>Video</h2></div>' +
   '<p class="tp-sub">ARM, START and talk to camera, through RigBridge on FS01. It needs the sim link, which isn&rsquo;t available here.</p>';
@@ -5913,7 +5913,7 @@ hcom.className = 'vf-hcom'; hcom.hidden = true;
 { const c = document.querySelector('.ep-cs'); if (c) c.insertAdjacentElement('afterend', hcom); }
 function paintCom(){
   const com = window.efbCom ? window.efbCom() : null;
-  /* Not on VATSIM (Nic, 2026-12-17): vPilot on FS02 says it isn't connected, or the feed has no such callsign
+  /* Not on VATSIM (Nic, 2026-12-17): vPilot (FS01's Host, #191) says it isn't connected, or the feed has no such callsign
      (and vPilot doesn't say otherwise). A frozen feed is not "not connected". */
   const vb = window.efbVpilot ? window.efbVpilot.board() : null;
   const feedAge = feedAt ? (Date.now() - Date.parse(feedAt)) / 1000 : 0;
@@ -8799,13 +8799,15 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 })();
 
 /* ================================================================
-   ATC → vPilot (Nic, 2026-12-17; RigBridge 0.29 'vpilot' on FS02, through the RigBridge plugin inside vPilot).
+   ATC → vPilot (Nic, 2026-12-17; RigBridge 0.29 'vpilot', through the RigBridge plugin inside vPilot).
+   Written for FS02; since 18 Dec (#191) the plugin is in FS01's Host vPilot, as FS02's Remote loads no plugin.
+   The page names whichever bridge offers 'vpilot' (its hello's host), never a fixed PC.
    Connect and disconnect, radio and private text, SELCAL alerts, and TX: while vPilot transmits, the whole
    header turns red, and 15 s of unbroken TX flashes STUCK MIC (Nic: a mic sometimes sticks with TX on).
    - The tablet holding the sim key polls 'vpilot' status (1.5 s while connected, 10 s otherwise) and shares
      the board through the room as the pad key SIM|vpl, so the other tablet shows TX, SELCAL and the messages.
    - Only the key tablet sends: the bridge refuses anything but status through the room, since it carries text.
-   - With no FS02 bridge offering 'vpilot', nothing polls and the header never changes.
+   - With no bridge offering 'vpilot', nothing polls and the header never changes.
    ================================================================ */
 (function vpilotDeck(){
 'use strict';
@@ -8987,8 +8989,9 @@ function stuckMsg(m){
   chime(); paintTx();
 }
 badge.addEventListener('click', () => { if (told) { told = null; paintTx(); } });
-/* UNSTICK (Nic, 2026-12-17): beside the badge whenever STUCK MIC shows. On FS02 the plugin releases vPilot's PTT
-   and lets go of F12, the rig's PTT key, in case its key-up was lost on the way from FS01. Either tablet. */
+/* UNSTICK (Nic, 2026-12-17): beside the badge whenever STUCK MIC shows. The plugin releases vPilot's PTT and lets go
+   of F12, the rig's PTT key, on the PC it runs on. Written for FS02, where WideClient presses F12; on FS01's Host
+   (#191) that key-up stays on FS01 (SimRig EFB-Sim-Bridge.md "Host and Remote"). Either tablet. */
 const unB = document.createElement('button');
 unB.type = 'button'; unB.className = 'vp-unstick'; unB.textContent = 'UNSTICK';
 if (tb) tb.appendChild(unB);
@@ -8998,7 +9001,7 @@ unB.addEventListener('click', async () => {
   try { r = await S.call('vpilot', {op: 'unstick'}); } catch(e){}
   told = null; paintTx();
   unB.textContent = r && r.ok ? 'SENT' : 'FAILED';
-  unB.title = r && r.ok ? 'vPilot PTT released and F12 let go on FS02' : String((r && r.error) || 'no answer');
+  unB.title = r && r.ok ? 'vPilot PTT released and F12 let go on ' + ((board && board.host) || r.host || 'the vPilot PC') : String((r && r.error) || 'no answer');
   setTimeout(() => { unB.disabled = false; unB.textContent = 'UNSTICK'; }, 2500);
 });
 function paintTx(){
@@ -9101,7 +9104,7 @@ fillCs();
 
 let busy = '', line = null, sline = null, offAsk = 0;
 function status(){
-  if (!board) return S.holds() ? (bridge() ? 'Asking vPilot on <b>' + esc(bridge().host) + '</b>…' : 'No vPilot link: FS02&rsquo;s RigBridge doesn&rsquo;t offer it (&lsquo;RigBridge enable vpilot&rsquo; there).')
+  if (!board) return S.holds() ? (bridge() ? 'Asking vPilot on <b>' + esc(bridge().host) + '</b>…' : 'No vPilot link: no RigBridge offers it (&lsquo;RigBridge enable vpilot&rsquo; on FS01, the vPilot Host).')
     : 'Shown from the tablet that holds the sim key. Only that tablet can connect or send.';
   const on = board.host ? ' on <b>' + esc(board.host) + '</b>' : '';
   if (board.link !== 'up') return 'vPilot isn&rsquo;t running' + on + ', or its RigBridge plugin isn&rsquo;t installed.';
