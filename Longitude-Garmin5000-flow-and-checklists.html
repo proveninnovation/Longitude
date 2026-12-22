@@ -1114,7 +1114,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v148</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v149</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -3440,7 +3440,7 @@ const MENU_ORDER = ['before you sit down', 'who owns what', 'takeoff', 'rejected
 const refs = Array.from(ref.querySelectorAll('section.card'));
 const qrefs = Array.from(document.querySelectorAll('section.card[data-qr]'));   // the qref page's cards, in PHASES order (Nic, 2026-11-29)
 /* Hold and Other are ATC tabs now (Neil, 2026-10-13); Instructor (on top, Neil) and Setup came off the page row. */
-menu.innerHTML = '<button type="button" class="cogp" data-go="setup">EFB setup</button><button type="button" class="cogp" data-slate="1">Video slate</button><button type="button" class="cogp" data-notes="1">Notes</button><button type="button" class="cogp cog-reset" data-reset="1">Reset flight</button>';
+menu.innerHTML = '<button type="button" class="cogp" data-go="setup">EFB setup</button><button type="button" class="cogp" data-notes="1">Notes</button><button type="button" class="cogp cog-reset" data-reset="1">Reset flight</button>';
 /* The document icon's menu: the two reference lists, which were under the cog (Nic, 2026-12-18). */
 const docm = document.createElement('div');
 docm.className = 'sh-menu docm'; docm.hidden = true;
@@ -6226,7 +6226,8 @@ const INSTR = ['instructor', 'fail', 'simctl', 'move', 'ground', 'fuel', 'landin
 const AUDIO = ['audio', 'audio-set'];                                            // so is the crew audio (#10)
 const FLOG = ['flight', 'mark', 'talk'];                                         // the flight log (V13), talk to camera (V40): rebuilt by fill()
 const PTTV = ['ptt-release'];                                                   // UNSTICK on FS02's PTT key (#191, RigBridge 0.34): either tablet
-const WITHARGS = INSTR.concat(AUDIO, FLOG, PTTV), READS = ['instructor', 'audio', 'landing', 'airport'];
+const ALARM = ['alarm'];                                                        // the engine fire warning on FS02 (2026-12-22)
+const WITHARGS = INSTR.concat(AUDIO, FLOG, PTTV, ALARM), READS = ['instructor', 'audio', 'landing', 'airport'];
 /* Which bridge answers a verb: the one whose hello names it, else one that names nothing
    (a bridge before 0.6.0: FS01), else none. */
 const bridgeFor = v => bridges.find(b => Array.isArray(b.verbs) && b.verbs.includes(v)) || bridges.find(b => !Array.isArray(b.verbs)) || null;
@@ -6540,7 +6541,7 @@ function instrShare(id, verb, r, by){
 }
 function instrSeen(v){
   if (waiting[v.id]) waiting[v.id]({ok: v.ok, host: v.host, result: v.board, error: v.error});
-  try { window.dispatchEvent(new CustomEvent(AUDIO.includes(v.verb) ? 'efb-audio' : FLOG.includes(v.verb) ? 'efb-flight' : PTTV.includes(v.verb) ? 'efb-ptt' : 'efb-instructor', {detail: v})); } catch(e){}
+  try { window.dispatchEvent(new CustomEvent(AUDIO.includes(v.verb) ? 'efb-audio' : FLOG.includes(v.verb) ? 'efb-flight' : PTTV.includes(v.verb) ? 'efb-ptt' : ALARM.includes(v.verb) ? 'efb-alarm' : 'efb-instructor', {detail: v})); } catch(e){}
 }
 
 L.on(m => {
@@ -6777,9 +6778,13 @@ css.textContent = `
   .ins .fs button.fs-cau{background:#c8641f} .ins .fs button.fs-dng{background:#b32424} .ins .fs button.fs-tl{background:#1d9a94} .ins .fs button.fs-gry{background:#5b6068}
   .ins .fs > .in-note{margin-top:18px}
   .ins .an .in-ro{margin-bottom:10px}
+  .ins .an-sc{display:flex;align-items:center;gap:22px;margin:0 0 10px;padding:12px 18px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2)}
+  .ins .an-sn{flex:none;min-width:112px;text-align:center;font:800 58px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums} .ins .an-sn small{display:block;margin-top:6px;font:650 13px system-ui,sans-serif;color:var(--ink)}
+  .ins .an-sp{flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:7px 24px} .ins .an-sp > div{display:grid;grid-template-columns:112px 1fr 30px;align-items:center;gap:8px;font:600 13px system-ui,sans-serif;color:var(--ink)}
+  .ins .an-sp i{height:7px;border-radius:4px;background:var(--line);overflow:hidden} .ins .an-sp u{display:block;height:100%} .ins .an-sp b{text-align:right;font-variant-numeric:tabular-nums} .ins .an-sp p{grid-column:1/-1;margin:0;font:600 13px system-ui,sans-serif;color:var(--ink)}
   /* The seven figures always on one row, nothing spilling out (Nic, 2026-12-08): the value shrinks with the screen, the label may take two lines. */
   .ins .an .in-ro{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px} .ins .an .in-ro > div{min-width:0;padding:6px 4px;text-align:center;overflow:hidden}
-  .ins .an .in-ro b{font-size:clamp(14px,2.6vw,22px);white-space:nowrap} .ins .an .in-ro span{display:block;font-size:10px;letter-spacing:.02em;line-height:1.15}
+  .ins .an .in-ro b{font-size:clamp(14px,2.6vw,22px);white-space:nowrap} .ins .an .in-ro span{display:block;margin-top:3px;font-size:13px;font-weight:650;color:var(--ink);letter-spacing:0;line-height:1.2}   /* larger and full brightness (Nic, 2026-12-22) */
   .ins .an-c{margin:10px 0 0;background:#05070a;border:1px solid var(--line);border-radius:8px;padding:6px 8px 2px}
   .ins .an-h{font:700 12px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-dim)} .ins .an-h span{margin-left:10px;letter-spacing:0;text-transform:none}
   .ins svg.an-ch{display:block;width:100%;height:auto}
@@ -6834,6 +6839,7 @@ css.textContent = `
   .ins .ps-so{display:grid;gap:8px} html body .ins .ps-so button{min-height:52px;height:52px}   /* as the pad (Nic, 2026-12-11) */
   .ins .ps-pad{display:grid;grid-template-columns:repeat(3,92px);justify-content:center;gap:10px 18px}   /* tiles like the runway positions (Nic, 2026-11-29) */
   .ins .ps-pad button{min-height:52px;height:52px;padding:2px;font-size:12px;line-height:1.15}
+  .ins .ps-pb button{min-height:96px;height:96px;font-size:14px} .ins .ps-gap{height:56px}   /* MOVE: tall pushback buttons, slew well below (Nic, 2026-12-22) */
   .ins .ps-pl{font-size:44px;color:var(--ink-dim);display:flex;align-items:center;justify-content:center;transform:rotate(-90deg)}
   .ins .fs > .fs-l:first-child{margin-top:0}
   .ins .fs-pair{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
@@ -6878,7 +6884,8 @@ css.textContent = `
   html body .ins .ev-apply + .fs-l{margin-top:12px}
   html body .ins .ev-apply{grid-template-columns:1fr;gap:18px}   /* Apply and Live on lines of their own (Nic, 2026-12-08) */
   html body .ins .ev > .ev-apply:first-child{margin-top:0;border-top:0;padding-top:24px}   /* no WEATHER heading, its space kept (Nic, 2026-12-13) */   /* top of ENVIRO now TIME has its own tab (Nic, 2026-12-13) */
-  html body .ins .ev-apply > .fs-go{margin-top:22px} .ins .ev-dn{font-size:22px;margin:0 18px;vertical-align:-.1em}
+  html body .ins .ev-apply > .fs-go{margin-top:22px} .ins .ev-dn{width:33px;height:44px;flex:none;fill:currentColor;margin:0 18px}
+  .ins .ev-apply > .fs-go{display:flex;align-items:center;justify-content:center}   /* solid block arrows down to the picks (Nic, 2026-12-22) */
   /* ENVIRO on one screen (Nic, 2026-12-13): Live and Apply side by side, Conditions beside Turbulence, visibility in one
      row of nine, the dial 240 px, less space above each heading. */
   html body .ins .ev-apply{grid-template-columns:1fr 1fr;gap:12px} html body .ins .ev-apply > .fs-go{margin-top:0} html body .ins .ev-dn{margin:0 10px}
@@ -6992,12 +6999,15 @@ const num = (v, d) => v == null || v === '' || !isFinite(+v) ? '—' : (+v).toLo
 
 /* A repaint keeps whatever was typed, and waits while someone is typing. Typed values survive a tab change. */
 let held = false, rigAsk = '', rigAskT = 0;
-const typed = {};
+const typed = {}, tops = {};
 function paint(){
   const ae = document.activeElement;
   if (ae && ae.tagName === 'INPUT' && pg.contains(ae)) { if (!held) { held = true; ae.addEventListener('blur', () => { held = false; setTimeout(paint, 0); }, {once: true}); } return; }
   pg.querySelectorAll('input[data-in]').forEach(i => { typed[i.dataset.in] = i.value; });
+  /* The runway and parking lists stay where they were scrolled (Nic, 2026-12-22); another airport starts at the top. */
+  pg.querySelectorAll('[data-keep]').forEach(l => { if (l.offsetParent) tops[l.dataset.keep] = l.scrollTop; });   // a hidden list reads 0
   draw();
+  pg.querySelectorAll('[data-keep]').forEach(l => { if (tops[l.dataset.keep]) l.scrollTop = tops[l.dataset.keep]; });
   pg.querySelectorAll('input[data-in]').forEach(i => { if (typed[i.dataset.in] != null) i.value = typed[i.dataset.in]; });
 }
 function draw(){
@@ -7130,11 +7140,11 @@ function draw(){
   h += panel('enviro', '<div class="fs ev">' +
     /* Apply above the weather picks, and it stays in view while they scroll under it (Nic, 2026-12-01). */
     /* Live: back to real-world weather (ActiveSky's live mode, 2026-12-04). */
-    '<div class="fs-r ev-apply">' + fx('weather', 'Live weather', 'weather', {op: 'live'}, 'fs-ctl ' + cur(wxMode === 'live')) + fx('weather', '<span class="ev-dn">↓</span>Apply selected below<span class="ev-dn">↓</span>', 'weather', wxSend, 'fs-go ' + cur(wxMode === 'set')) + '</div>' +
+    '<div class="fs-r ev-apply">' + fx('weather', 'Live weather', 'weather', {op: 'live'}, 'fs-ctl ' + cur(wxMode === 'live')) + fx('weather', '<svg class="ev-dn" viewBox="0 0 30 40" aria-hidden="true"><path d="M9 1h12v19h8L15 39 1 20h8z"/></svg><span>Apply selected (below)</span><svg class="ev-dn" viewBox="0 0 30 40" aria-hidden="true"><path d="M9 1h12v19h8L15 39 1 20h8z"/></svg>', 'weather', wxSend, 'fs-go ' + cur(wxMode === 'set')) + '</div>' +
     lbl('Clouds') + stepSl('c', WCS, wx.c, 'Clouds') +
     /* One screen (Nic, 2026-12-13): Conditions and Turbulence share a row, visibility is one row of nine. */
     '<div class="fs-pair ev-pair"><div>' + lbl('Conditions <span>select any</span>') + '<div class="fs-r fs-3">' + WW.map(([k, l]) => wsel('data-wxw', k, l, wx.w.indexOf(k) >= 0 ? 'fs-tl' : 'fs-gry', wx.w.indexOf(k) >= 0)).join('') + '</div></div>' +
-      '<div>' + lbl('Turbulence <span>to 12,000 ft</span>') + stepSl('t', WT, wx.t || 'none', 'Turbulence') + '</div></div>' +
+      '<div>' + lbl('Turbulence <span>' + (has('turbhigh') ? 'to FL390, easing by FL450' : 'to 12,000 ft') + '</span>') + stepSl('t', WT, wx.t || 'none', 'Turbulence') + '</div></div>' +
     lbl('Surface visibility') + stepSl('v', WV, wx.v, 'Surface visibility') +
     /* Speed is one slider, 0–50 kt, beside the direction dial (Nic, 2026-12-11). */
     lbl('Surface wind <span>to 2,000 ft AGL</span>') + '<div class="ev-wind">' + ring +
@@ -7200,8 +7210,8 @@ function draw(){
       '<input data-in="icao" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ICAO" value="' + esc(pos.icao) + '">' +
       '<button type="button" class="fs-gry" data-posfind="1">Find</button></div>' +
     '<div class="fs-pair ps-pair">' +
-      '<div>' + lbl('Select runway') + '<div class="ps-box ps-tall">' + rwyList + '</div></div>' +
-      '<div><div class="ps-pkh">' + lbl('Select parking') + '<div class="fs-r ps-set">' + parkSet + '</div></div><div class="ps-box ps-tall ps-pk">' + parkList + '</div></div></div>' +
+      '<div>' + lbl('Select runway') + '<div class="ps-box ps-tall" data-keep="rwy-' + esc(ap ? ap.icao : '') + '">' + rwyList + '</div></div>' +
+      '<div><div class="ps-pkh">' + lbl('Select parking') + '<div class="fs-r ps-set">' + parkSet + '</div></div><div class="ps-box ps-tall ps-pk" data-keep="park-' + esc(ap ? ap.icao : '') + '">' + parkList + '</div></div></div>' +
     lbl('Set runway position' + (useDb ? ' <span>' + esc(ap.icao + ' ' + rw.id) + '</span>' : '')) +
     '<div class="ps-ap">' +
       /* Lined-up beside a runway drawn as on the slide: approach end at the bottom, landing up the page (Nic, 2026-11-29). */
@@ -7226,11 +7236,11 @@ function draw(){
     /* Laid out round the aircraft, nose up, as the slew pad is (Nic, 2026-12-13): each direction sits where the aircraft goes. */
     lbl('Pushback' + (board && pbNow ? ' <span>' + esc(pbNow) + '</span>' : '')) + '<div class="ps-sl">' +
       '<div class="ps-so">' + btn('Stop', 'ground', {op: 'pushback', dir: 'stop'}, {cls: 'fs-cau'}) + '</div>' +
-      '<div class="ps-pad"><div></div><div class="ps-pl" aria-hidden="true">✈</div><div></div>' +
+      '<div class="ps-pad ps-pb"><div></div><div class="ps-pl" aria-hidden="true">✈</div><div></div>' +
       [['Tail left', 'left', '↙'], ['Straight', 'straight', '↓'], ['Tail right', 'right', '↘']].map(([l, d, ar]) =>
         plain('data-pbdir="' + d + '"', l + '<span class="fs-ar">' + ar + '</span>', 'fs-tl ' + cur(board && b.pushback === ({straight: 'straight', left: 'tailleft', right: 'tailright'})[d]))).join('') +
       '</div></div>' +
-    lbl('Slew position' + (b.slew ? ' <span>Slew on</span>' : '')) + '<div class="ps-sl">' +
+    '<div class="ps-gap"></div>' + lbl('Slew position' + (b.slew ? ' <span>Slew on</span>' : '')) + '<div class="ps-sl">' +
       '<div class="ps-so">' + btn('Slew on', 'simctl', {op: 'slew', on: true}, {cls: 'fs-ctl ' + cur(!!b.slew)}) + btn('Slew off', 'simctl', {op: 'slew', on: false}, {cls: 'fs-ctl ' + cur(board && !b.slew)}) + '</div>' +
       '<div class="ps-pad">' + nudge('turnl', 'Turn left<span class="fs-ar">↶</span>', 'fs-gry') + nudge('fwd', 'Move fwd<span class="fs-ar">↑</span>', 'fs-tl') + nudge('turnr', 'Turn right<span class="fs-ar">↷</span>', 'fs-gry') +
         nudge('left', 'Move left<span class="fs-ar">←</span>', 'fs-tl') + '<div class="ps-pl" aria-hidden="true">✈</div>' + nudge('right', 'Move right<span class="fs-ar">→</span>', 'fs-tl') +
@@ -7315,6 +7325,7 @@ function draw(){
           : has('gauges') ? btn('Fail ' + n, 'fail', {f: k, act: 'now'}, {cls: 'fs-red'}) : '<button type="button" class="fs-red" disabled title="Needs a newer RigBridge on FS01">Fail ' + n + '</button>') + '</div>').join('') + '</div></div>' +
     '</div>' +
     /* Top view for the left/right parts, side view for the rest, nose to tail (Nic, 2026-12-18). */
+    '<p class="in-note">' + (has('firesim') ? 'Fire is simulated. The crew handle it with the cockpit fire and bottle buttons. The engine fails after 60 seconds, or when the bottle puts the fire out, and stays failed until it is cleared here.' : 'The simulated engine fire needs a newer RigBridge on FS01.') + '</p>' +
     (['leak', 'gauges', 'disarmall'].some(c => !has(c)) ? '<p class="in-note">Greyed: needs a newer RigBridge on FS01.</p>' : '') +
     /* The old card below the grid is gone (Nic, 2026-11-29): arming and the armed list open as a dialog. The armed
        list stays hidden until tapped, so a pilot glancing at the page isn't told what is coming. */
@@ -7343,19 +7354,29 @@ function draw(){
   const L = (b.landings || []).slice().sort((x, y) => y.at - x.at);
   const sel = L.find(l => l.at === anSel) || L[0];
   const m = v => v == null ? '—' : esc(v) + ' m';
-  const figs = l => '<div class="in-ro">' + [[num(l.fpm), 'fpm'], [num(l.g, 2), 'g'], [num(l.iasKt), 'kt'], [num(l.pitch, 1) + '°', 'pitch'], [num(l.bank, 1) + '°', 'bank'],
-    [m(l.pastMarkM), l.rwy ? 'past ' + esc(l.rwy) + ' threshold' : 'past mark'], [m(l.rightM), l.rwy ? 'right of centreline' : 'right of line']].map(([v, k]) => '<div><b>' + v + '</b><span>' + k + '</span></div>').join('') + '</div>';
+  /* Each figure in the colour of its own mark (Nic, 2026-12-22); one with nothing to judge it by (speed: VREF isn't known) stays plain. */
+  const figs = l => { const f = (landScore(l, null) || {fig: {}}).fig;
+    return '<div class="in-ro">' + [[num(l.fpm), 'fpm', f.fpm], [num(l.g, 2), 'g', f.g], [num(l.iasKt), 'kt'], [num(l.pitch, 1) + '°', 'pitch', f.pitch], [num(l.bank, 1) + '°', 'bank', f.bank],
+      [m(l.pastMarkM), l.rwy ? 'past ' + esc(l.rwy) + ' threshold' : 'past mark', f.past], [m(l.rightM), l.rwy ? 'right of centreline' : 'right of line', f.off]].map(([v, k, c]) =>
+      '<div><b style="color:' + (c == null ? 'var(--ink)' : scoreCol(c)) + '">' + v + '</b><span>' + k + '</span></div>').join('') + '</div>'; };
+  /* The landing score (Nic, 2026-12-22), from landScore below. It waits for the approach trace, so it never changes once shown. */
+  const col = scoreCol;
+  const scoreHtml = l => {
+    const tr = traces[l.at], wait = has('trace') && l.trace && !tr, sc = wait ? null : landScore(l, tr && !tr.err ? tr : null);
+    return '<div class="an-sc"><div class="an-sn"' + (sc ? ' style="color:' + col(sc.total) + '"' : '') + '>' + (sc ? sc.total.toFixed(1) : '–') + '<small>out of 10</small></div><div class="an-sp">' +
+      (sc ? sc.parts.map(([n, v]) => '<div><span>' + n + '</span><i><u style="width:' + v * 10 + '%;background:' + col(v) + '"></u></i><b>' + v.toFixed(1) + '</b></div>').join('') +
+        (sc.why ? '<p>' + sc.why + '</p>' : '') : '<p>Working out the score…</p>') + '</div></div>'; };
   let charts = '';
   if (sel) {
     const tr = traces[sel.at];
     if (!has('trace') || !sel.trace) charts = '<p class="in-note">' + (has('trace') ? 'No charts for this landing: it was before the sim PC started recording them.' : 'Charts need a newer RigBridge on FS01.') + '</p>';
     else if (!tr) { charts = '<p class="in-note">Fetching the approach from FS01…</p>'; if (shown() && tab === 'analysis') fetchTrace(sel.at); }
     else if (tr.err) charts = '<p class="in-note">Charts not fetched: ' + esc(tr.err) + '</p>';
-    else charts = anCharts(tr, sel);
+    else charts = anCharts(tr, sel);                 // before the score: this works out the track (column 9)
   }
   h += panel('analysis', '<div class="fs an">' +
     lbl(sel && sel !== L[0] ? 'Landing <span>' + hhmm(sel.at) + '</span>' : 'Last landing' + (sel ? ' <span>' + hhmm(sel.at) + '</span>' : '')) +
-    (sel ? figs(sel) + charts : '<p class="in-note" style="margin-top:0">None yet. Each touchdown is recorded on the sim PC.</p>') +
+    (sel ? scoreHtml(sel) + figs(sel) + charts : '<p class="in-note" style="margin-top:0">None yet. Each touchdown is recorded on the sim PC.</p>') +
     lbl('Previous landings') + (L.length > 1 ? '<div class="an-list">' + L.slice(1).map(l => '<button type="button" class="ps-it' + (l === sel ? ' in-cur' : '') + '" data-anl="' + l.at + '">' +
       '<b>' + hhmm(l.at) + '</b> · ' + esc(l.fpm) + ' fpm · ' + esc(l.g) + ' g · ' + esc(l.iasKt) + ' kt' + (l.pastMarkM != null ? ' · ' + m(l.pastMarkM) + ' past mark' : '') + '</button>').join('') +
       (sel !== L[0] ? '<button type="button" class="ps-it" data-anl="' + L[0].at + '">Back to the last landing</button>' : '') + '</div>'
@@ -7399,6 +7420,53 @@ async function fetchTrace(at){
   traces[at] = r && r.ok && r.result && Array.isArray(r.result.samples) ? {td: r.result.td, s: r.result.samples} : {err: (r && r.error) || 'no answer'};
   paint();
 }
+/* The landing score, 0 to 10 (Nic, 2026-12-22). Each part is 10 inside its good range and falls in a straight line to 0
+   at its bad one; the weights add to 10. The ranges and weights are Claude's judgement, for this sim: not from an AFM.
+   A part with no figure is left out and the rest share its weight. A very hard landing, one short of the threshold, or
+   one near the runway's edge also caps the total, so good parts can't hide it. VREF isn't known here, so speed counts
+   only by how steady it was. */
+/* A mark's colour: red, orange, yellow, lime, bright green, blended between (Nic, 2026-12-22). Darker on the light theme. */
+function scoreCol(v){
+  const st = document.documentElement.dataset.theme === 'light' ? [[0, 200, 30, 30], [3.5, 196, 84, 0], [6, 150, 112, 0], [8, 84, 125, 10], [10, 10, 130, 70]]
+    : [[0, 255, 77, 77], [3.5, 255, 138, 61], [6, 245, 208, 51], [8, 165, 219, 77], [10, 79, 209, 139]];
+  v = Math.max(0, Math.min(10, v)); const i = Math.max(1, st.findIndex(c => c[0] >= v)), a = st[i - 1], b = st[i], k = (v - a[0]) / (b[0] - a[0]);
+  return 'rgb(' + [1, 2, 3].map(j => Math.round(a[j] + (b[j] - a[j]) * k)).join() + ')';
+}
+function landScore(l, tr){
+  const ok = v => v != null && isFinite(v), cl = v => Math.max(0, Math.min(10, v));
+  const dn = (v, good, bad) => cl(10 * (bad - v) / (bad - good));                      // smaller is better
+  const band = (v, lo0, lo, hi, hi0) => v < lo ? cl(10 * (v - lo0) / (lo - lo0)) : dn(v, hi, hi0);
+  const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const parts = [], fig = {}, add = (n, w, v) => parts.push([n, cl(v), w]);
+  const sink = Math.abs(+l.fpm), off = ok(l.rightM) ? Math.abs(l.rightM) : null, past = l.rwy && ok(l.pastMarkM) ? +l.pastMarkM : null;
+  if (ok(l.fpm)) add('Sink rate', 3, fig.fpm = dn(sink, 180, 700));
+  if (ok(l.g)) add('G at touchdown', 1, fig.g = dn(+l.g, 1.3, 2.2));
+  if (off != null) add('Centreline', 1.5, fig.off = dn(off, 1.5, 12));
+  if (past != null) add('Touchdown point', 1.5, fig.past = band(past, 0, 200, 600, 1100));
+  if (ok(l.pitch)) fig.pitch = band(+l.pitch, -1, 2, 7, 11);
+  if (ok(l.bank)) fig.bank = dn(Math.abs(l.bank), 1.5, 8);
+  if (ok(l.pitch) && ok(l.bank)) add('Pitch and bank', 1, Math.min(fig.pitch, fig.bank));
+  /* The approach, 500 ft to 50 ft: sink rate, steady speed, bank, the 3° path (as the height chart draws it) and the track. */
+  if (tr) {
+    const pre = tr.s.filter(r => Array.isArray(r) && r.length >= 7 && r[0] <= tr.td && r[0] > tr.td - 180), a = [];
+    let d = 0;
+    for (let i = pre.length - 1; i > 0; i--) { d += (pre[i][2] + pre[i - 1][2]) / 2 * 1.68781 * (pre[i][0] - pre[i - 1][0]);
+      const r = pre[i - 1]; if (r[3] > 500) break; if (r[3] >= 50) a.push([r, Math.abs(r[3] - d * Math.tan(3 * Math.PI / 180))]); }
+    if (a.length >= 5) {
+      const ias = a.map(([r]) => r[1]), v = [dn(Math.max(...a.map(([r]) => -r[4])), 1000, 1600), dn(Math.max(...ias) - Math.min(...ias), 10, 30),
+        dn(Math.max(...a.map(([r]) => Math.abs(r[6]) / 10)), 8, 25), dn(avg(a.map(([, e]) => e)), 40, 200)];
+      if (a.every(([r]) => ok(r[9]))) v.push(dn(Math.max(...a.map(([r]) => Math.abs(r[9]))), 20, 100));
+      add('Approach', 2, avg(v));
+    }
+  }
+  if (!parts.length) return null;
+  let total = parts.reduce((x, [, v, w]) => x + v * w, 0) / parts.reduce((x, p) => x + p[2], 0), why = '';
+  const cap = (v, t) => { if (v < total) { total = v; why = 'Capped: ' + t + '.'; } };
+  if (sink > 450) cap(Math.max(1, 10 - 8 * (sink - 450) / 450), 'a hard landing');
+  if (past != null && past < 0) cap(2, 'touched down before the threshold');
+  if (off != null && off > 12) cap(Math.max(1, 10 - 8 * (off - 12) / 10), 'close to the runway edge');
+  return {total: Math.round(total * 10) / 10, parts, why, fig};
+}
 /* Four stacked charts sharing one time axis (minutes to touchdown). Each series is [label, colour, index, scale]. */
 function anCharts(tr, l){
   const td = tr.td, all = tr.s.filter(r => Array.isArray(r) && r.length >= 7);
@@ -7407,15 +7475,22 @@ function anCharts(tr, l){
   if (s.length < 5) return '<p class="in-note">Too few samples to chart.</p>';
   const t0 = s[0][0], t1 = s[s.length - 1][0], X0 = 46; let W = 700, X1 = W - 8, H = 120;
   const x = t => X0 + (X1 - X0) * (t - t0) / Math.max(1, t1 - t0);
-  const chart = (title, series, zero, extra, sym) => {
+  /* The scale (Nic, 2026-12-22): each chart shows at least its usual range, so an ordinary approach doesn't fill it edge
+     to edge and look extreme. Beyond that, 8 % of room round the data, out to round figures. range: [low, high, rest],
+     rest: the low end is a floor (height above ground); sym: the same each side of 0. */
+  const chart = (title, series, range, extra, sym) => {
     const vals = []; series.forEach(([, , i, k]) => s.forEach(r => vals.push(r[i] * k)));
-    let lo = Math.min(...vals), hi = Math.max(...vals); if (zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
-    if (hi - lo < 1) { hi += 1; lo -= 1; } if (sym) { hi = Math.max(sym, Math.abs(lo), Math.abs(hi)); lo = -hi; } const pad = (hi - lo) * .08; lo -= pad; hi += pad;
+    let lo = Math.min(...vals), hi = Math.max(...vals); const room = (hi - lo) * .08;
+    lo = range[2] ? Math.min(range[0], lo) : Math.min(range[0], lo - room); hi = Math.max(range[1], hi + room);
+    if (sym) { hi = Math.max(-lo, hi); lo = -hi; }
+    const raw = (hi - lo) / 5, p10 = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(m => m * p10).find(m => m >= raw * .999);
+    lo = Math.floor(lo / step + .001) * step; hi = Math.ceil(hi / step - .001) * step;
+    const ticks = []; for (let v = lo; v <= hi + step / 2; v += step) ticks.push(v);
+    const pad = (hi - lo) * .04; lo -= pad; hi += pad;
     const y = v => 8 + (H - 22) * (hi - v) / (hi - lo);
-    const ticks = [lo + pad, (lo + hi) / 2, hi - pad];
     let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="an-ch" role="img" aria-label="' + esc(title) + '">';
     ticks.forEach(v => { g += '<line x1="' + X0 + '" x2="' + X1 + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" class="an-g"/><text x="' + (X0 - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" class="an-y">' + Math.round(v) + '</text>'; });
-    if (zero && lo < 0 && hi > 0) g += '<line x1="' + X0 + '" x2="' + X1 + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '" class="an-z"/>';
+    if (lo + pad < 0 && hi - pad > 0) g += '<line x1="' + X0 + '" x2="' + X1 + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '" class="an-z"/>';
     if (td >= t0 && td <= t1) g += '<line x1="' + x(td).toFixed(1) + '" x2="' + x(td).toFixed(1) + '" y1="4" y2="' + (H - 14) + '" class="an-td"/>';
     /* A small runway at each touchdown (Nic, 2026-12-18): it starts at TD and runs right along the chart's foot,
        threshold bars at its left end and a dashed centreline. Drawn under the traces. */
@@ -7456,14 +7531,14 @@ function anCharts(tr, l){
       const nx = (by - ay) / len, ny = -(bx - ax) / len, [px, py] = xy(at), off = +l.rightM || 0;
       s.forEach(r => { if (P(r)) { const [qx, qy] = xy(r); r[9] = Math.round(((qx - px) * nx + (qy - py) * ny + off) * 10) / 10; } else r[9] = 0; });
       const lr = (y, lo, hi) => '<text x="' + (X1 - 4) + '" y="' + (y(hi) + 14).toFixed(1) + '" class="an-x" style="text-anchor:end">RIGHT</text><text x="' + (X1 - 4) + '" y="' + (y(lo) - 12).toFixed(1) + '" class="an-x" style="text-anchor:end">LEFT</text>';
-      track = half(() => chart('Approach – lateral, m', [['Track', '#ef8f2a', 9, 1]], true, lr, 30));
+      track = half(() => chart('Approach – lateral, m', [['Track', '#ef8f2a', 9, 1]], [-100, 100], lr, true));
     }
   }
-  return chart('Speed, kt', [['IAS', '#5ad2f4', 1, 1], ['TAS', '#f2b705', 2, 1]]) +
-    chart('Vertical speed, fpm', [['VS', '#c07cf0', 4, 1]], true) +
-    chart('Attitude, °', [['Pitch', '#5ad2f4', 5, .1], ['Bank', '#ef8f2a', 6, .1]], true) +
+  return chart('Speed, kt', [['IAS', '#5ad2f4', 1, 1], ['TAS', '#f2b705', 2, 1]], [40, 180]) +
+    chart('Vertical speed, fpm', [['VS', '#c07cf0', 4, 1]], [-1500, 500]) +
+    chart('Attitude, °', [['Pitch', '#5ad2f4', 5, .1], ['Bank', '#ef8f2a', 6, .1]], [-20, 20]) +
     /* The approach pair at the foot (Nic, 2026-12-18). */
-    (track ? '<div class="an-pair">' + half(() => chart('Approach – vertical, ft', [['AGL', '#4fd18b', 3, 1]], true, glide)) + track + '</div>' : chart('Approach – vertical, ft', [['AGL', '#4fd18b', 3, 1]], true, glide)) +
+    (track ? '<div class="an-pair">' + half(() => chart('Approach – vertical, ft', [['AGL', '#4fd18b', 3, 1]], [0, 1000, true], glide)) + track + '</div>' : chart('Approach – vertical, ft', [['AGL', '#4fd18b', 3, 1]], [0, 1000, true], glide)) +
     '<p class="in-note">From ' + (from === appr ? 'the Approach checklist' : '3 minutes before touchdown') + ' to the end of the rollout. Minutes to touchdown (TD) along the bottom. The 3° path is worked from the TAS flown, in still air, ending at touchdown; THR marks it at 50 ft.' + (track ? ' The track is measured from the runway as rolled out on, right of it up.' : '') + '</p>';
 }
 
@@ -7575,10 +7650,23 @@ function clean(x){
    last Live or Apply that went through, from this tablet or the other one; kept across reloads. A change made in ActiveSky itself isn't seen. */
 let wxMode = (() => { try { return localStorage.getItem('efb-wxmode') || ''; } catch(_){ return ''; } })();
 const noteWx = did => { const d = String(did || ''); const m = /^weather: live/.test(d) ? 'live' : /^weather set:/.test(d) ? 'set' : ''; if (!m) return; wxMode = m; try { localStorage.setItem('efb-wxmode', m); } catch(_){} };
+/* Slew on or off (Nic, 2026-12-22): the bridge reads the board straight after sending the control, which can be before the
+   sim has acted, so the reply can still carry the old state and grey the pad until the next poll, 10 s on. What was sent
+   stands for up to 6 s while the board is asked again; if the sim still disagrees then, its word counts and the page says so. */
+let slewCmd = null;
+function slewFix(nb){
+  const m = /^slew (on|off)$/.exec(String(nb.did || ''));
+  if (m) { slewCmd = {on: m[1] === 'on', at: Date.now()}; [1000, 3000, 6500].forEach(ms => setTimeout(() => { if (slewCmd) poll(); }, ms)); }
+  if (!slewCmd) return nb;
+  if (!!nb.slew === slewCmd.on) { slewCmd = null; return nb; }
+  if (Date.now() - slewCmd.at < 6000) { nb.slew = slewCmd.on; return nb; }
+  last = {ok: false, at: Date.now(), line: 'Slew ' + (slewCmd.on ? 'on' : 'off') + ' was sent, but the sim still reports slew ' + (slewCmd.on ? 'off' : 'on') + '.'};
+  slewCmd = null; return nb;
+}
 function took(r, verb){
   if (r && r.ok && verb === 'weather' && r.result) noteWx(r.result.did);
   const nb = r && r.ok && NOT_BOARD.indexOf(verb) < 0 ? clean(r.result) : null;
-  if (nb) { board = nb; boardAt = Date.now(); posRetry(); }
+  if (nb) { board = slewFix(nb); boardAt = Date.now(); posRetry(); }
   if (verb !== 'instructor') last = {ok: !!(r && r.ok), at: Date.now(), line: r && r.ok ? (r.result && r.result.did ? cap(r.result.did) : 'Done.') : 'Not done: ' + ((r && r.error) || 'no answer')};
 }
 const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1) + '.';
@@ -7695,7 +7783,7 @@ pg.addEventListener('click', e => {
 window.addEventListener('efb-instructor', e => {
   const v = e.detail || {};
   const nb = v.ok && NOT_BOARD.indexOf(v.verb) < 0 ? clean(v.board) : null;
-  if (nb) { board = nb; boardAt = Date.now(); posRetry(); }
+  if (nb) { board = slewFix(nb); boardAt = Date.now(); posRetry(); }
   if (v.ok && v.verb === 'weather' && v.board) noteWx(v.board.did);
   if (v.verb && v.verb !== 'instructor' && NOT_BOARD.indexOf(v.verb) < 0) last = {ok: !!v.ok, at: v.at || Date.now(),
     line: (v.ok ? (v.board && v.board.did ? cap(v.board.did) : 'Done.') : 'Not done: ' + (v.error || 'refused'))};
@@ -7704,6 +7792,39 @@ window.addEventListener('efb-instructor', e => {
 /* Repaint when the page is shown, the link changes, or the tablet wakes. */
 new MutationObserver(() => { if (!pg.hidden) { paint(); poll(); } }).observe(pg, {attributes: true, attributeFilter: ['hidden']});
 document.addEventListener('visibilitychange', () => { if (shown()) poll(); });
+/* The simulated engine fire (Nic, 2026-12-22). The EFB shows the crew nothing and gives them no control: the warning is
+   FS02's, in the cockpit audio, and the lights, fire buttons and bottles are the panel's. This page only starts, arms and
+   clears a fire. Out of sight, the sim-key tablet carries word from FS01's bridge (cap 'firesim') to FS02's ('alarm'):
+   it asks for the warning every 4 s while a fire is unsilenced, and FS02 stops by itself 12 s after the last request.
+   Off the SIM page nothing else polls, so it asks FS01 every 4 s while a fire is armed or burning, every second while the
+   warning sounds (the fire button must quieten it promptly), once on waking and once when the link comes up. */
+let fireAsk = 0, fireUp = false, fireBusy = false, almSay = 'off', almSent = 0, almOk = true;
+function fireSay(){
+  if (!board || Date.now() - boardAt > 20000 || !Array.isArray(board.caps) || board.caps.indexOf('firesim') < 0 || !Array.isArray(board.fires)) return 'off';
+  const on = board.fires.filter(x => x && (x.f === 'fire1' || x.f === 'fire2'));
+  if (!on.some(x => !x.silenced)) return 'off';
+  const loud = on.filter(x => !x.silenced);
+  return loud.length > 1 ? 'both' : loud[0].f === 'fire1' ? 'left' : 'right';
+}
+function fireAlarm(){
+  const say = fireSay(), now = Date.now();
+  if (say === almSay && (say === 'off' || now - almSent < (almOk ? 4000 : 15000))) return;
+  almSay = say; almSent = now;
+  Promise.resolve(S.call('alarm', {say})).catch(() => null).then(r => { almOk = !!(r && r.ok); });
+}
+async function firePoll(){
+  if (busy || fireBusy || document.visibilityState === 'hidden' || !S.holds()) return;
+  fireBusy = true; fireAsk = Date.now();
+  let r; try { r = await S.call('instructor', {}); } catch(e){}
+  fireBusy = false;
+  if (r && r.ok) { took(r, 'instructor'); if (shown()) paint(); fireAlarm(); }
+}
+setInterval(() => {
+  const up = S.holds();
+  if (up && (!fireUp || (board && Date.now() - fireAsk > (almSay !== 'off' ? 900 : 4000) && board.failed.concat(board.armed).some(f => /^fire/.test(f.f))))) firePoll();
+  fireUp = up; if (up) fireAlarm();
+}, 1000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'hidden') firePoll(); });
 window.efbInstructor = { paint, poll, board: () => board };
 paint();
 } catch(e){ try { console.warn('instructor page disabled:', e); } catch(_){} }
@@ -8206,7 +8327,7 @@ window.efbBlocks = { el, times: () => Object.assign({}, st.t), paint };
    Design: Video/Build-Plan.md §V3 (SimVideo repo) and
    Reference/EFB-Internals.md §"The slate".
 
-   A full-screen camera slate, opened from the cog: a large UTC clock to
+   A full-screen camera slate, opened from the VIDEO page: a large UTC clock to
    the tenth of a second, the flight (callsign and route) and, on each
    tap, a 1 kHz 300 ms beep with a 200 ms white flash. Shown to every
    camera at the start and end of a flight, so each camera and audio file
@@ -8325,8 +8446,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); mark(); }
 });
 document.addEventListener('click', e => {
-  if (!e.target.closest('[data-slate]')) return;
-  if (window.efbShell && window.efbShell.more) window.efbShell.more();   // close the cog menu
+  if (!e.target.closest('[data-slate]')) return;                         // on the VIDEO page since 2026-12-22 (Nic), was in the cog
   open();
 });
 window.efbSlate = { open, close, mark, taps: () => taps.slice(), spec: {hz: TONE_HZ, ms: TONE_S * 1000, flash_ms: FLASH_MS} };
@@ -8524,8 +8644,7 @@ window.efbSimChecks = { tick, cond: COND, vetoed: () => Array.from(vetoed) };
                 steps included), or a SimBrief plan loaded on this tablet,
                 whichever comes first.
      END        the Shutdown checklist completed on this tablet.
-     START/STOP in the cog, under Slate: a shorter recording, or ending one
-                by hand. STOP asks first.
+     By hand    the VIDEO tab's START and STOP (the cog's went 2026-12-22).
      SLATE      each tap goes in as a 'slate' mark.
 
    - Only what is pressed on THIS tablet is sent: a tick from the other
@@ -8534,11 +8653,10 @@ window.efbSimChecks = { tick, cond: COND, vetoed: () => Array.from(vetoed) };
      and changes nothing.
    - Sent by efbSim.call: direct from the tablet holding the sim key, or
      through it from the other one (fill() in simLink rebuilds the
-     arguments). No key and no linked operating tablet: nothing is sent,
-     and the cog shows no START/STOP. The page works exactly as before.
+     arguments). No key and no linked operating tablet: nothing is sent.
    - The operating tablet asks the bridge for the log's state every 30 s
      while the page is shown, and puts it in the room as SIM|rec, so both
-     cogs show REC with a red dot on the cog.
+     tablets show a red dot on the VIDEO tab.
    - Not a PHASES row, so no c:/ev:.
 ================================================================ */
 (function flightBounds(){
@@ -8563,8 +8681,7 @@ const phase = el => +String(el.dataset.ref || '').split('.')[0];
 const complete = card => { const it = card.querySelectorAll('.item'); return it.length > 0 && Array.from(it).every(e => e.classList.contains('done')); };
 
 /* The log's state: from the bridge on the operating tablet, from the room (SIM|rec) on the other. */
-let rec = null, line = '', lineAt = 0, busy = false;
-const said = () => Date.now() - lineAt < 30000 ? line : '';
+let rec = null, line = '';                    // line: the last start or end's answer, for the link test
 const can = () => S.holds() || (S.linked() && !!S.op());
 function take(st){
   if (!st || typeof st !== 'object') return;
@@ -8586,7 +8703,7 @@ async function send(verb, args, what){
   if (!can()) return null;
   const r = await S.call(verb, args);
   if (r && r.ok && r.result && r.result.status) take(r.result.status);
-  if (verb === 'flight') { lineAt = Date.now(); line = what + ': ' + (r && r.ok ? (r.result && r.result.did) || 'done' : (r && r.error) || 'no answer'); paint(); }
+  if (verb === 'flight') { line = what + ': ' + (r && r.ok ? (r.result && r.result.did) || 'done' : (r && r.error) || 'no answer'); }
   return r;
 }
 const start = (trigger, what) => send('flight', {op: 'start', trigger}, what);
@@ -8633,44 +8750,16 @@ async function poll(){
 setInterval(poll, 30000);
 setTimeout(poll, 3000);
 
-/* ---- START/STOP in the cog, under Slate ---- */
+/* A red dot on the VIDEO tab while recording. The cog's START/STOP went on 2026-12-22 (Nic): the VIDEO tab sends the same. */
 const css = document.createElement('style');
 css.textContent = `
-  .sh-menu button.cogp.rec-b{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
-  .sh-menu button.cogp.rec-b small{font:600 12px system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink-faint)}
-  .sh-menu button.cogp.rec-b[hidden]{display:none}
-  .sh-menu button.cogp.rec-b.on{color:#e5484d}
-  .sh-menu button.cogp.rec-b[disabled]{opacity:.5}
-  body.efb-rec .pg-tab.cog{position:relative}
-  body.efb-rec .pg-tab.cog:not(.doc)::after{content:'';position:absolute;top:7px;right:9px;width:9px;height:9px;border-radius:50%;background:#e5484d}
+  body.efb-rec .pg-tab[data-pg="VIDEO"]{position:relative}
+  body.efb-rec .pg-tab[data-pg="VIDEO"]::after{content:'';position:absolute;top:5px;right:7px;width:9px;height:9px;border-radius:50%;background:#e5484d}
 `;
 document.head.appendChild(css);
-const b = document.createElement('button');
-b.type = 'button'; b.className = 'cogp rec-b'; b.hidden = true;
-const slateItem = document.querySelector('.sh-menu [data-slate]');
-if (slateItem) slateItem.after(b);
-function paint(){
-  const on = !!(rec && rec.on);
-  document.body.classList.toggle('efb-rec', on);
-  b.hidden = !slateItem || !can();
-  if (b.hidden) return;
-  b.classList.toggle('on', on);
-  b.disabled = busy;
-  const sub = on ? 'Recording since ' + zt(rec.since) + (rec.efb ? '' : ' · ends by itself') + (rec.video ? ' · OBS ' + rec.video : '')
-    : 'Starts the flight log, and OBS if it is set up';
-  b.innerHTML = (on ? '&#9632; Stop recording' : '&#9679; Start recording') + '<small>' + esc(said() || sub) + '</small>';
-  b.title = on && rec.by ? 'Started: ' + rec.by : '';
-}
-b.addEventListener('click', async () => {
-  if (busy) return;
-  const on = !!(rec && rec.on);
-  if (on) { let yes = true; try { yes = window.confirm('Stop recording this flight' + (rec.flight ? ' (' + rec.flight + ')' : '') + '?'); } catch(_){} if (!yes) return; }
-  busy = true; line = ''; paint();
-  try { await (on ? end('button', 'STOP') : start('button', 'START')); } finally { busy = false; paint(); }
-});
-setInterval(paint, 5000);
+function paint(){ document.body.classList.toggle('efb-rec', !!(rec && rec.on)); }
 paint();
-window.efbFlight = { state: () => rec && Object.assign({}, rec), start, end, poll, prep: PREP, shutdown: SHUT };
+window.efbFlight = { state: () => rec && Object.assign({}, rec), said: () => line, start, end, poll, prep: PREP, shutdown: SHUT };
 } catch(e){ try { console.warn('flight boundaries disabled:', e); } catch(_){} }
 })();
 /* ================================================================
@@ -9903,7 +9992,9 @@ if (L) L.on(m => { if (m.t === 'pad' && m.k && typeof m.k === 'object' && '~ckvi
 function ckvHtml(){
   return '<div class="st-row vd-ckv"><span class="st-k">Show on video:</span><div class="st-seg">' +
     [['full', 'Full EFB'], ['list', 'Checklist only']].map(([k, l]) => '<button type="button" data-ckv="' + k + '" aria-pressed="' + (ckv === k) + '">' + l + '</button>').join('') +
-    '</div></div>';
+    '</div></div>' +
+    '<div class="st-row vd-slt"><span class="st-k">Camera sync:</span><button type="button" data-slate="1">Slate</button>' +
+    '<span class="vd-hint">Flash and beep, to line up a camera started by hand</span></div>';
 }
 /* The REC banner (Nic, 2026-12-17): the first thing on the page says whether OBS is recording. */
 const hms = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 3600) + ':' + two(Math.floor(s / 60) % 60) + ':' + two(s % 60); };
