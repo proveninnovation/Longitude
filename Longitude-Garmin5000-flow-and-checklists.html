@@ -1114,7 +1114,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v149</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v150</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -6364,6 +6364,13 @@ function fill(verb, a, by){
   /* V22: ARM names this room, so RigBridge points the office PC's checklist view (an OBS browser source) at it */
   if (a.op === 'arm') return Object.assign(L.room && /^[A-Z0-9][A-Z0-9-]{1,23}$/.test(L.room() || '') ? {op: 'arm', room: L.room()} : {op: 'arm'}, from);
   if (a.op === 'disarm') return Object.assign({op: a.op}, from);
+  /* RigBridge 0.37: which recordings a flight uses; flight_id names the one PRODUCE is waiting on */
+  if (a.op === 'sources') {
+    const use = {};
+    Object.entries(a.use && typeof a.use === 'object' ? a.use : {}).slice(0, 8).forEach(([k, v]) => {
+      if (/^[a-z][a-z0-9_.]{0,39}$/.test(k) && (v === true || v === false || v === null)) use[k] = v; });
+    return Object.keys(use).length ? Object.assign({op: 'sources', use}, typeof a.flight_id === 'string' && FID.test(a.flight_id) ? {flight_id: a.flight_id} : {}, from) : null;
+  }
   if (a.op === 'produce') return Object.assign(typeof a.flight_id === 'string' && FID.test(a.flight_id) ? {op: 'produce', flight_id: a.flight_id} : {op: 'produce'}, from);
   return null;
 }
@@ -9399,6 +9406,7 @@ const POS = ['FL', 'FR', 'RL', 'RR'];
 const LSTATES = ['green', 'amber', 'red', 'unknown'];
 const VSTATES = ['idle', 'arming', 'armed', 'starting', 'recording', 'stopped', 'producing'];
 const PSTATES = ['requested', 'copying', 'preparing', 'ready', 'failed'];
+const SEXPECT = ['always', 'ask', 'off'], yes3 = x => x === true ? true : x === false ? false : null;
 const SKINDS = ['obs', 'network', 'fs02', 'manual'], RSTATES = ['recording', 'starting', 'not'];
 const can = () => S.holds() || (S.linked() && !!S.op());
 /* #181: the tab shows on any linked tablet (or one with the key), so a tablet that can't reach FS01 can say why. */
@@ -9433,6 +9441,7 @@ function cleanVideo(v){
   if (Array.isArray(v.sources)) v.sources.slice(0, 16).forEach(x => {
     if (x && typeof x === 'object' && typeof x.id === 'string' && SKINDS.includes(x.kind))
       o.sources.push({id: str(x.id, 40), name: str(x.name, 24) || str(x.id, 40), kind: x.kind, where: str(x.where, 120), reminder: str(x.reminder, 120),
+        expect: SEXPECT.includes(x.expect) ? x.expect : '', use: yes3(x.use), wanted: yes3(x.wanted), hint: str(x.hint, 120), late: x.late === true,
         tracks: Array.isArray(x.tracks) ? x.tracks.filter(t => typeof t === 'string' && /^[1-8]$/.test(t)).slice(0, 8) : []});
   });
   if (Array.isArray(v.recording)) o.recording = v.recording.slice(0, 16).filter(x => x && typeof x === 'object' && typeof x.id === 'string')
@@ -9444,7 +9453,10 @@ function cleanVideo(v){
   const p = v.produce;
   if (p && typeof p === 'object') o.produce = {flight_id: str(p.flight_id, 80), state: PSTATES.includes(p.state) ? p.state : 'requested',
     detail: str(p.detail, 300), desk_url: /^https?:\/\/[^\s"<>]{1,200}$/.test(str(p.desk_url, 210)) ? p.desk_url : '',
-    busy_with: str(p.busy_with, 80)};
+    busy_with: str(p.busy_with, 80),
+    waiting: Array.isArray(p.waiting) ? p.waiting.slice(0, 16).filter(w => w && typeof w === 'object' && /^[a-z][a-z0-9_.]{0,39}$/.test(w.id))
+      .map(w => ({id: w.id, name: str(w.name, 24) || w.id, hint: str(w.hint, 120), ask: w.ask === true})) : []};
+  o.sources_for = str(v.sources_for, 80);
   o.preflight = cleanPre(v.preflight);
   return o;
 }
@@ -9599,7 +9611,7 @@ async function tapCam(pos){
    key acts, on every status it reads; FS02's bridge answers 'already recording' or 'not recording' to a
    repeat, and stops only a recording it started. An FS01 bridge restart (idle mid-flight) never stops it.
    ARM also reads it, for the FS02 audio light. With no FS02 bridge offering the verbs, nothing happens. */
-let recDone = '', recBusy = false, recNext = 0, recLight = null, recNote = null, recArmed = '', recStat = null, recStatAt = 0, recAsked = 0, fsRoom = null;
+let recDone = '', recBusy = false, recNext = 0, recLight = null, recNote = null, recArmed = '', recStat = null, recStatAt = 0, recAsked = 0, fsRoom = null, recSeen = null;   // recSeen (#212): {flight, at} when FS02 last said it was recording
 const recBridge = () => (S.bridges ? S.bridges() : []).find(b => Array.isArray(b.verbs) && b.verbs.includes('recorder-start')) || null;
 const recBad = () => !!(recLight && recLight.state === 'red');
 function cleanLight(l){ return l && typeof l === 'object' ? {id: 'rec', state: LSTATES.includes(l.state) ? l.state : 'unknown', detail: str(l.detail, 200)} : null; }
@@ -9642,6 +9654,7 @@ async function recPoll(){
   let r = null;
   try { r = await S.call('recorder', {}); } catch(e){ r = null; }
   recStat = r && r.ok && r.result ? cleanStat(r.result) : {recording: null, tracks: [], why: 'FS02 did not answer: ' + str(r && r.error, 160)};
+  if (recStat && recStat.recording === true) recSeen = {flight: video.flight, at: Date.now()};
   share(); paint();
 }
 function cleanStat(x){
@@ -9652,12 +9665,13 @@ function cleanStat(x){
 }
 function cleanFs(f){
   if (!f || typeof f !== 'object') return null;
-  return {bridge: f.bridge === true, light: cleanLight(f.light), stat: cleanStat(f.stat), asked: +f.asked || 0};
+  return {bridge: f.bridge === true, light: cleanLight(f.light), stat: cleanStat(f.stat), asked: +f.asked || 0,
+    seen: f.seen && typeof f.seen === 'object' && +f.seen.at ? {flight: str(f.seen.flight, 80), at: +f.seen.at} : null};
 }
 /* FS02 as this tablet knows it: its own reads on the operating tablet, the room's copy on the other. */
 function fs02(){
   if (!S.holds()) return fsRoom;
-  return {bridge: !!recBridge(), light: recLight, stat: recStat, asked: recAsked};
+  return {bridge: !!recBridge(), light: recLight, stat: recStat, asked: recAsked, seen: recSeen};
 }
 window.addEventListener('efb-flight', () => { if (video && video.state === 'arming') { recLight = null; recStat = null; } recFollow(); recCheck(); recPoll(); });
 
@@ -9742,6 +9756,23 @@ css.textContent = `
   .vd-pf dt{color:var(--ink-faint);font-weight:700}
   .vd-pf dd{margin:0;color:var(--ink)}
   .vd-un{color:var(--ink-faint);font-style:italic}
+  .vd-use{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+  .vd-uh{font-weight:700;font-size:14px;color:var(--ink-faint);display:flex;gap:8px;align-items:baseline}
+  .vd-uh small{font-weight:500;font-size:12px}
+  .vd-ur{display:flex;align-items:center;gap:12px;padding:8px 0;min-height:48px}
+  .vd-ur .n{flex:1;min-width:0;font-size:15px;color:var(--ink)} .vd-ur .n small{display:block;font-size:12.5px;color:var(--ink-faint);line-height:1.4}
+  .vd-ur.ask{scroll-margin:130px 0 20px;border:2px solid var(--vd-amb);border-radius:10px;padding:8px 12px;margin:8px 0} .vd-ur.ask .n small{color:var(--vd-amb)}
+  .vd-ur.ask .st-seg button{color:var(--ink)} .vd-ur.ask .st-seg button+button{border-left:1px solid var(--line)}
+  .vd-ur .st-seg{flex:0 0 auto} .vd-ur .st-seg button{min-height:44px}
+  .vd-sr{display:flex;align-items:flex-start;gap:12px;padding:6px 0} .vd-sr:last-child{padding-bottom:12px}
+  .vd-sr .l{flex:0 0 108px;font-size:14px;color:var(--ink-faint);line-height:44px} .vd-sr .c{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:8px;min-height:44px;align-items:center}
+  .vd-sb{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid;background:transparent;font:700 14px system-ui,sans-serif;touch-action:manipulation}
+  .vd-sb b{margin-left:8px;font-weight:800;letter-spacing:.06em}
+  .vd-sb.on{border-color:var(--vd-grn);color:var(--vd-grn)} .vd-sb.no{border-color:var(--vd-red);color:var(--vd-red)}
+  .vd-sb.on.ask{background:var(--vd-red);border-color:var(--vd-red);color:#fff} .vd-sb.no.ask{background:var(--vd-grn);border-color:var(--vd-grn);color:#03140a}
+  .vd-go{min-height:44px;padding:0 16px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--ink);
+    font:700 13.5px system-ui,sans-serif;touch-action:manipulation}
+  .vd-wt{margin-top:10px;border-top:1px solid var(--line)}
   .vd-bad{color:var(--vd-red)}
   .vd-o{display:inline-block;padding:1px 9px;margin:0 6px 0 0;border-radius:999px;border:1px solid var(--line);color:var(--ink-faint)}
   .vd-o.on{border-color:var(--vd-grn);color:var(--vd-grn)} .vd-o.off{text-decoration:line-through}
@@ -9791,6 +9822,10 @@ css.textContent = `
   .vd-ask button,.vd-alarm button{min-height:36px;padding:0 14px;border-radius:8px;border:2px solid currentColor;background:transparent;color:inherit;
     font:800 13px system-ui,sans-serif;letter-spacing:.08em;touch-action:manipulation}
   .vd-ask button.y{border-color:var(--vd-amb);color:var(--vd-amb)}
+  .vd-flash{animation:vdflash .6s steps(2,jump-none) 3}
+  .vd-b.vd-flash{animation-name:vdflashb} .vd-b.vd-flash small{color:inherit}
+  @keyframes vdflash{0%{border-color:var(--vd-red);box-shadow:0 0 0 3px var(--vd-red)} 100%{}}
+  @keyframes vdflashb{0%{border-color:var(--vd-red);background:var(--vd-red);color:#fff} 100%{}}
   @keyframes vdblink{50%{opacity:.25}}
   @media (prefers-reduced-motion: reduce){.vd-live .dot,.vd-alarm .dot,.vd-rec.drop .dot{animation:none}}
 `;
@@ -9856,7 +9891,7 @@ function runButtons(){
   if (flightOpen()) third = '<button type="button" class="vd-b stop' + (asking() ? ' ask' : '') + '" data-vd="stop"' + dis + '>' +
     (asking() ? 'TAP AGAIN<small>to stop the flight</small>' : 'STOP<small>' + sub('STOP', 'ends the flight') + '</small>') + '</button>';
   else if (st === 'producing') third = '<button type="button" class="vd-b produce" disabled>PRODUCING<small>on the office PC</small></button>';
-  else third = '<button type="button" class="vd-b produce" data-vd="produce"' + dis + '>PRODUCE<small>' + sub('PRODUCE', 'the last flight') + '</small></button>';
+  else third = '<button type="button" class="vd-b produce' + flash() + '" data-vd="produce"' + dis + '>PRODUCE<small>' + sub('PRODUCE', 'the last flight') + '</small></button>';
   return '<div class="vd-btns">' + arm + start + third + '</div>';
 }
 /* ---- #181: the board's rows. 'arm': ARM's lights (FS01's, FS02's tracks, the reminders). 'rec': each source while
@@ -9868,11 +9903,15 @@ const ticked = id => !!(ticks[tickKey()] && ticks[tickKey()][id]);
 function fsRows(mode){
   const f = fs02(), out = [];
   if (!video) return out;
-  video.sources.filter(x => x.kind === 'fs02').forEach(x => {
+  /* #212: FS02 was heard recording this flight and now can't be reached. Its recorder runs on its own, so that is a
+     lost link, not a lost recording: amber, and never the red alarm. Only FS02 itself saying it stopped is red. */
+  const lost = mode === 'rec' && f && f.seen && f.seen.flight === video.flight && (!f.bridge || (f.stat && f.stat.recording === null));
+  video.sources.filter(x => x.kind === 'fs02' && x.wanted !== false).forEach(x => {
     const r = {id: x.id, name: x.name, kind: 'fs02'};
     const heard = f && f.stat ? f.stat.tracks.filter(t => x.tracks.includes(t.track) && t.db != null).map(t => t.db) : [];
     const db = heard.length ? ' (' + Math.max.apply(null, heard) + ' dB)' : '';
     if (!f) Object.assign(r, mode === 'arm' ? {state: 'unknown', detail: 'FS02 is read by the tablet that operates the sim'} : {state: 'starting', detail: 'waiting for the operating tablet to read FS02'});
+    else if (lost) Object.assign(r, {state: 'lost', detail: 'can&rsquo;t reach FS02 to check. It was recording at ' + esc(zt(new Date(f.seen.at).toISOString())) + ', and carries on by itself'});
     else if (!f.bridge) Object.assign(r, {state: mode === 'arm' ? 'red' : 'not', detail: 'FS02&rsquo;s RigBridge isn&rsquo;t connected, so its recorder can&rsquo;t start'});
     else if (mode === 'arm') {
       if (f.light && f.light.state === 'red') Object.assign(r, {state: 'red', detail: esc(f.light.detail)});
@@ -9895,7 +9934,8 @@ const unnamed = (d, name) => name && d.indexOf(name + ': ') === 0 ? d.slice(name
 function boardRows(mode){
   if (!video) return [];
   if (mode === 'arm') {
-    const ls = video.lights.map(l => l.kind === 'manual'
+    const no = video.sources.filter(x => x.wanted === false).map(x => x.id);      // said "not this flight" since ARM
+    const ls = video.lights.filter(l => !no.includes(l.id)).map(l => l.kind === 'manual'
       ? {id: l.id, name: lightName(l.id, l.name), kind: 'manual', state: ticked(l.id) ? 'green' : 'unknown', detail: ticked(l.id) ? 'ticked: it&rsquo;s recording' : esc(l.detail)}
       : {id: l.id, name: lightName(l.id, l.name), state: l.state, detail: esc(unnamed(l.detail, lightName(l.id, l.name)))});
     if (!video.has_sources) return recLight ? ls.concat([{id: 'rec', name: 'FS02 audio', state: recLight.state, detail: esc(recLight.detail)}]) : ls;
@@ -9904,10 +9944,10 @@ function boardRows(mode){
   /* while recording: a bridge from before 0.33 has no board, so OBS's state stands for it */
   const rows = video.recording ? video.recording.map(x => ({id: x.id, name: x.name, state: x.state, detail: esc(x.detail)}))
     : [{id: 'obs', name: 'OBS', state: video.state === 'recording' ? 'recording' : 'starting', detail: video.state === 'recording' ? 'recording' : 'waiting for OBS'}];
-  return rows.concat(fsRows('rec'), video.sources.filter(x => x.kind === 'manual').map(x => ({id: x.id, name: x.name, kind: 'manual',
+  return rows.concat(fsRows('rec'), video.sources.filter(x => x.kind === 'manual' && x.wanted !== false).map(x => ({id: x.id, name: x.name, kind: 'manual',
     state: ticked(x.id) ? 'recording' : 'manual', detail: ticked(x.id) ? 'ticked: it&rsquo;s recording' : esc(x.reminder || 'start it by hand') + ', then tick it'})));
 }
-const RCLASS = {recording: 'green', starting: 'amber', not: 'red', manual: 'amber', green: 'green', amber: 'amber', red: 'red', unknown: 'unknown'};
+const RCLASS = {lost: 'amber', recording: 'green', starting: 'amber', not: 'red', manual: 'amber', green: 'green', amber: 'amber', red: 'red', unknown: 'unknown'};
 const dropped = () => video && ['starting', 'recording'].includes(video.state) ? boardRows('rec').filter(r => r.state === 'not') : [];
 function chips(rows, attr){
   return '<div class="vd-lights">' + rows.map(l => '<span class="vd-li ' + RCLASS[l.state] + (l.kind === 'manual' ? ' tick' : '') + '" ' + attr + '="' + esc(l.id) + '"' +
@@ -9921,9 +9961,11 @@ function srcNote(){
 function lightsHtml(){
   const st = video ? video.state : 'idle';
   if (st === 'starting' || st === 'recording') {
-    const rows = boardRows('rec'), bad = rows.filter(r => r.state !== 'recording');
+    const rows = boardRows('rec'), bad = rows.filter(r => r.state !== 'recording' && r.state !== 'lost');
+    const lost = rows.filter(r => r.state === 'lost');                    // one FS02, so one line for all its tracks
+    if (lost.length) bad.unshift({name: lost.map(r => r.name).join(', '), state: 'lost', detail: lost[0].detail});
     return chips(rows, 'data-rec') + (bad.length ? '<ul class="vd-why">' + bad.map(l => '<li class="' + RCLASS[l.state] + '"><b>' + esc(l.name) + '</b> ' +
-      (l.state === 'not' ? 'NOT RECORDING: ' : '') + l.detail + '</li>').join('') + '</ul>' : '') + srcNote();
+      (l.state === 'not' ? 'NOT RECORDING: ' : l.state === 'lost' ? 'LINK LOST: ' : '') + l.detail + '</li>').join('') + '</ul>' : '') + srcNote();
   }
   if (!video || !video.lights.length) {
     const lapse = video && video.lapsed_utc && st === 'idle' ? '<b>ARM lapsed at ' + esc(zt(video.lapsed_utc)) + '</b> (30 min with no START). START still records everything; ARM again to see the lights. ' : '';
@@ -9952,9 +9994,9 @@ function produceHtml(){
     else if (/answered 404/.test(p.detail) || /no finished/i.test(p.detail)) { bad = true; d = 'The office PC has no finished flight with video yet.'; }
     else { bad = true; d = 'Not produced: ' + esc(p.detail || 'the office PC gave no reason'); }
   } else if (p.state === 'ready') d = 'The Review Desk is open on the office PC' + (p.desk_url ? ': <a href="' + esc(p.desk_url) + '" target="_blank" rel="noopener noreferrer">' + esc(p.desk_url) + '</a>' : '.');
-  else d = esc(p.detail || '');
+  else d = p.waiting.length ? 'Everything else is under way. It waits up to 2 hours, then cuts without.' : esc(p.detail || '');
   return '<div class="vd-prod" data-produce="' + esc(p.state) + '"><div class="vd-steps">' + (failed ? '<span class="now">' + (/^no video/i.test(p.detail) ? 'No video' : p.busy_with ? 'Busy' : 'Failed') + '</span>' : steps) +
-    '<em>&nbsp;·&nbsp;' + esc(p.flight_id) + '</em></div>' + (d ? '<p class="vd-pd' + (bad ? ' bad' : '') + '">' + d + '</p>' : '') + '</div>';
+    '<em>&nbsp;·&nbsp;' + esc(p.flight_id) + '</em></div>' + (p.waiting.length && p.state !== 'ready' && !failed ? waitHtml(p.waiting) : '') + (d ? '<p class="vd-pd' + (bad ? ' bad' : '') + '">' + d + '</p>' : '') + '</div>';
 }
 function gridHtml(){
   const live = !!(talk && talk.live), lp = live ? posOf(talk.camera) : '';
@@ -10011,6 +10053,46 @@ function recHtml(){
   const why = {armed: 'armed, press START', arming: 'ARM is checking', stopped: 'the flight has stopped', producing: 'producing the last flight'}[st] || 'press START (ARM first to see the lights)';
   return '<div class="vd-rec off" role="status"><span class="dot"></span><b>NOT RECORDING</b><span class="tx">' + why + '</span></div>';
 }
+/* ---- which recordings this flight uses (RigBridge 0.37; SimRig Reference/Expected-Recordings.md) ----
+   Drawn from RigBridge's one list, so a new camera there is a new button here and nothing else. An 'ask' source
+   asks until it's answered, then joins one of the two rows: Using it (green), Not this flight (red). A tap on a
+   button there asks REMOVE? or ADD?, and a second tap within 4 s moves it to the other row (Neil, 2026-12-22). */
+let srcAsk = '', srcAskAt = 0;
+const srcAsking = id => srcAsk === id && Date.now() - srcAskAt < 4000;
+const askable = () => video ? video.sources.filter(x => x.expect) : [];
+const useBtns = (id, w, yes, no) => '<div class="st-seg">' + [[true, yes], [false, no]].map(([v, l]) =>
+  '<button type="button" data-use="' + esc(id) + '" data-v="' + v + '" aria-pressed="' + (w === v) + '">' + l + '</button>').join('') + '</div>';
+/* PRODUCE waits for every 'ask' to be answered (Neil, 2026-12-22): pressed early, it flashes red with the questions,
+   and nothing is sent. Only for the flight the questions are about: with the next one armed they are the next one's,
+   and PRODUCE's own panel asks about the last. */
+const FLASH_MS = 1800;
+let gateAt = 0;
+const unanswered = () => video && video.flight ? askable().filter(x => x.wanted === null) : [];
+/* a repaint mid-flash carries on from where it was, so the button and the questions stay in step */
+const flash = () => { const t = Date.now() - gateAt; return t < FLASH_MS ? ' vd-flash" style="animation-delay:-' + t + 'ms' : ''; };
+function gateProduce(){
+  const u = unanswered(); if (!u.length) return false;
+  gateAt = Date.now(); line = {ok: false, at: gateAt, gate: true, text: 'Before PRODUCE, answer: ' + u.map(x => x.name).join(', ')};
+  paint(); setTimeout(paint, FLASH_MS + 20);
+  const q = pg.querySelector('.vd-use .vd-ur.ask'); if (q) q.scrollIntoView({block: 'nearest'});      // at once: a glide would use up the flash
+  return true;
+}
+const useChip = x => '<button type="button" class="vd-sb ' + (x.wanted ? 'on' : 'no') + (srcAsking(x.id) ? ' ask' : '') + '" data-move="' + esc(x.id) + '">' +
+  esc(x.name) + (srcAsking(x.id) ? '<b>' + (x.wanted ? 'REMOVE?' : 'ADD?') + '</b>' : '') + '</button>';
+function useHtml(){
+  const all = askable(); if (!all.length || (video.state === 'producing' && video.produce && video.produce.waiting.length)) return '';   // PRODUCE's own panel is asking
+  const row = (label, w) => '<div class="vd-sr" data-row="' + (w ? 'on' : 'no') + '"><span class="l">' + label + '</span><span class="c">' +
+    (all.filter(x => x.wanted === w).map(useChip).join('') || '<span class="vd-un">none</span>') + '</span></div>';
+  return '<div class="vd-use"><div class="vd-uh">Recordings' + (video.flight ? '<small>' + esc(video.flight) + '</small>' : '<small>next flight</small>') + '</div>' +
+    all.filter(x => x.wanted === null).map(x => '<div class="vd-ur ask' + flash() + '"><span class="n"><b>' + esc(x.name) + '</b><small>Are you using it this flight?</small></span>' +
+      useBtns(x.id, null, 'Using it', 'Not this flight') + '</div>').join('') +
+    row('Using it:', true) + row('Not this flight:', false) + '</div>';
+}
+function waitHtml(w){
+  return '<div class="vd-wt">' + w.map(x => '<div class="vd-ur' + (x.ask ? ' ask' : '') + '"><span class="n"><b>' + (x.ask ? '' : 'Waiting for ') + esc(x.name) + '</b><small>' +
+    (x.ask ? 'Was it used on this flight?' : esc(x.hint || 'it carries on when the file arrives')) + '</small></span>' +
+    (x.ask ? useBtns(x.id, null, 'Yes, wait for it', 'No') : '<button type="button" class="vd-go" data-use="' + esc(x.id) + '" data-v="false">Go without it</button>') + '</div>').join('') + '</div>';
+}
 function preHtml(){
   /* every row shows, "not set" until SimVideo's form fills it (Nic, 2026-12-17) */
   const f = (video && video.preflight) || cleanPre({});
@@ -10026,7 +10108,7 @@ function preHtml(){
     ['VATSIM', yn(f.vatsim, 'online ATC', 'offline')],
     ['SimBrief', yn(f.simbrief, 'plan', 'no plan')]];
   return h + '<dl class="vd-pf">' + rows.map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('') + '</dl>' +
-    (f.set_utc ? '<p class="vd-hint">Set ' + esc(zt(f.set_utc)) + '</p>' : '') + ckvHtml() + '</section>';
+    (f.set_utc ? '<p class="vd-hint">Set ' + esc(zt(f.set_utc)) + '</p>' : '') + useHtml() + ckvHtml() + '</section>';
 }
 function paint(){
   const on = can();
@@ -10062,16 +10144,31 @@ function paint(){
     '<section class="vd-sec vd-talk"><div class="vd-h">Talk to camera<span class="sp"></span><button type="button" class="vd-intro" aria-pressed="' + (intro || (ti && talk.intro)) + '"' +
       (ti ? ' disabled' : '') + '>INTRO</button></div>' + gridHtml() + talkNote() + '</section>';
 }
+function setUse(id, v, flight){                       // flight: the one PRODUCE is waiting on, which may not be the open one
+  const x = video && video.sources.find(q => q.id === id); if (!x) return;
+  send(Object.assign({op: 'sources', use: {[id]: v}}, flight ? {flight_id: flight} : {}), x.name);
+}
 pg.addEventListener('click', e => {
   const cv = e.target.closest('[data-ckv]');
   if (cv) { ckv = cv.dataset.ckv; if (L) L.send({t: 'pad', k: {'~ckview': ckv}}); paint(); return; }
+  const mv = e.target.closest('[data-move]');
+  if (mv) {
+    const id = mv.dataset.move, x = video && video.sources.find(q => q.id === id); if (!x) return;
+    if (!srcAsking(id)) { srcAsk = id; srcAskAt = Date.now(); paint(); setTimeout(paint, 4100); return; }
+    if (busy) return;                                   // the last press is still on its way: this one keeps asking
+    srcAsk = '';
+    const to = !x.wanted;                               // back where its preset puts it: no override left behind
+    setUse(id, (x.expect === 'always' && to) || (x.expect === 'off' && !to) ? null : to); return;
+  }
+  const us = e.target.closest('[data-use]');
+  if (us) { setUse(us.dataset.use, us.dataset.v === 'true', us.closest('.vd-wt') ? video.produce && video.produce.flight_id : ''); return; }
   const b = e.target.closest('[data-vd]');
   if (b && !b.disabled) {
     const k = b.dataset.vd;
     if (k === 'arm') send({op: 'arm'}, 'ARM');
     else if (k === 'disarm') send({op: 'disarm'}, 'DISARM');
     else if (k === 'start') { askNo = true; send({op: 'start', trigger: 'button'}, 'START'); }
-    else if (k === 'produce') send({op: 'produce'}, 'PRODUCE');
+    else if (k === 'produce') { if (!gateProduce()) send({op: 'produce'}, 'PRODUCE'); }
     else if (k === 'stop') {
       if (!asking()) { stopAsk = Date.now(); paint(); setTimeout(paint, 4100); return; }
       stopAsk = 0; send({op: 'end', trigger: 'button'}, 'STOP');
@@ -10080,7 +10177,10 @@ pg.addEventListener('click', e => {
   }
   const tk = e.target.closest('[data-tick]');
   if (tk) { const k = tickKey(), id = tk.dataset.tick; ticks[k] = Object.assign({}, ticks[k], {[id]: !ticked(id)});
-    if (L) L.send({t: 'pad', k: {'SIM|vtick': {k, ids: ticks[k]}}}); paint(); return; }
+    if (L) L.send({t: 'pad', k: {'SIM|vtick': {k, ids: ticks[k]}}}); paint();
+    const x = video && video.sources.find(q => q.id === id);
+    if (ticks[k][id] && x && x.expect && x.wanted === null) setUse(id, true);     // it's recording, so it's in use: no second question
+    return; }
   if (e.target.closest('.vd-intro')) { if (!(talk && talk.live)) { intro = !intro; introSent = false; paint(); } return; }
   const c = e.target.closest('button[data-pos]');
   if (c) tapCam(c.dataset.pos);
