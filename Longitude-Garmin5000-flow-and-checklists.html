@@ -949,6 +949,7 @@
     display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
   .kp-sec em{font:400 12px system-ui,sans-serif;letter-spacing:0;text-transform:none;font-style:normal}
   .kp-row{display:flex;gap:8px;margin-bottom:8px}
+  .kp-txt{flex:none;align-self:center;font:700 13px system-ui,sans-serif;letter-spacing:.06em;color:var(--ink-dim)}   /* a word ATC says between two boxes */
   .kb{position:relative;flex:1 1 0;min-width:0;height:60px;border:1px solid var(--line);border-radius:10px;background:var(--panel);
     padding:20px 9px 4px;display:flex;align-items:baseline;gap:1px;white-space:nowrap;overflow:hidden;cursor:pointer;
     touch-action:manipulation}
@@ -978,7 +979,7 @@
   .kp-do b{color:var(--comm)}
   .kp-do span{color:var(--ink)}
   .kp-live{font-weight:600;color:var(--comm)}
-  .kb .src.warn{color:var(--warn);opacity:1}
+  .kb .src.warn{color:var(--warn);opacity:1;overflow:hidden;text-overflow:ellipsis}   /* a long wind is cut short, never over the label */
   .kp-hint{color:var(--ink-faint);font-size:12px;margin:4px 2px 0;line-height:1.45}
   /* The pad rules (Neil, 2026-10-13): title line, framed boxes, the calls, then one folded NOTES. */
   section.kp > .tp-h{margin:20px 0 14px}
@@ -1114,7 +1115,7 @@
       <!-- Published version. publish-efb.ps1 owns this number and bumps it on every
            publish — do not edit it by hand. Nic quotes it back ("in v7, reword 13.d"),
            so it lives in the running view, not behind Review mode. -->
-      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v151</span>
+      <span class="ver" id="ver" title="Published version — quote it when reporting a change">v152</span>
       <!-- The live phase, in the title bar since 2026-12-01 (Nic). Tap to follow. -->
       <button id="pos" hidden title="Tap to go to the phase the crew is on">
         <span class="plbl">Phase:</span><span class="pwho"></span><span class="pwhat"></span><span class="pgo">· tap to follow</span>
@@ -4445,7 +4446,7 @@ const AIRSPACE = 'https://raw.githubusercontent.com/vatSys/australia-dataset/mas
    Navigraph login name is not his SimBrief username, and SimBrief says only
    "Unknown UserID" when it is wrong. Account Settings in SimBrief shows both. */
 const SIMBRIEF = 'https://www.simbrief.com/api/xml.fetcher.php?json=v2&';
-const TAP_PX = 8, TAP_MS = 300, PALM_PX = 40, ERASE_PX = 14;
+const TAP_PX = 8, TAP_MS = 300, DBL_MS = 450, PALM_PX = 40, ERASE_PX = 14;
 
 const get = k => { try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } };
 const put = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch(e){} };
@@ -4485,9 +4486,11 @@ const APCH = ['INST', 'ILS', 'GLS', 'RNP', 'VISUAL', 'INDEP VIS'];
    else the real-world METAR. The letter comes from VATSIM only.
    side: 'dep', 'arr', or 'alt' (the alternate, read like an arrival). */
 const atisRows = side => {
-  const live = id => ({pred: () => (wxPick(side, id) || {}).v, src: () => (wxPick(side, id) || {}).s});
+  /* live: what the VATSIM ATIS says now, never the METAR's: a box holding something else is flagged (Neil, 2026-12-30). */
+  const live = id => ({pred: () => (wxPick(side, id) || {}).v, src: () => (wxPick(side, id) || {}).s,
+    live: () => { const o = wxPick(side, id); return o && o.s === 'VATSIM' ? o.v : ''; }});
   return [
-  [ Object.assign({id:'info', l:'INFO', k:'letter', heavy:1, w:1, live: () => wxCode(side)}, live('info')),
+  [ Object.assign({id:'info', l:'INFO', k:'letter', heavy:1, w:1}, live('info')),
     Object.assign({id:'apch', l:'APCH', k:'opts', list:() => APCH, w:2}, live('apch')),
     Object.assign({id:'rwy', l: side === 'dep' ? 'DEP RWY' : 'ARR RWY', k:'opts', list:() => rwys(side), heavy:1, w:1.5, max:3}, live('rwy')) ],
   [ Object.assign({id:'wind', l:'WIND', k:'wind', w:2}, live('wind')),
@@ -4504,9 +4507,13 @@ const valOrPred = (n, id) => { const v = val(n, id); if (v) return {v, s: 'ATIS'
 const SPEC = {
   ATIS: {rows: atisRows('dep')},
   CLR: {rows: [
-    [ {id:'rwy', l:'RWY', k:'opts', badge:'depRwy', heavy:1, w:1, max:3,
-        pred: () => (valOrPred('ATIS', 'rwy') || {}).v || st.plan.depRwy, src: () => valOrPred('ATIS', 'rwy') ? valOrPred('ATIS', 'rwy').s : 'PLAN'},
-      {id:'sid', l:'SID', k:'opts', badge:'sid', heavy:1, w:1.5, none:1, pred: () => st.plan.sid, src: 'PLAN'},
+    /* The order ATC says it (Neil, 2026-12-30): cleared to DEST via VIA, flight planned route, runway, SID, transition,
+       climb via SID, squawk, frequency. DEST and VIA are new keys: an older page ignores them. VIA fills with the SID (followVia). */
+    [ {id:'dest', l:'DEST', k:'text', max:4, w:1, pred: () => st.plan.arr, src: 'PLAN'},
+      {id:'via', l:'VIA', k:'text', max:5, w:1.1, after:'FPR', pred: () => viaAuto() || routeFix(), src: () => viaAuto() && (fs('CLR', 'sid').sel || fs('CLR', 'sid').x) ? 'SID' : 'PLAN'},
+      {id:'rwy', l:'RWY', k:'opts', badge:'depRwy', heavy:1, w:1, max:3,
+        pred: () => (valOrPred('ATIS', 'rwy') || {}).v || st.plan.depRwy, src: () => valOrPred('ATIS', 'rwy') ? valOrPred('ATIS', 'rwy').s : 'PLAN'} ],
+    [ {id:'sid', l:'DEPARTURE', k:'opts', badge:'sid', heavy:1, w:1.5, none:1, pred: () => st.plan.sid, src: 'PLAN'},
       {id:'trans', l:'TRANS', k:'opts', badge:'sidTrans', w:1, pred: () => st.plan.sidTrans, src: 'PLAN'} ],
     /* 5000 by default, dull (Neil, 2026-10-13): the usual climb-via-SID altitude (MEL heard 5000). */
     [ {id:'lvl', l:'VIA SID TO', k:'level', heavy:1, w:1, pred: () => 'A50', src: 'STD'},
@@ -4585,7 +4592,7 @@ const VIEWS = {
          parking bay (if known)", example "... departure frequency 129.7, bay 3, QFA421". Real MEL,
          Cairns and Gold Coast audio ends the same way ([[ATC-Australia-Real-World]] §2). CASA
          §5.21.1.1 d requires the bay only in a PDC readback. */
-      ['say', 'DEL · READBACK', 'Cleared to [DEST] via [FIX], flight planned route, runway [RWY], [SID] departure, [TRANS] transition, climb via SID to [LVL], squawk [SQ], departure [DFREQ], bay [BAY], [ACFT].'],
+      ['say', 'DEL · READBACK', 'Cleared to [DEST:CDEST] via [FIX:CVIA], flight planned route, runway [RWY], [SID] departure, [TRANS] transition, climb via SID to [LVL], squawk [SQ], departure [DFREQ], bay [BAY], [ACFT].'],
       ['hr'],      // the calls in three groups: DEL, CTAF, PDC (Neil, 2026-10-13)
       ['say', 'CTAF · TAXI', '[ACFT], [TYPE], IFR, taxiing [DEPT] for [DEST], runway [RWY].'],
       ['say', 'CTAF · AIRBORNE', '[ACFT], [DIST] miles [DIR] [DEPT], passing [ALT], climbing to [ALT:CLIMB], estimating [FIX] [TIME], request clearance.'],
@@ -4913,9 +4920,14 @@ async function loadProcs(){
     const doc = new DOMParser().parseFromString(await r.text(), 'application/xml');
     if (procsKey !== k) return;                 // route changed while we fetched
     const rwys = ap => Array.from(doc.querySelectorAll('Airport[ICAO="' + ap + '"] > Runway'), e => e.getAttribute('Name'));
+    /* The fix a SID is named after, if its own route goes there: MNG4 to MNG, BOBO5A to BOBOP. A radar SID (ML6) has none. */
+    const named = e => { const base = (e.getAttribute('Name') || '').replace(/\d[A-Z]?$/, ''); if (base.length < 2) return '';
+      for (const r of e.querySelectorAll('Route')) for (const t of r.textContent.split('/')) { const x = t.trim().split(/\s/)[0]; if (/^[A-Z]{2,5}$/.test(x) && x.startsWith(base)) return x; }
+      return ''; };
     const list = (tag, ap) => Array.from(doc.querySelectorAll(tag + '[Airport="' + ap + '"]'), e => ({
       n: e.getAttribute('Name'),
       rw: (e.getAttribute('Runways') || '').split(',').filter(Boolean),
+      fix: tag === 'SID' ? named(e) : '',
       tr: Array.from(e.querySelectorAll('Transition'), t => t.getAttribute('Name')),
       /* Where a STAR can be joined without a transition: each runway route's first fix (BUNGO on BUNG5A). */
       in: Array.from(e.querySelectorAll('Route'), r => r.textContent.trim().split(/[\/\s]/)[0]).filter(Boolean)
@@ -4965,6 +4977,23 @@ function opts(n, kind){
   }
   return {list:[], plan:''};
 }
+/* VIA, the first fix ATC names after the SID: the transition's, else the one the SID is named after. "Via WOL ... GROOK1
+   departure WOL transition" (VATPAC); "via Mangalore ... Mangalore 4 departure" (real Melbourne Delivery). From the SID and
+   transition in the boxes, else the plan's. '' for a radar SID, or one not in the dataset: never guessed from its name. */
+function viaAuto(){
+  const f = fs('CLR', 'sid'), sid = procs && procs.dep && find(procs.dep.p, f.sel || f.x || st.plan.sid); if (!sid) return '';
+  const t = val('CLR', 'trans') || predOf('CLR', FD.CLR.trans);
+  return (t && sid.tr.find(x => same(x, t))) || sid.fix || '';
+}
+/* The filed route's first fix, SID names and airways apart. */
+const routeFix = () => str(st.plan.route).split(/\s+/).find(t => t !== 'DCT' && /^[A-Z]{2,5}$/.test(t)) || str(st.plan.via);
+/* A SID or transition has changed: VIA goes with it, unless the crew entered their own. was: what VIA followed until now.
+   A VIA holding just that was filled from it, on either tablet, so nothing more needs remembering. */
+function followVia(was){
+  const f = fs('CLR', 'via'), h = f.v || '', want = val('CLR', 'sid') ? viaAuto() : '';
+  if (f.s.length || f.x || (h && h !== was) || h === want) return;
+  op(fk('CLR', 'via', 'v'), want || null);
+}
 function rwys(side){
   const pr = procs && procs[side], pl = side === 'dep' ? st.plan.depRwy : side === 'arr' ? st.plan.arrRwy : '';
   return pr && pr.rw.length ? pr.rw : (pl ? [pl] : []);
@@ -5005,7 +5034,8 @@ const optsOf = (n, F) => F.badge ? opts(n, F.badge) : {list: F.list ? F.list() :
 const specCache = new Map();
 function specOf(n, F){
   if (F.k === 'opts') { const o = optsOf(n, F); return o.list.length ? KE.options(o.list) : text(F.max || 8); }
-  if (specCache.has(F.k)) return specCache.get(F.k);
+  const ck = F.k + (F.k === 'text' ? F.max || 7 : '');      // text boxes differ in length
+  if (specCache.has(ck)) return specCache.get(ck);
   const s = F.k === 'letter' ? KE.loose(KE.letter(), 1)
     : F.k === 'wind' ? KE.loose(KE.wind(), 14)
     : F.k === 'cloud' ? KE.loose(KE.cloud(), 12)
@@ -5019,7 +5049,7 @@ function specOf(n, F){
     : F.k === 'time' ? digits(4)
     : F.k === 'text' ? text(F.max || 7)
     : text(0);
-  specCache.set(F.k, s);
+  specCache.set(ck, s);
   return s;
 }
 const HINT = {letter:'one tap', squawk:'0–7 only', qnh:'as heard', wind:'340 12 · G gust', freq:'no decimal, 1 optional',
@@ -5074,7 +5104,6 @@ function wxPick(side, id){
   const m = w.metar && w.metar.f[id]; if (m) return {v: m, s: 'METAR'};
   return null;
 }
-const wxCode = side => { const w = wxOf(side); return (w && w.atis && w.atis.code) || ''; };
 function wxNote(side){
   const w = wxOf(side); if (!w) return '';
   if (w.atis) return ' · <b class="kp-live">VATSIM ATIS ' + esc(w.atis.code) + (w.atis.at ? ' ' + esc(w.atis.at) + 'Z' : '') + '</b>';
@@ -5200,6 +5229,8 @@ document.body.appendChild(tray);
 const tin = tray.firstChild;
 tray.addEventListener('contextmenu', e => e.preventDefault());
 
+/* Two stored values that differ, and not only in how they were typed. */
+const moved = (s, a, b) => a !== b && s.fmt(a) !== s.fmt(b);
 function boxHtml(n, F){
   const f = fs(n, F.id), id = n + '|' + F.id, foc = focus === id, s = specOf(n, F);
   const p = predOf(n, F), v = val(n, F.id), struck = f.s.length > 0;
@@ -5217,10 +5248,11 @@ function boxHtml(n, F){
       const sh = s.show(''); g = sh.ghost;
     }
   }
-  /* The ATIS has moved on since this letter was taken, or expected: say so, in the
-     source's corner. An expectation is the crew's, so it stays; the flag says it is old. */
+  /* The ATIS has moved on since this value was taken, or expected: say so, in the
+     source's corner. An expectation is the crew's, so it stays; the flag says it is old.
+     The letter only until 2026-12-30: a taken QNH then sat there looking current. */
   const now = F.live ? F.live() : '', held = v || f.x;
-  const stale = now && held && held !== now ? '<span class="src warn">NOW ' + esc(now) + '</span>' : '';
+  const stale = now && held && moved(s, held, now) ? '<span class="src warn" style="max-width:calc(100% - ' + (F.l.length * 7.6 + 21) + 'px)">NOW ' + esc(s.fmt(now)) + '</span>' : '';
   if (stale) src = '';
   const ink = inkable(n, F);
   return '<div class="kb' + (F.heavy ? ' heavy' : '') + (F.tall ? ' tall' : '') + (F.scr ? ' scr' : '') + (F.k === 'ink' ? ' ink' : '') + (foc ? ' focus' : '') +
@@ -5235,6 +5267,8 @@ const SLOT = {
   ATIS: () => val('ATIS', 'info'), AATIS: () => val('AATIS', 'info'),
   RWY: () => val('CLR', 'rwy') || val('ATIS', 'rwy'), ARWY: () => val('ARR', 'rwy') || val('AATIS', 'rwy'),
   FIX: () => st.plan.via,
+  /* the clearance's own destination and first fix, for its readback: the request calls keep the plan's */
+  CDEST: () => fmtVal('CLR', 'dest') || st.plan.arr, CVIA: () => fmtVal('CLR', 'via') || predOf('CLR', FD.CLR.via),
   /* the PDC readback reads the clearance boxes back */
   LVL: () => (fmtVal('CLR', 'lvl') || '').replace(/ \(A\d+\)$/, '') || null, DFREQ: () => fmtVal('CLR', 'dep') || null,
   SID: () => fmtVal('CLR', 'sid') || null, TRANS: () => fmtVal('CLR', 'trans') || null, SQ: () => fmtVal('CLR', 'sq') || null,
@@ -5346,7 +5380,7 @@ function render(){
     else if (b[0] === 'hint') notes += '<p class="kp-hint">' + b[1] + '</p>';
     else if (b[0] === 'rows') {
       const rows = b[2] === undefined ? SPEC[b[1]].rows : [SPEC[b[1]].rows[b[2]]];   // b[2]: one row (a page with a part)
-      rows.forEach(r => { boxes += '<div class="kp-row">' + r.map(F => boxHtml(b[1], F)).join('') + '</div>'; });
+      rows.forEach(r => { boxes += '<div class="kp-row">' + r.map(F => boxHtml(b[1], F) + (F.after ? '<span class="kp-txt">' + F.after + '</span>' : '')).join('') + '</div>'; });
     }
   });
   /* "Calls" is a title line like the page's own (Neil, 2026-10-13), with no tools. */
@@ -5422,7 +5456,7 @@ function renderTray(){
 const vkOf = n => { const v = view(); return v && VIEWS[v].pads.includes(n) ? v : Object.keys(VIEWS).find(k => VIEWS[k].pads.includes(n)) || n; };
 /* Store a value. A value replaces the box's ink; a new pick drops a hand-picked chart. */
 function setVal(n, F, v){
-  const f = fs(n, F.id);
+  const f = fs(n, F.id), leads = n === 'CLR' && (F.id === 'sid' || F.id === 'trans'), was = leads ? viaAuto() : '';
   gesture(vkOf(n), () => {
     op(fk(n, F.id, F.k === 'opts' ? 'sel' : 'v'), v || null);
     if (f.x) op(fk(n, F.id, 'x'), null);           // a value, taken or new, ends the expectation
@@ -5430,6 +5464,7 @@ function setVal(n, F, v){
     if (F.k === 'opts' && f.chart) op(fk(n, F.id, 'chart'), null);
     linked(n, F.id);
     cascade(n, F.id, v);
+    if (leads) followVia(was);
   });
   save();
 }
@@ -5474,6 +5509,21 @@ function open(id){
   }
   settle(); focus = id; buf = ''; render();
 }
+/* A double tap on an ATIS box takes what VATSIM says now, over a value or an expectation, and leaves the box closed
+   (Neil, 2026-12-30). With nothing from VATSIM it takes the prediction, as a second tap does. The first tap has done its
+   usual work by then. Timed here, by box, because that work redraws the box and the browser's own dblclick can miss. */
+let dbl = {id: '', at: 0};
+function doubled(id){ const t = performance.now(), is = dbl.id === id && t - dbl.at < DBL_MS; dbl = is ? {id: '', at: 0} : {id, at: t}; return is; }
+function takeNow(n, F){
+  const now = F.live() || predOf(n, F), f = fs(n, F.id), v = val(n, F.id); if (!now) return false;
+  if (!v || f.s.length || moved(specOf(n, F), v, now)) setVal(n, F, now);
+  focus = null; buf = ''; render(); return true;
+}
+function tapBox(id){
+  const [n, fid] = fParts(id), F = FD[n][fid];
+  if (F.live && doubled(id) && !buf && takeNow(n, F)) return;
+  open(id);
+}
 function close(){ if (!focus) return; settle(); focus = null; render(); }
 /* EXPECTED, the last key: what was typed, else the value the box holds (a STAR just
    picked), becomes the box's own dull prediction. The box stays open, as after any
@@ -5482,6 +5532,7 @@ function expectable(n, F){ return buf ? specOf(n, F).status(buf).value || null :
 function expect(){
   const [n, id] = fParts(focus), F = FD[n][id], x = expectable(n, F), f = fs(n, id);
   if (!x) return;
+  const leads = n === 'CLR' && (id === 'sid' || id === 'trans'), was = leads ? viaAuto() : '';
   gesture(vkOf(n), () => {
     op(fk(n, id, 'x'), x);
     op(fk(n, id, F.k === 'opts' ? 'sel' : 'v'), null);
@@ -5489,6 +5540,7 @@ function expect(){
     if (f.chart) op(fk(n, id, 'chart'), null);
     linked(n, id);
     cascade(n, id, x);
+    if (leads) followVia(was);
   });
   buf = ''; save(); render();
 }
@@ -5567,7 +5619,7 @@ document.addEventListener('click', e => {
   }
   /* An inkable box works through the pointer handlers below; anything else opens in the tray. */
   const b = e.target.closest('.kb[data-f]');
-  if (b && !b.classList.contains('inkable')) open(b.dataset.p + '|' + b.dataset.f);
+  if (b && !b.classList.contains('inkable')) tapBox(b.dataset.p + '|' + b.dataset.f);
 });
 addEventListener('keydown', e => {
   if (!focus || e.target.closest('input')) return;
@@ -5633,6 +5685,7 @@ function pt(e, c){
   return [Math.round((e.clientX - r.left) * 10), Math.round((e.clientY - r.top) * 10),
           e.pointerType === 'pen' ? Math.round((e.pressure || 0.5) * 255) : 128];
 }
+let dblPen = false;                                // the last pen tap changed its box
 let grp0 = null;                                   // an erase drag is one undo step
 function endErase(){ const g = grp0; grp0 = null; if (g && g.ops.length) stack(g.vk).push({t:'g', ops: g.ops}); }
 function down(e, c){
@@ -5674,9 +5727,12 @@ function up(e, c){
   if (tap && F.k !== 'ink') {
     /* A choice opens its list. An untouched box with a prediction takes it, or gives it
        back. Otherwise a tap in a box with ink is the decimal point. */
-    if (F.k === 'opts') { open(n + '|' + fid); return; }
+    if (F.k === 'opts') { tapBox(n + '|' + fid); return; }
     if (!f.s.length) {
+      /* The first tap took the prediction or gave it back: put that right first, so the double tap is one undo. */
+      if (F.live && doubled(n + '|' + fid)) { if (dblPen) { undoOne(vkOf(n)); dblPen = false; } if (!takeNow(n, F)) settleInk(c); return; }
       const p = predOf(n, F);
+      dblPen = !!p;
       if (p) { gesture(vkOf(n), () => op(fk(n, fid, 'v'), f.v ? null : p)); save(); render(); } else settleInk(c);
       return;
     }
@@ -10656,9 +10712,15 @@ function tabs(){
     if (!ref) {
       m = kind === 'app' ? null : (d.match[kind + ':' + f.sel.toUpperCase()] || {step: 'none'});
       if (kind === 'app') { ref = appRef(icao, f.sel); how = ref ? 'rule' : 'none'; }
-      else { how = m.step; ref = m.ref || (m.sup ? 'sup/' + m.sup + '#' + m.page : null); }
+      else {
+        how = m.step; ref = m.ref || (m.sup ? 'sup/' + m.sup + '#' + m.page : null);
+        /* Drawn once per runway or pair (26 of them, five Melbourne STARs): the one for the runway in the box, or the one
+           expected there. Until 2026-12-30 it was always the first. */
+        const by = Array.isArray(m.byRwy) && m.byRwy.find(x => REF_RE.test(x.ref || '') && (x.rwys || []).includes(rwyOf(n)));
+        if (by) ref = by.ref;
+      }
     }
-    out.push({id, label: f.sel || id, icao, kind, n, fid, name: f.sel, how, exp, refs: ref ? [ref] : []});
+    out.push({id, label: f.sel || id, icao, kind, n, fid, name: f.sel, how, exp, refs: ref ? [ref] : [], split: !!(m && m.byRwy)});
   };
   ad('DEP', p.dep);
   proc('SID', 'CLR', 'sid', p.dep, 'sid');
@@ -10666,6 +10728,13 @@ function tabs(){
   proc('IAP', 'ARR', 'app', p.arr, 'app');
   if (p.arr !== p.dep) ad('DEST', p.arr);
   return out;
+}
+const rwyOf = n => String(nowOf(n, 'rwy').raw || '').toUpperCase();
+/* What is wrong with this chart for the runway: it names others, or there is one per runway and none is set. */
+function rwyNote(t, ref){
+  if ((t.kind !== 'sid' && t.kind !== 'star') || !ref) return '';
+  const c = charts(t.icao).find(c => c.ref === ref), rw = c && c.rwys || [], r = rwyOf(t.n);
+  return !rw.length ? '' : r ? (rw.includes(r) ? '' : 'NOT FOR RUNWAY ' + r + ': this chart is ' + rw.join(', ')) : t.split ? 'one chart for each runway: set the runway' : '';
 }
 const curTab = () => tabs().find(t => t.id === active) || null;
 function refOf(t){ return t ? (sub[t.id] || t.refs[0] || null) : null; }
@@ -10748,7 +10817,8 @@ function header(t, ref){
   else if (t.how === 'learned') note = (note ? note + ' · ' : '') + 'remembered pick';
   else if (t.how === 'picked') note = (note ? note + ' · ' : '') + 'picked by hand';
   if (t.exp && ref) note = 'expected, not yet cleared' + (note ? ' · ' + note : '');
-  let h = '<b>' + esc(t.label) + '</b><span class="t">' + esc(ref ? titleOf(t.icao, ref) : t.name ? 'No chart matched ' + t.name : 'Not known yet') + '</span>' +
+  const rn = rwyNote(t, ref);
+  let h = '<b>' + esc(t.label) + '</b>' + (rn ? '<span class="n">' + esc(rn) + '</span>' : '') + '<span class="t">' + esc(ref ? titleOf(t.icao, ref) : t.name ? 'No chart matched ' + t.name : 'Not known yet') + '</span>' +
     (note ? '<span class="n">' + esc(note) + '</span>' : '') + '<span class="sp"></span>';
   if (t.kind === 'ad' && t.refs.length > 1) h += t.refs.map((r, i) => '<button type="button" data-sub="' + esc(r) + '" class="' + (r === ref ? 'on' : '') + '">' +
     esc(short(titleOf(t.icao, r), i)) + '</button>').join('');
